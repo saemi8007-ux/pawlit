@@ -663,22 +663,31 @@
       const n = idx || 0;
       const rnd = U.rng(9100 + n * 19 + k.length * 5);
       const a = rnd() * Math.PI * 2;
-      const r = 1.6 + Math.sqrt(rnd()) * (Z[k].r * 0.52);
+      const r = 1.3 + Math.sqrt(rnd()) * (Z[k].r * 0.42);
       const x = Z[k].x + Math.cos(a) * r, z = Z[k].z + Math.sin(a) * r;
-      const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(inviteMats[n % inviteMats.length]),
-        roughness: 0.62, emissive: new THREE.Color('#FFD9C4'), emissiveIntensity: 0.18
+      /* a small cluster of three, so a friend’s visit reads as a planted
+         little corner instead of a single speck of colour */
+      const group = new THREE.Group();
+      const spot = [[0, 0, 0, 1.0], [0.26, 0, 0.18, 0.82], [-0.22, 0, 0.26, 0.74]];
+      spot.forEach((o, i) => {
+        const mat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(inviteMats[(n + i) % inviteMats.length]),
+          roughness: 0.62, emissive: new THREE.Color('#FFD9C4'), emissiveIntensity: 0.22
+        });
+        const f = new THREE.Mesh(wildflowerGeo, mat);
+        const fx = x + o[0], fz = z + o[2];
+        f.position.set(fx, U.terrainH(fx, fz), fz);
+        f.rotation.y = rnd() * 6.28;
+        f.scale.setScalar(o[3]);
+        group.add(f);
       });
-      const m = new THREE.Mesh(wildflowerGeo, mat);
-      m.position.set(x, U.terrainH(x, z), z);
-      m.rotation.y = rnd() * 6.28;
-      m.userData.baseScale = 2.0 + rnd() * 0.7;
-      m.scale.setScalar(0.01);
-      m.userData.grow = 0;
-      api.flowerGroups[k].add(m);
+      group.userData.baseScale = 2.35 + rnd() * 0.5;
+      group.scale.setScalar(0.01);
+      group.userData.grow = 0;
+      api.flowerGroups[k].add(group);
       api.inviteBlooming = api.inviteBlooming || [];
-      api.inviteBlooming.push(m);
-      return m;
+      api.inviteBlooming.push(group);
+      return group;
     };
 
     /* ---------------- memory trees ---------------- */
