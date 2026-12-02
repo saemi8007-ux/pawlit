@@ -1,0 +1,974 @@
+/* ============================================================
+   Pawlit (포우릿) — the storage adapter
+
+   One switch, two homes for the same data:
+
+     demo mode   (SUPABASE_URL / SUPABASE_ANON_KEY empty)
+       → nothing leaves the browser. `configured` is false, every write
+         call returns null immediately, and app.js keeps using
+         localStorage exactly as v4 did.
+
+     cloud mode  (both values filled in js/supabase-config.js)
+       → memorials, photos, candles, guestbook notes and the shared
+         pawprint counter live in Supabase (Postgres + Storage + Realtime).
+         app.js still keeps a local copy, so the hill never blanks out
+         while a request is in flight or offline.
+
+   The tables and the row-level-security rules are in supabase-schema.sql.
+   Ownership, for a community that asks nobody to sign up:
+     • every browser keeps a random `user_token` (sent as x-pawlit-user), and
+     • if the visitor later signs in, rows also carry `owner_id = auth.uid()`.
+   Either one is enough for RLS to let that visitor edit their own memorial.
+
+   Public API (all writes resolve to the created/updated row, or null in
+   demo mode; nothing here throws unless you await it inside a try):
+
+     RH.Cloud.init(opts?)                    → configured:boolean
+     RH.Cloud.loadCommunity()                → { memorials, photos, notes, stats, pawTotal }
+     RH.Cloud.loadNotes({surface, memorialId, limit})
+     RH.Cloud.loadPawTotal()                 → number
+     RH.Cloud.countCandles(memorialId)       → number
+     RH.Cloud.saveMemorial(dog, {photo})     → row
+     RH.Cloud.updateMemorial(remoteId, patch)
+     RH.Cloud.uploadPhoto({memorialId, kind, dataUrl, caption, takenOn})
+     RH.Cloud.addNote({memorialId, surface, authorLabel, message, parentId})
+     RH.Cloud.loadLetters({memorialId, limit})   → rows    (v8 · 마음 우체통)
+     RH.Cloud.addLetter({memorialId, message})   → { id }  (v8 · 이름 없이)
+     RH.Cloud.addCandle(memorialId)          → count for that memorial
+     RH.Cloud.addPaws(kind, amount)          → community total
+     RH.Cloud.signInWithEmail(email) / signInAnonymously() / signOut()
+     RH.Cloud.subscribeMemorials(cb)
+     RH.Cloud.subscribeNotes(cb, memorialId?)
+     RH.Cloud.subscribeCandles(cb, memorialId)
+     RH.Cloud.subscribePaws(cb)
+     RH.Cloud.pendingCount() / RH.Cloud.flush()
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const RH = window.RH = window.RH || {};
+
+  const LS = {
+    user: 'pawlit.user.v1',
+    session: 'pawlit.auth.v1',
+    queue: 'pawlit.queue.v1',
+    notes: 'pawlit.seen-notes.v1'
+  };
+
+  const PHOTO_SLOTS = { portrait: 0, family: 1, memory: 2, album: 3 };
+  const PAW_KINDS = ['note', 'flower', 'water', 'pet', 'visit', 'relay'];
+
+  function nowISO() { return new Date().toISOString(); }
+
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function uuid() {
+    try {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    } catch (e) {}
+    const hex = '0123456789abcdef';
+    let out = '';
+    for (let i = 0; i < 36; i++) {
+      if (i === 8 || i === 13 || i === 18 || i === 23) { out += '-'; continue; }
+      if (i === 14) { out += '4'; continue; }
+      const r = Math.floor(Math.random() * 16);
+      out += hex[i === 19 ? (r & 0x3) | 0x8 : r];
+    }
+    return out;
+  }
+
+  function readLS(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+
+  function writeLS(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  }
+
+  /* the letter can be a plain string or {ko, en} — the database keeps one */
+  function letterText(dog, lang) {
+    const l = dog && dog.letter;
+    if (!l) return '';
+    if (typeof l === 'string') return l;
+    return l[lang] || l.ko || l.en || '';
+  }
+
+  function hashOffset(id, spread) {
+    let h = 0;
+    const s = String(id || '');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100000;
+    return ((h / 100000) - 0.5) * spread;
+  }
+
+  class CloudError extends Error {
+    constructor(message, status, body) {
+      super(message);
+      this.name = 'CloudError';
+      this.status = status || 0;
+      this.body = body || null;
+    }
+  }
+
+  const Cloud = {
+    version: '1.0.0',
+    configured: false,
+    mode: 'local',
+    url: '',
+    key: '',
+    bucket: 'memorial-photos',
+    support: '',
+    cfg: {},
+    userToken: '',
+    tokenHash: null,
+    session: null,
+    lastError: null,
+    _ws: null,
+    _wsRef: 0,
+    _wsJoined: [],
+    _handlers: {},
+    _pollTimer: null,
+    _polling: false,
+    _closedByUs: false,
+    _seenNotes: null,
+    _pawTotal: null,
+
+    /* ---------------------------------------------------------- boot */
+
+    init(opts) {
+      const raw = window.PAWLIT_CLOUD || {};
+      const cfg = Object.assign({}, raw, opts || {});
+      this.cfg = cfg;
+      this.url = String(cfg.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+      this.key = String(cfg.SUPABASE_ANON_KEY || '').trim();
+      this.bucket = String(cfg.STORAGE_BUCKET || 'memorial-photos').trim() || 'memorial-photos';
+      this.support = String(cfg.SUPPORT_EMAIL || (RH.BRAND && RH.BRAND.support) || '').trim();
+      this.photoMax = Number(cfg.PHOTO_MAX_PX) || 600;
+      this.photoQuality = Number(cfg.PHOTO_QUALITY) || 0.82;
+      this.configured = /^https:\/\/[^\s/]+\.supabase\.(co|in)$/.test(this.url) && this.key.length >= 20;
+      this.mode = this.configured ? 'cloud' : 'local';
+      this.userToken = this._identity();
+      this.session = readLS(LS.session, null);
+      this._seenNotes = new Set(readLS(LS.notes, []) || []);
+      if (this.configured) {
+        this._captureAuthFromUrl();
+        this._hashToken();
+      }
+      return this.configured;
+    },
+
+    /* the database only ever holds sha256(token); this is for "내 글" marking */
+    async _hashToken() {
+      try {
+        if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) return null;
+        const bytes = new TextEncoder().encode(this.userToken);
+        const buf = await window.crypto.subtle.digest('SHA-256', bytes);
+        this.tokenHash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        this.tokenHash = null;
+      }
+      return this.tokenHash;
+    },
+
+    _guard() {
+      if (!this.configured) throw new CloudError('Pawlit is in demo mode — no cloud is configured.', 0, null);
+    },
+
+    _identity() {
+      let token = readLS(LS.user, null);
+      if (!token || typeof token !== 'string' || token.length < 8) {
+        token = uuid();
+        writeLS(LS.user, token);
+      }
+      return token;
+    },
+
+    identity: function () {
+      if (!this.userToken) this.userToken = this._identity();
+      return { userToken: this.userToken, email: this.sessionEmail(), signedIn: !!this.session };
+    },
+
+    _headers(extra) {
+      const h = {
+        apikey: this.key,
+        Authorization: 'Bearer ' + ((this.session && this.session.access_token) || this.key)
+      };
+      const mode = String(this.cfg.OWNER_MODE || 'header');
+      if (mode !== 'auth') h['x-pawlit-user'] = this.userToken;
+      return Object.assign(h, extra || {});
+    },
+
+    _qs(query) {
+      if (!query) return '';
+      const parts = [];
+      Object.keys(query).forEach(k => {
+        const v = query[k];
+        if (v === undefined || v === null) return;
+        parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+      });
+      return parts.length ? '?' + parts.join('&') : '';
+    },
+
+    /* ------------------------------------------------------- transport */
+
+    async _fetch(url, opts, ms) {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, ms || 15000) : null;
+      try {
+        const res = await fetch(url, Object.assign({}, opts, ctl ? { signal: ctl.signal } : {}));
+        return res;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    },
+
+    async rest(path, opts) {
+      this._guard();
+      const o = opts || {};
+      const url = this.url + '/rest/v1/' + path + this._qs(o.query);
+      const headers = this._headers(Object.assign({ 'Content-Type': 'application/json' }, o.headers || {}));
+      if (o.prefer) headers.Prefer = o.prefer;
+      const res = await this._fetch(url, {
+        method: o.method || 'GET',
+        headers,
+        body: o.body === undefined ? undefined : JSON.stringify(o.body)
+      });
+      return this._parse(res, o.method || 'GET');
+    },
+
+    async _parse(res, method) {
+      const text = await res.text().catch(() => '');
+      let data = null;
+      if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+      if (!res.ok) {
+        const msg = (data && (data.message || data.hint || data.error_description || data.error)) || ('HTTP ' + res.status);
+        throw new CloudError(String(msg), res.status, data);
+      }
+      if (data && typeof data === 'object' && !Array.isArray(data) && data.message && data.code) return null;
+      return data;
+    },
+
+    async rpc(fn, args) {
+      this._guard();
+      const res = await this._fetch(this.url + '/rest/v1/rpc/' + fn, {
+        method: 'POST',
+        headers: this._headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(args || {})
+      });
+      return this._parse(res, 'POST');
+    },
+
+    publicUrl(path) {
+      if (!path) return '';
+      if (/^https?:\/\//.test(path) || /^data:/.test(path)) return path;
+      return this.url + '/storage/v1/object/public/' + this.bucket + '/' + String(path).replace(/^\/+/, '');
+    },
+
+    async storageUpload(path, blob, contentType) {
+      this._guard();
+      const clean = String(path).replace(/^\/+/, '');
+      const res = await this._fetch(this.url + '/storage/v1/object/' + this.bucket + '/' + clean, {
+        method: 'POST',
+        headers: this._headers({
+          'Content-Type': contentType || 'image/jpeg',
+          'cache-control': 'max-age=31536000',
+          'x-upsert': 'true'
+        }),
+        body: blob
+      }, 45000);
+      return this._parse(res, 'POST');
+    },
+
+    async storageRemove(path) {
+      if (!path) return null;
+      return this._fetch(this.url + '/storage/v1/object/' + this.bucket, {
+        method: 'DELETE',
+        headers: this._headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prefixes: [String(path).replace(/^\/+/, '')] })
+      }).then(r => this._parse(r, 'DELETE')).catch(() => null);
+    },
+
+    /* ---------------------------------------------------------- reads */
+
+    async loadCommunity() {
+      this._guard();
+      const [memorials, photos, notes, stats, paws] = await Promise.all([
+        this.rest('memorials', { query: { select: '*', order: 'created_at.desc', limit: 200 } }).catch(() => []),
+        this.rest('memorial_photos', { query: { select: '*', order: 'slot_idx.asc', limit: 1200 } }).catch(() => []),
+        this.rest('guestbook_notes', { query: { select: '*', order: 'created_at.desc', limit: 300 } }).catch(() => []),
+        this.rest('memorial_stats', { query: { select: '*' } }).catch(() => []),
+        this.rest('love_paws_total', { query: { select: 'total_paws', id: 'eq.1' } }).catch(() => [])
+      ]);
+      const out = {
+        memorials: Array.isArray(memorials) ? memorials : [],
+        photos: Array.isArray(photos) ? photos : [],
+        notes: Array.isArray(notes) ? notes : [],
+        stats: {},
+        pawTotal: null
+      };
+      (Array.isArray(stats) ? stats : []).forEach(s => { if (s && s.memorial_id) out.stats[s.memorial_id] = s; });
+      const total = Array.isArray(paws) && paws[0] ? Number(paws[0].total_paws) : null;
+      out.pawTotal = Number.isFinite(total) ? total : null;
+      this._pawTotal = out.pawTotal;
+      return out;
+    },
+
+    async loadNotes(opts) {
+      const o = opts || {};
+      const query = { select: '*', order: 'created_at.desc', limit: o.limit || 50 };
+      if (o.surface) query.surface = 'eq.' + o.surface;
+      if (o.memorialId) query.memorial_id = 'eq.' + o.memorialId;
+      const rows = await this.rest('guestbook_notes', { query });
+      return Array.isArray(rows) ? rows : [];
+    },
+
+    async loadPawTotal() {
+      this._guard();
+      const rows = await this.rest('love_paws_total', { query: { select: 'total_paws', id: 'eq.1' } });
+      const n = Array.isArray(rows) && rows[0] ? Number(rows[0].total_paws) : 0;
+      this._pawTotal = Number.isFinite(n) ? n : 0;
+      return this._pawTotal;
+    },
+
+    async countCandles(memorialId) {
+      this._guard();
+      const res = await this._fetch(
+        this.url + '/rest/v1/empathy_candles?memorial_id=eq.' + encodeURIComponent(memorialId) + '&select=id',
+        { method: 'HEAD', headers: this._headers({ Prefer: 'count=exact', 'Range-Unit': 'items', Range: '0-0' }) }
+      );
+      const cr = res.headers && res.headers.get ? (res.headers.get('content-range') || '') : '';
+      const n = Number(String(cr).split('/')[1]);
+      return Number.isFinite(n) ? n : 0;
+    },
+
+    /* --------------------------------------------------------- writes */
+
+    _memorialRow(dog, lang) {
+      const d = dog || {};
+      const row = {
+        pet_name: String(d.name || '').slice(0, 40),
+        species: d.species || 'dog',
+        breed_color: d.breed || 'maltese',
+        fur_color: d.fur || '#F2D9B8',
+        fur_shade: d.shade || '#E0BE93',
+        guardian_call: d.guardian || 'family',
+        habit: RH.encodeHabit ? RH.encodeHabit(d.habit, d.traits) : (d.habit ? String(d.habit).slice(0, 120) : null),
+        story: letterText(d, lang || 'ko').slice(0, 2000) || null,
+        frame_style: d.frameStyle || 'wood',
+        urn_color: d.urnStyle || 'cream',
+        urn_engraving: d.urnName || d.name || null,
+        tree_level: Math.max(0, Math.min(3, Number(d.treeLevel) || 0)),
+        memorial_form: d.memorial || 'both',
+        zone: d.zone || 'dog',
+        birth_on: d.birth || null,
+        crossed_on: d.date || null,
+        seed: Number(d.seed) || 7,
+        outfit: d.outfit || 'none',
+        is_demo: false
+      };
+      /* user_token is stamped by the database (a hash of this browser's
+         token, never the token itself) — see supabase-schema.sql */
+      return row;
+    },
+
+    newId() { return uuid(); },
+
+    async saveMemorial(dog, opts) {
+      if (!this.configured || !dog) return null;
+      const o = opts || {};
+      const row = this._memorialRow(dog, o.lang);
+      const id = dog.remoteId || this.newId();
+      /* the row id is fixed here, so a retry can never create a second memorial */
+      dog.remoteId = id;
+      try {
+        if (o.create === false) {
+          await this.rest('memorials', {
+            method: 'PATCH',
+            query: { id: 'eq.' + id },
+            body: row,
+            prefer: 'return=minimal'
+          });
+        } else {
+          await this.rest('memorials', {
+            method: 'POST',
+            body: Object.assign({ id: id }, row),
+            prefer: 'return=minimal'
+          });
+        }
+      } catch (e) {
+        this.lastError = e;
+        this._queue({ kind: 'memorial', id: id, dog: row, remoteId: o.create === false ? id : null });
+        return null;
+      }
+      dog.cloud = true;
+      if (o.photoDataUrl) {
+        try { await this.uploadPhoto({ memorialId: id, kind: 'portrait', dataUrl: o.photoDataUrl }); } catch (e) { this.lastError = e; }
+      }
+      return { id: id };
+    },
+
+    async updateMemorial(remoteId, patch) {
+      if (!this.configured || !remoteId) return null;
+      try {
+        await this.rest('memorials', {
+          method: 'PATCH',
+          query: { id: 'eq.' + remoteId },
+          body: patch || {},
+          prefer: 'return=minimal'
+        });
+        return { id: remoteId };
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    /* 600px longest edge, JPEG — the same size the demo saved locally */
+    async _shrink(src) {
+      const max = this.photoMax;
+      const quality = this.photoQuality;
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        let objectUrl = null;
+        image.onload = () => {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          resolve(image);
+        };
+        image.onerror = () => {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          reject(new CloudError('The photo could not be read.', 0, null));
+        };
+        if (typeof src === 'string') {
+          image.src = src;
+        } else if (src instanceof Blob) {
+          objectUrl = URL.createObjectURL(src);
+          image.src = objectUrl;
+        } else {
+          reject(new CloudError('Unknown photo format.', 0, null));
+        }
+      });
+      const scale = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.width || max) * scale));
+      canvas.height = Math.max(1, Math.round((img.height || max) * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return new Promise(resolve => {
+        if (canvas.toBlob) canvas.toBlob(b => resolve(b), 'image/jpeg', quality);
+        else resolve(null);
+      });
+    },
+
+    async uploadPhoto(opts) {
+      if (!this.configured) return null;
+      const o = opts || {};
+      if (!o.memorialId || !o.dataUrl) return null;
+      const kind = PHOTO_SLOTS[o.kind] === undefined ? 'album' : o.kind;
+      const slot = o.slotIdx === undefined ? PHOTO_SLOTS[kind] : Number(o.slotIdx);
+      const blob = await this._shrink(o.dataUrl);
+      if (!blob) return null;
+      const id = this.newId();
+      const path = o.memorialId + '/' + kind + '-' + Date.now() + '.jpg';
+      try {
+        await this.storageUpload(path, blob, 'image/jpeg');
+        await this.rest('memorial_photos', {
+          method: 'POST',
+          query: { on_conflict: 'memorial_id,slot_idx' },
+          body: {
+            id: id,
+            memorial_id: o.memorialId,
+            slot_idx: slot,
+            kind: kind,
+            storage_path: path,
+            caption: o.caption ? String(o.caption).slice(0, 140) : null,
+            taken_on: o.takenOn || null
+          },
+          prefer: 'resolution=merge-duplicates,return=minimal'
+        });
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+      return { id: id, path: path, url: this.publicUrl(path), slotIdx: slot, kind: kind };
+    },
+
+    async deletePhoto(photo) {
+      if (!this.configured || !photo) return null;
+      const id = photo.id || photo;
+      try {
+        await this.rest('memorial_photos', { method: 'DELETE', query: { id: 'eq.' + id } });
+      } catch (e) { this.lastError = e; }
+      if (photo.storage_path) await this.storageRemove(photo.storage_path);
+      return true;
+    },
+
+    async addNote(opts) {
+      if (!this.configured) return null;
+      const o = opts || {};
+      const surface = ['guestbook', 'wall', 'rest'].indexOf(o.surface) >= 0 ? o.surface : 'guestbook';
+      const id = this.newId();
+      const body = {
+        id: id,
+        memorial_id: surface === 'rest' ? null : (o.memorialId || null),
+        surface: surface,
+        author_label: String(o.authorLabel || '').trim().slice(0, 24) || null,
+        message: String(o.message || '').trim().slice(0, 300),
+        parent_id: o.parentId || null
+      };
+      if (!body.message) return null;
+      try {
+        await this.rest('guestbook_notes', { method: 'POST', body: body, prefer: 'return=minimal' });
+        this._markSeen(id);
+        return { id: id };
+      } catch (e) {
+        this.lastError = e;
+        this._queue({ kind: 'note', body: body });
+        return null;
+      }
+    },
+
+    async addCandle(memorialId) {
+      if (!this.configured || !memorialId) return null;
+      const id = this.newId();
+      (this._myCandles = this._myCandles || new Set()).add(id);
+      try {
+        await this.rest('empathy_candles', {
+          method: 'POST',
+          body: { id: id, memorial_id: memorialId },
+          prefer: 'resolution=ignore-duplicates,return=minimal'
+        });
+      } catch (e) {
+        /* a second light on the same day is refused by the unique index — that is fine */
+        this.lastError = e;
+      }
+      try { return await this.countCandles(memorialId); } catch (e) { return null; }
+    },
+
+    wasMine(id) { return !!(id && this._myCandles && this._myCandles.has(id)); },
+
+    /* ------------------------------------------------- v8 — 마음 우체통 */
+
+    async loadLetters(opts) {
+      this._guard();
+      const o = opts || {};
+      const query = { select: '*', order: 'created_at.desc', limit: o.limit || 40 };
+      if (o.memorialId) query.memorial_id = 'eq.' + o.memorialId;
+      const rows = await this.rest('mailbox_letters', { query });
+      return Array.isArray(rows) ? rows : [];
+    },
+
+    /* one warm line, signed by nobody — the row keeps only a token hash */
+    async addLetter(opts) {
+      if (!this.configured) return null;
+      const o = opts || {};
+      if (!o.memorialId) return null;
+      const message = String(o.message || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+      if (message.length < 2) return null;
+      const id = this.newId();
+      const body = {
+        id: id,
+        memorial_id: o.memorialId,
+        message: message,
+        preset_key: o.preset ? String(o.preset).slice(0, 12) : null
+      };
+      try {
+        await this.rest('mailbox_letters', { method: 'POST', body: body, prefer: 'return=minimal' });
+        return { id: id };
+      } catch (e) {
+        this.lastError = e;
+        this._queue({ kind: 'letter', body: body });
+        return null;
+      }
+    },
+
+    toLetter: function (row) {
+      if (!row) return null;
+      return {
+        id: row.id,
+        remoteId: row.id,
+        text: row.message || '',
+        who: '',
+        anon: true,
+        mine: !!(this.tokenHash && row.author_token === this.tokenHash),
+        t: row.created_at ? Date.parse(row.created_at) : Date.now()
+      };
+    },
+
+    async addPaws(kind, amount) {
+      if (!this.configured) return null;
+      const k = PAW_KINDS.indexOf(kind) >= 0 ? kind : 'visit';
+      const n = Math.max(1, Math.min(50, Number(amount) || 10));
+      try {
+        const total = await this.rpc('pawlit_add_paws', { p_visitor: this.userToken, p_kind: k, p_amount: n });
+        const num = Number(total);
+        if (Number.isFinite(num)) this._pawTotal = num;
+        return Number.isFinite(num) ? num : null;
+      } catch (e) {
+        this.lastError = e;
+        this._queue({ kind: 'paws', body: { p_visitor: this.userToken, p_kind: k, p_amount: n } });
+        return null;
+      }
+    },
+
+    /* ----------------------------------------------------------- auth */
+
+    _saveSession(payload) {
+      if (!payload) return null;
+      const s = {
+        access_token: payload.access_token || (payload.session && payload.session.access_token) || null,
+        refresh_token: payload.refresh_token || (payload.session && payload.session.refresh_token) || null,
+        email: (payload.user && payload.user.email) || (payload.session && payload.session.user && payload.session.user.email) || null,
+        at: Date.now()
+      };
+      if (!s.access_token) return null;
+      this.session = s;
+      writeLS(LS.session, s);
+      return s;
+    },
+
+    _captureAuthFromUrl() {
+      try {
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        if (!hash || hash.indexOf('access_token=') < 0) return;
+        const params = new URLSearchParams(hash);
+        this._saveSession({
+          access_token: params.get('access_token'),
+          refresh_token: params.get('refresh_token')
+        });
+        if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch (e) {}
+    },
+
+    sessionEmail() { return (this.session && this.session.email) || null; },
+
+    async signInWithEmail(email, redirectTo) {
+      this._guard();
+      const body = { email: String(email || '').trim(), create_user: true };
+      if (redirectTo || (window.location && window.location.origin)) {
+        body.options = { email_redirect_to: redirectTo || window.location.origin };
+      }
+      const res = await this._fetch(this.url + '/auth/v1/otp', {
+        method: 'POST',
+        headers: { apikey: this.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return this._parse(res, 'POST');
+    },
+
+    async signInWithPassword(email, password) {
+      this._guard();
+      const res = await this._fetch(this.url + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: this.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: String(email || '').trim(), password: String(password || '') })
+      });
+      const data = await this._parse(res, 'POST');
+      this._saveSession(data);
+      return data;
+    },
+
+    async signInAnonymously() {
+      this._guard();
+      const res = await this._fetch(this.url + '/auth/v1/signup', {
+        method: 'POST',
+        headers: { apikey: this.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const data = await this._parse(res, 'POST');
+      this._saveSession(data);
+      return data;
+    },
+
+    async signOut() {
+      if (this.configured && this.session && this.session.access_token) {
+        try {
+          await this._fetch(this.url + '/auth/v1/logout', {
+            method: 'POST',
+            headers: { apikey: this.key, Authorization: 'Bearer ' + this.session.access_token }
+          });
+        } catch (e) {}
+      }
+      this.session = null;
+      writeLS(LS.session, null);
+      return true;
+    },
+
+    /* --------------------------------------------------------- live */
+
+    on(table, handler) {
+      if (!this.configured || typeof handler !== 'function') return () => {};
+      (this._handlers[table] = this._handlers[table] || []).push(handler);
+      this._connectRealtime();
+      return () => {
+        const list = this._handlers[table] || [];
+        const at = list.indexOf(handler);
+        if (at >= 0) list.splice(at, 1);
+      };
+    },
+
+    subscribeMemorials(cb) { return this.on('memorials', cb); },
+    subscribeNotes(cb) { return this.on('guestbook_notes', cb); },
+    subscribeCandles(cb) { return this.on('empathy_candles', cb); },
+    subscribePaws(cb) { return this.on('love_paws_total', cb); },
+    subscribeLetters(cb) { return this.on('mailbox_letters', cb); },
+
+    _connectRealtime() {
+      if (!this.configured || this.cfg.REALTIME === false) return;
+      if (this._ws || this._polling) return;
+      let ref = 'demo';
+      try { ref = new URL(this.url).hostname.split('.')[0]; } catch (e) {}
+      const wsUrl = 'wss://' + ref + '.supabase.co/realtime/v1/websocket?apikey=' +
+        encodeURIComponent(this.key) + '&vsn=1.0.0';
+      let opened = false;
+      this._closedByUs = false;
+      let sock = null;
+      try {
+        sock = new WebSocket(wsUrl);
+      } catch (e) {
+        this._startPolling();
+        return;
+      }
+      this._ws = sock;
+      this._wsTimeout = setTimeout(() => { if (!opened) this._startPolling(); }, 8000);
+      sock.onopen = () => {
+        opened = true;
+        clearTimeout(this._wsTimeout);
+        this._joinAll();
+        this._heartbeat = setInterval(() => this._send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++this._wsRef) }), 25000);
+      };
+      sock.onmessage = ev => {
+        let msg = null;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (!msg) return;
+        if (msg.event === 'postgres_changes' && msg.payload && msg.payload.data) {
+          const data = msg.payload.data;
+          this._emit(data.table, data);
+        }
+      };
+      sock.onerror = () => { if (!opened) this._startPolling(); };
+      sock.onclose = () => {
+        clearInterval(this._heartbeat);
+        this._ws = null;
+        if (!this._closedByUs) this._startPolling();
+      };
+      if (sock.readyState === 1) sock.onopen();
+    },
+
+    _joinAll() {
+      const tables = Object.keys(this._handlers);
+      tables.forEach(table => {
+        this._send({
+          topic: 'realtime:' + table,
+          event: 'phx_join',
+          payload: {
+            config: {
+              broadcast: { ack: false, self: false },
+              presence: { key: '' },
+              postgres_changes: [{ event: '*', schema: 'public', table: table }]
+            },
+            access_token: (this.session && this.session.access_token) || this.key
+          },
+          ref: String(++this._wsRef)
+        });
+        if (this._wsJoined.indexOf(table) < 0) this._wsJoined.push(table);
+      });
+    },
+
+    _send(frame) {
+      try {
+        if (this._ws && this._ws.readyState === 1) this._ws.send(JSON.stringify(frame));
+      } catch (e) {}
+    },
+
+    _emit(table, payload) {
+      const list = this._handlers[table];
+      if (!list || !list.length) return;
+      list.slice().forEach(fn => { try { fn(payload); } catch (e) {} });
+    },
+
+    _startPolling() {
+      if (this._polling) return;
+      this._polling = true;
+      if (this._ws) {
+        this._closedByUs = true;
+        try { this._ws.close(); } catch (e) {}
+        this._ws = null;
+      }
+      const ms = Math.max(4000, Number(this.cfg.POLL_MS) || 12000);
+      const tick = async () => {
+        if (document && document.hidden) return;
+        try {
+          if ((this._handlers.love_paws_total || []).length) {
+            const total = await this.loadPawTotal();
+            this._emit('love_paws_total', { table: 'love_paws_total', type: 'UPDATE', record: { id: 1, total_paws: total } });
+          }
+          if ((this._handlers.guestbook_notes || []).length) {
+            const rows = await this.loadNotes({ limit: 20 });
+            rows.slice().reverse().forEach(row => {
+              if (this._seenNotes.has(row.id)) return;
+              this._markSeen(row.id);
+              this._emit('guestbook_notes', { table: 'guestbook_notes', type: 'INSERT', record: row });
+            });
+          }
+        } catch (e) {}
+      };
+      this._pollTimer = setInterval(() => { tick(); }, ms);
+    },
+
+    _markSeen(id) {
+      if (!id) return;
+      if (!this._seenNotes) this._seenNotes = new Set();
+      if (this._seenNotes.has(id)) return;
+      this._seenNotes.add(id);
+      const keep = Array.from(this._seenNotes).slice(-200);
+      this._seenNotes = new Set(keep);
+      writeLS(LS.notes, keep);
+    },
+
+    stopRealtime() {
+      this._closedByUs = true;
+      clearInterval(this._heartbeat);
+      clearInterval(this._pollTimer);
+      clearTimeout(this._wsTimeout);
+      if (this._ws) { try { this._ws.close(); } catch (e) {} }
+      this._ws = null;
+      this._polling = false;
+    },
+
+    /* --------------------------------------------- offline retry queue */
+
+    _queue(op) {
+      const list = readLS(LS.queue, []) || [];
+      if (list.length >= 40) list.shift();
+      list.push(Object.assign({ at: Date.now() }, op));
+      writeLS(LS.queue, list);
+    },
+
+    pendingCount() {
+      const list = readLS(LS.queue, []) || [];
+      return list.length;
+    },
+
+    async flush() {
+      if (!this.configured) return 0;
+      const list = readLS(LS.queue, []) || [];
+      if (!list.length) return 0;
+      const left = [];
+      for (const op of list) {
+        try {
+          if (op.kind === 'note') await this.rest('guestbook_notes', { method: 'POST', body: op.body, prefer: 'return=representation' });
+          else if (op.kind === 'letter') await this.rest('mailbox_letters', { method: 'POST', body: op.body, prefer: 'return=minimal' });
+          else if (op.kind === 'paws') await this.rpc('pawlit_add_paws', op.body);
+          else if (op.kind === 'memorial') {
+            if (op.remoteId) await this.rest('memorials', { method: 'PATCH', query: { id: 'eq.' + op.remoteId }, body: op.dog, prefer: 'return=minimal' });
+            else await this.rest('memorials', { method: 'POST', body: Object.assign({ id: op.id || this.newId() }, op.dog), prefer: 'return=minimal' });
+          }
+        } catch (e) {
+          left.push(op);
+        }
+      }
+      writeLS(LS.queue, left);
+      return list.length - left.length;
+    },
+
+    reset() {
+      this.stopRealtime();
+      try {
+        [LS.user, LS.session, LS.queue, LS.notes].forEach(k => localStorage.removeItem(k));
+      } catch (e) {}
+      this.session = null;
+      this._seenNotes = new Set();
+      this._identity();
+      return true;
+    },
+
+    /* -------------------------------------------------------- helpers */
+
+    photoSlot: function (kind) { return PHOTO_SLOTS[kind] === undefined ? PHOTO_SLOTS.album : PHOTO_SLOTS[kind]; },
+
+    /* the row → companion shape app.js uses */
+    toDog: function (row, photos, stats, lang) {
+      if (!row) return null;
+      const sp = row.species || 'dog';
+      const zone = row.zone || (RH.speciesOf ? RH.speciesOf(sp).zone : 'dog');
+      const mine = Array.isArray(photos) ? photos : [];
+      const by = kind => mine.find(p => p.kind === kind) || null;
+      const portrait = by('portrait') || mine.find(p => Number(p.slot_idx) === 0) || null;
+      const family = by('family') || mine.find(p => Number(p.slot_idx) === 1) || null;
+      const memory = by('memory') || mine.find(p => Number(p.slot_idx) === 2) || null;
+      const hab = RH.decodeHabit ? RH.decodeHabit(row.habit) : { habit: row.habit || '', traits: [] };
+      const dog = {
+        id: row.id,
+        remoteId: row.id,
+        ownerHash: row.user_token || null,
+        cloud: true,
+        demo: false,
+        custom: true,
+        name: row.pet_name || '',
+        nameKo: '',
+        species: sp,
+        breed: row.breed_color || 'maltese',
+        fur: row.fur_color || '#F2D9B8',
+        shade: row.fur_shade || '#E0BE93',
+        date: row.crossed_on || '',
+        birth: row.birth_on || '',
+        letter: row.story || '',
+        habit: hab.habit || '',
+        traits: hab.traits || [],
+        guardian: row.guardian_call || 'family',
+        memorial: row.memorial_form || 'both',
+        zone: zone,
+        seed: Number(row.seed) || 7,
+        energy: 0.9,
+        photo: portrait ? this.publicUrl(portrait.storage_path) : null,
+        familyPhoto: family ? this.publicUrl(family.storage_path) : '',
+        memoryPhoto: memory ? this.publicUrl(memory.storage_path) : '',
+        frameStyle: row.frame_style || 'wood',
+        urnStyle: row.urn_color || 'cream',
+        urnName: row.urn_engraving || row.pet_name || '',
+        treeLevel: Number(row.tree_level) || 0,
+        outfit: row.outfit || 'none',
+        createdAt: row.created_at || null,
+        candleCount: stats && stats.candles != null ? Number(stats.candles) : (row.candle_count != null ? Number(row.candle_count) : 0),
+        noteCount: stats && stats.notes != null ? Number(stats.notes) : 0,
+        photos: mine,
+        lang: lang || 'ko'
+      };
+      const Zn = (RH.U && RH.U.ZONES && (RH.U.ZONES[zone] || RH.U.ZONES.dog)) || { x: 0, z: -8 };
+      dog.pos = [Zn.x + hashOffset('x' + row.id, 8), Zn.z + hashOffset('z' + row.id, 8)];
+      if (!dog.photo) {
+        const placeholder = { dog: 'assets/dog-bori.jpg', cat: 'assets/pet-nabi.jpg', rabbit: 'assets/pet-bomi.jpg', hamster: 'assets/pet-dalkom.jpg', bird: 'assets/pet-nuri.jpg' };
+        dog.photo = placeholder[sp] || 'assets/dog-bori.jpg';
+      }
+      return dog;
+    },
+
+    /* note row → the shape the guestbook / wall / rest corner draw */
+    toNote: function (row) {
+      return {
+        id: row.id,
+        remoteId: row.id,
+        who: row.author_label || '',
+        text: row.message || '',
+        mine: !!(this.tokenHash && row.author_token === this.tokenHash),
+        t: row.created_at ? Date.parse(row.created_at) : Date.now(),
+        parentId: row.parent_id || null,
+        surface: row.surface || 'guestbook',
+        replies: []
+      };
+    }
+  };
+
+  Cloud.CloudError = CloudError;
+  RH.Cloud = Cloud;
+
+  /* a queued write is retried as soon as the browser is back online */
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => { if (Cloud.configured) Cloud.flush().catch(() => {}); });
+  }
+})();

@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F6D8C3" />
+<title>포우릿 · Pawlit — 반려동물 3D 추모 공간</title>
+<meta name="description" content="포우릿은 무지개 다리를 건넌 아이들을 위한 3D 추모 공간이에요. 걸어 들어가 곁에 앉고, 꽃 한 송이를 두고 오세요." />
+<meta name="keywords" content="반려동물 추모, 펫로스, 강아지 추모, 고양이 추모, 무지개 다리, 추모 공간, 포우릿, Pawlit" />
+<meta name="author" content="Pawlit" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://pawlit.kr/" />
+<meta property="og:url" content="https://pawlit.kr/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="포우릿 · Pawlit" />
+<meta property="og:title" content="포우릿 · Pawlit — 반려동물 3D 추모 공간" />
+<meta property="og:description" content="무지개 다리 너머, 작은 불빛. 3D로 걸어 들어가 아이 곁에 앉아보세요." />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:locale:alternate" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="포우릿 · Pawlit" />
+<meta name="twitter:description" content="무지개 다리 너머, 작은 불빛. 아이 곁에 앉아보세요." />
+<link rel="icon" type="image/svg+xml" href="assets/pawlit-mark.svg" />
+<link rel="apple-touch-icon" href="assets/pawlit-icon-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-sunset is-intro">
+
+<div id="stage">
+  <canvas id="scene" aria-label="3D 포우릿 추모 언덕"></canvas>
+  <div class="scene-grain" aria-hidden="true"></div>
+  <div class="scene-vignette" aria-hidden="true"></div>
+
+  <!-- ───────── top bar ───────── -->
+  <header class="topbar">
+    <div class="brand-cluster">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/pawlit-mark.svg" alt="" width="38" height="38" />
+        </span>
+        <span class="brand-text">
+          <strong data-i18n="brand.name">포우릿</strong>
+          <em data-i18n="brand.tag">무지개 다리 너머, 작은 불빛</em>
+        </span>
+      </div>
+
+      <button class="paw-chip" id="pawChip" aria-label="pawprints" title="사랑의 발자국">
+        <span class="pc-ico" aria-hidden="true">🐾</span>
+        <b id="pawTotal">0</b>
+        <span class="pc-goal" id="pawGoal">/ 1,000</span>
+        <i class="pc-bar" aria-hidden="true"><i id="pawFill"></i></i>
+      </button>
+    </div>
+
+    <nav class="space-nav" aria-label="spaces">
+      <button class="space-tab is-active" data-space="meadow"><span data-i18n="nav.meadow">언덕</span></button>
+      <button class="space-tab" data-space="sanctuary"><span data-i18n="nav.sanctuary">추모당</span></button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="seg" id="timeSeg" role="group" aria-label="time of day">
+        <button data-time="morning" title="Morning" aria-label="Morning">☀️</button>
+        <button data-time="sunset" class="is-active" title="Sunset" aria-label="Sunset">🌅</button>
+        <button data-time="night" title="Starlight" aria-label="Starlight">✨</button>
+      </div>
+      <div class="seg lang" id="langSeg" role="group" aria-label="language">
+        <button data-lang="ko" class="is-active">KO</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ───────── which meadow ───────── -->
+  <nav class="zone-bar" id="zoneBar" aria-label="zones">
+    <span class="zb-label" data-i18n="zone.label">어디로 걸어갈까요</span>
+    <button class="zone-chip" data-zone="dog"><span class="zc-ico">🐶</span><span class="zc-tx" data-i18n="zone.dog">강아지 햇살 언덕</span></button>
+    <button class="zone-chip" data-zone="cat"><span class="zc-ico">🐱</span><span class="zc-tx" data-i18n="zone.cat">고양이 햇볕 정원</span></button>
+    <button class="zone-chip" data-zone="small"><span class="zc-ico">🐰</span><span class="zc-tx" data-i18n="zone.small">작은 친구들 클로버 숲</span></button>
+  </nav>
+
+  <!-- ───────── the little comforts, folded into one quiet tray ───────── -->
+  <div class="tool-cluster" id="toolCluster">
+    <button class="tool-toggle" id="toolToggle" aria-expanded="false" aria-controls="toolTray" title="곁들임">
+      <span class="tt-ico" aria-hidden="true">🌿</span>
+      <span class="tt-tx" data-i18n="tools.open">곁들임</span>
+    </button>
+    <div class="tool-tray" id="toolTray" hidden>
+      <p class="tray-head" data-i18n="tools.title">아이 곁에서 켜는 작은 것들</p>
+      <button class="tray-item walk-chip is-on" id="walkChip" aria-pressed="true" title="함께 산책">
+        <span class="ti-ico" aria-hidden="true">🚶</span>
+        <span class="ti-tx" data-i18n="walk.together">함께 산책</span>
+      </button>
+      <button class="tray-item" id="btnAudio" aria-pressed="false" title="오르골">
+        <span class="ti-ico" id="audioIco">🔇</span>
+        <span class="ti-tx" data-i18n="audio.title">오르골</span>
+      </button>
+      <button class="tray-item season-chip" id="seasonChip" title="계절과 기념일">
+        <span class="ti-ico" id="seasonIco" aria-hidden="true">🍂</span>
+        <span class="ti-tx" id="seasonTx">평온한 날</span>
+      </button>
+      <button class="tray-item candle-chip" id="btnCandle" title="밤 1분 촛불">
+        <span class="ti-ico" aria-hidden="true">🕯️</span>
+        <span class="ti-tx" data-i18n="candle.open">1분 촛불</span>
+      </button>
+      <button class="tray-item" id="btnRest" title="마음 쉼터">
+        <span class="ti-ico" aria-hidden="true">🍵</span>
+        <span class="ti-tx" data-i18n="rest.title">마음 쉼터</span>
+      </button>
+      <button class="tray-item festive-chip" id="festiveChip" aria-pressed="false" title="함께 빛나는 밤">
+        <span class="ti-ico" aria-hidden="true">✨</span>
+        <span class="ti-tx" data-i18n="festive.chip">함께 빛나는 밤</span>
+      </button>
+      <button class="tray-item easel-chip" id="easelChip" hidden title="오늘의 이젤">
+        <span class="ti-ico" aria-hidden="true">🖼</span>
+        <span class="ti-tx" data-i18n="easel.chip">오늘의 이젤</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ───────── one warm line, when the sky outside is doing something (v8) ───────── -->
+  <div class="hill-note" id="weatherNote" hidden role="status" aria-live="polite">
+    <span class="hn-ico" id="weatherNoteIco" aria-hidden="true">🌧</span>
+    <span class="hn-tx" id="weatherNoteTx"></span>
+    <button type="button" class="hn-go" id="weatherNoteOpen" data-i18n="wx.open">날씨 바꾸기</button>
+    <button type="button" class="hn-quiet" id="weatherNoteCalm" data-i18n="wx.calmDown">잔잔하게</button>
+  </div>
+
+  <!-- ───────── side rail of companions ───────── -->
+  <aside class="dog-rail" id="dogRail" aria-label="companions">
+    <div class="rail-head">
+      <span data-i18n="panel.today">오늘 언덕에 있는 아이들</span>
+      <button class="rail-close" id="railClose" aria-label="close">✕</button>
+    </div>
+    <div class="rail-filter" id="railFilter">
+      <span class="rf-counts" id="railCounts"></span>
+      <button type="button" class="rf-toggle" id="demoToggle" aria-pressed="true">
+        <span aria-hidden="true">🐾</span>
+        <span data-i18n="rail.demo">시연용 아이들</span>
+      </button>
+    </div>
+    <div class="rail-list" id="railList"></div>
+  </aside>
+
+  <!-- ───────── sanctuary panel ───────── -->
+  <aside class="niche-panel" id="nichePanel" aria-hidden="true">
+    <button class="panel-x" id="nicheClose" aria-label="close">✕</button>
+    <div class="niche-top">
+      <div class="niche-photo"><img id="nichePhoto" alt="" /></div>
+      <div class="niche-id">
+        <h2 class="niche-name" id="nicheName">Bori</h2>
+        <p class="niche-meta" id="nicheMeta"></p>
+        <p class="niche-habit" id="nicheHabit" hidden></p>
+        <div class="niche-traits" id="nicheTraits"></div>
+      </div>
+      <div class="niche-nav">
+        <button id="nichePrev" aria-label="previous">‹</button>
+        <span id="nicheIndex">1 / 6</span>
+        <button id="nicheNext" aria-label="next">›</button>
+      </div>
+    </div>
+
+    <div class="photo-pair">
+      <button class="photo-slot" id="slotDogPhoto" title="photo">
+        <img alt="" />
+        <span>🐾 <b data-i18n="san.photo">사진</b></span>
+      </button>
+      <button class="photo-slot" id="slotFamilyPhoto" title="family photo">
+        <img alt="" />
+        <span>👨‍👩‍👧 <b data-i18n="san.familyPhoto">가족사진</b></span>
+      </button>
+      <button class="photo-slot" id="slotMiniPhoto" title="memory photo">
+        <img alt="" />
+        <span>💫 <b data-i18n="san.miniPhoto">추억</b></span>
+      </button>
+      <input type="file" id="nicheDogInput" accept="image/*" hidden />
+      <input type="file" id="nicheFamilyInput" accept="image/*" hidden />
+      <input type="file" id="nicheMiniInput" accept="image/*" hidden />
+    </div>
+
+    <div class="deco-block">
+      <h3 data-i18n="san.tune">추모당 꾸미기</h3>
+      <p class="deco-sub" data-i18n="san.tuneSub">액자와 유골함, 놓아둘 소품을 골라 나만의 자리를 만들어 보세요.</p>
+
+      <div class="deco-group">
+        <span class="deco-label" data-i18n="san.frameStyle">액자 프레임</span>
+        <div class="style-row" id="frameStyleRow"></div>
+      </div>
+
+      <div class="deco-group">
+        <span class="deco-label" data-i18n="san.urnStyle">유골함</span>
+        <div class="style-row" id="urnStyleRow"></div>
+        <p class="urn-note" data-i18n="san.urnNote">아이의 이름이 유골함에 금빛으로 새겨져 있어요.</p>
+      </div>
+
+      <div class="deco-group">
+        <span class="deco-label"><span data-i18n="san.decor">놓아둘 소품</span> <em id="decorCount"></em></span>
+        <div class="chip-row" id="decorCats"></div>
+        <div class="decor-grid" id="decorGrid"></div>
+        <div class="decor-foot">
+          <button type="button" class="btn-mini" id="decorDefault" data-i18n="san.decorDefault">기본 배치</button>
+          <button type="button" class="btn-mini ghost" id="decorClear" data-i18n="san.decorClear">전체 내리기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="niche-letter">
+      <h3 data-i18n="san.letter">편지</h3>
+      <p id="nicheLetter"></p>
+    </div>
+
+    <div class="niche-notes-wrap">
+      <h3 data-i18n="modal.guestbook">방명록</h3>
+      <div class="niche-notes" id="nicheNotes"></div>
+      <form class="gb-form compact" id="nicheNoteForm">
+        <input id="nicheNoteInput" type="text" maxlength="120" autocomplete="off" data-i18n-ph="modal.msgPlaceholder" placeholder="따뜻한 한마디 남겨주세요…" />
+        <button type="submit" data-i18n="modal.send">남기기</button>
+      </form>
+    </div>
+
+    <div class="niche-notes-wrap">
+      <h3 data-i18n="wall.title">가족 담벼락</h3>
+      <div class="niche-notes" id="nicheWallList"></div>
+      <form class="gb-form compact" id="nicheWallForm">
+        <input id="nicheWallInput" type="text" maxlength="120" autocomplete="off" data-i18n-ph="wall.placeholder" placeholder="가족에게 한마디…" />
+        <button type="submit" data-i18n="wall.send">남기기</button>
+      </form>
+    </div>
+
+    <button class="btn-soft wide" id="btnNicheReply">💌 <span data-i18n="san.reply">아이가 보낸 편지</span></button>
+    <button class="btn-soft wide" id="btnNicheMailbox">🕊 <span data-i18n="mb.btn">마음 우체통</span></button>
+    <button class="btn-soft wide" id="btnStepBack" data-i18n="san.close">물러나기</button>
+  </aside>
+
+  <!-- ───────── door prompt ───────── -->
+  <button class="door-prompt" id="doorPrompt" hidden>
+    <span class="dp-key">E</span>
+    <span data-i18n="hint.enterPrompt">E 또는 탭으로 들어가기</span>
+  </button>
+
+  <!-- ───────── bottom dock ───────── -->
+  <div class="dock" id="dock">
+    <button class="dock-btn primary" id="btnPlace">
+      <span class="dock-ico" aria-hidden="true">✦</span>
+      <span data-i18n="dock.place">내 아이 등록</span>
+    </button>
+    <button class="dock-btn ghost" id="btnList">
+      <span class="dock-ico" aria-hidden="true">☰</span>
+      <span data-i18n="dock.list">언덕의 아이들</span>
+    </button>
+    <button class="dock-link" id="btnPass" data-i18n="dock.pass">든든 패스 · 3D 맞춤</button>
+  </div>
+
+  <!-- ───────── hints ───────── -->
+  <div class="hintbar" id="hintbar">
+    <span><kbd>drag</kbd> <span data-i18n="hint.look">드래그해서 둘러보기</span></span>
+    <span class="dot">·</span>
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-i18n="hint.walk">WASD로 걷기</span></span>
+    <span class="dot">·</span>
+    <span data-i18n="hint.click">강아지를 눌러보세요</span>
+  </div>
+
+  <!-- ───────── touch d-pad ───────── -->
+  <div class="dpad" id="dpad" aria-label="move">
+    <button class="dp-up" data-move="fwd" aria-label="forward">▲</button>
+    <button class="dp-left" data-move="left" aria-label="left">◀</button>
+    <button class="dp-right" data-move="right" aria-label="right">▶</button>
+    <button class="dp-down" data-move="back" aria-label="back">▼</button>
+    <span class="dp-center"></span>
+  </div>
+
+  <div class="fade" id="fade" aria-hidden="true"></div>
+  <div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
+
+  <!-- ───────── the companion, beside you ───────── -->
+  <div class="pet-card" id="petCard" hidden role="status" aria-live="polite">
+    <div class="petc-face"><img id="petCardPhoto" alt="" /></div>
+    <div class="petc-body">
+      <b id="petCardName">Bori</b>
+      <p id="petCardLine"></p>
+      <div class="petc-acts">
+        <button type="button" id="petCardStroke">🤲 <span data-i18n="pet.stroke">쓰다듬기</span></button>
+        <button type="button" id="petCardPat">🫳 <span data-i18n="pet.pat">토닥토닥</span></button>
+        <button type="button" class="petc-mem" id="petCardMemorial">🏛 <span data-i18n="pet.memorial">추모관 보기</span></button>
+      </div>
+    </div>
+    <button type="button" class="petc-x" id="petCardClose" aria-label="close">✕</button>
+  </div>
+
+  <!-- ───────── intro ───────── -->
+  <div class="intro" id="intro">
+    <div class="intro-bg" aria-hidden="true"></div>
+    <div class="intro-veil" aria-hidden="true"></div>
+    <div class="intro-card">
+      <p class="kicker" data-i18n="intro.kicker">먼저 달려간 아이들을 위한 언덕</p>
+      <h1 data-i18n="intro.title">포우릿</h1>
+      <p class="intro-brand-en" data-i18n="brand.en">Pawlit</p>
+      <p class="lead" data-i18n="intro.body">다리 너머의 언덕은 언제나 노을빛이에요. 걸어 들어가 곁에 앉아보고, 꽃 한 송이를 두고 오세요.</p>
+      <button class="btn-enter" id="btnEnter">
+        <span data-i18n="intro.enter">걸어 들어가기</span>
+        <span class="btn-enter-ico" aria-hidden="true">→</span>
+      </button>
+      <p class="intro-note" id="introNote" data-i18n="intro.loading">언덕을 깨우는 중…</p>
+    </div>
+  </div>
+
+  <!-- ───────── memorial modal ───────── -->
+  <div class="modal" id="mMemorial" role="dialog" aria-modal="true" aria-labelledby="memName">
+    <div class="sheet memorial">
+      <button class="sheet-x" data-close="mMemorial" aria-label="close">✕</button>
+      <div class="mem-grid">
+        <div class="mem-left">
+          <figure class="polaroid">
+            <img id="memPhoto" alt="" />
+            <figcaption>
+              <strong id="memName">Bori</strong>
+              <small id="memNameKo"></small>
+            </figcaption>
+          </figure>
+          <p class="mem-meta" id="memMeta"></p>
+          <p class="mem-demo" id="memDemoNote" hidden></p>
+          <div class="mem-habit" id="memHabitBlock">
+            <span class="deco-label" data-i18n="san.habit">그리운 버릇</span>
+            <p class="mem-habit-line" id="memHabit"></p>
+            <button type="button" class="mem-habit-edit" id="memHabitEdit">✎ <span data-i18n="san.habitEdit">고치기</span></button>
+            <form class="mem-habit-form" id="memHabitForm" hidden>
+              <input id="memHabitInput" type="text" maxlength="60" autocomplete="off" data-i18n-ph="reg.habitPh" placeholder="예: 고구마 봉지 소리만 나면 달려오던 아이" />
+              <button type="submit" data-i18n="san.habitSave">저장</button>
+              <button type="button" id="memHabitCancel" data-i18n="san.habitCancel">취소</button>
+            </form>
+          </div>
+          <div class="mem-traits" id="memTraitBlock">
+            <span class="deco-label" data-i18n="san.traits">아이의 특성</span>
+            <div class="trait-row" id="memTraitRow"></div>
+            <p class="trait-hint" data-i18n="san.traitHint">고른 특성에 맞춰 아이의 말과 계절 안부가 달라져요.</p>
+          </div>
+          <div class="mem-stats">
+            <div><b id="statFlowers">0</b><span data-i18n="modal.flowers">송이의 꽃</span></div>
+            <div><b id="statTreats">0</b><span data-i18n="modal.treats">개의 간식</span></div>
+            <div><b id="statWords">0</b><span data-i18n="modal.words">마디의 말</span></div>
+          </div>
+          <div class="mem-offers">
+            <button data-offer="flower"><span>🌼</span><span data-i18n="modal.flower">꽃 한 송이</span></button>
+            <button data-offer="sweetpotato"><span>🍠</span><span>군고구마</span></button>
+            <button data-offer="treat"><span>🦴</span><span data-i18n="modal.treat">간식 하나</span></button>
+          </div>
+          <div class="mem-outfits">
+            <span class="deco-label" data-i18n="san.outfit">언덕에서 입을 옷</span>
+            <div class="outfit-row" id="outfitRow"></div>
+          </div>
+        </div>
+        <div class="mem-right">
+          <section class="letter-card">
+            <h3 data-i18n="modal.letter">보호자의 편지</h3>
+            <p id="memLetter"></p>
+          </section>
+          <div class="mem-tabs" role="tablist">
+            <button class="mem-tab is-active" data-memtab="guestbook" data-i18n="modal.guestbook">방명록</button>
+            <button class="mem-tab" data-memtab="wall" data-i18n="wall.tab">가족 담벼락</button>
+          </div>
+          <section class="gb" id="gbPane">
+            <h3><span data-i18n="modal.guestbook">방명록</span> <em id="gbCount"></em></h3>
+            <div class="gb-list" id="gbList"></div>
+            <form class="gb-form" id="gbForm">
+              <input id="gbInput" type="text" maxlength="120" autocomplete="off" data-i18n-ph="modal.msgPlaceholder" placeholder="따뜻한 한마디 남겨주세요…" />
+              <button type="submit" data-i18n="modal.send">남기기</button>
+            </form>
+          </section>
+          <section class="wall-pane" id="wallPane" hidden>
+            <div class="wall-head"><span data-i18n="wall.sub">가족끼리 안부를 주고받는 조용한 곳.</span> <em id="wallCount"></em></div>
+            <div class="gb-list" id="wallList"></div>
+            <form class="gb-form" id="wallForm">
+              <input id="wallNick" type="text" maxlength="12" autocomplete="off" class="nick-input" data-i18n-ph="wall.nick" placeholder="이름" />
+              <input id="wallInput" type="text" maxlength="140" autocomplete="off" data-i18n-ph="wall.placeholder" placeholder="가족에게 한마디…" />
+              <button type="submit" data-i18n="wall.send">남기기</button>
+            </form>
+            <div class="wall-reply-hint" id="wallReplyHint" hidden><span id="wallReplyWho"></span><button type="button" id="wallReplyCancel">✕</button></div>
+          </section>
+          <div class="mem-relay" id="memRelay">
+            <div class="mr-head">
+              <span class="mr-ico" aria-hidden="true">🕯️</span>
+              <b data-i18n="relay.title">함께 기억할게요</b>
+              <span class="mr-pet" id="mrPet">이 아이의 발자국 0</span>
+            </div>
+            <div class="mr-bar" id="mrBar" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><i id="mrFill"></i></div>
+            <p class="mr-shared" id="mrShared">함께 모은 발자국 0 / 1,000</p>
+            <p class="mr-donate" data-i18n="relay.donate">1,000발자국이 모이면 유기견 보호소에 사료 10kg 한 포가 전해져요.</p>
+            <div class="mr-acts">
+              <button type="button" class="mr-candle" id="btnRelayOpen">🕯️ <span id="mrCandleLabel">함께 기억할게요</span></button>
+              <button type="button" class="mr-invite" id="btnInviteOpen">💌 <span data-i18n="invite.button">지인 초대장 보내기</span></button>
+            </div>
+          </div>
+          <button type="button" class="mem-mailbox" id="btnMailboxOpen">
+            <span class="mmb-ico" aria-hidden="true">💌</span>
+            <span class="mmb-body">
+              <b data-i18n="mb.btn">마음 우체통</b>
+              <em id="mbBtnCount"></em>
+            </span>
+            <span class="mmb-go" aria-hidden="true">›</span>
+          </button>
+          <div class="mem-foot">
+            <button class="btn-soft" id="btnAlbum">📖 <span data-i18n="album.open">추억 사진첩</span></button>
+            <button class="btn-soft" id="btnKeepsake">⤓ <span data-i18n="modal.keepsake">기념 카드 내려받기</span></button>
+            <button class="btn-quiet" id="btnToSanctuary" data-i18n="modal.visitSanctuary">추모당으로</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── a candle for a friend's companion (invite landing) ───────── -->
+  <div class="modal" id="mRelay" role="dialog" aria-modal="true" aria-labelledby="relaySheetName">
+    <div class="sheet relay-sheet">
+      <button class="sheet-x" data-close="mRelay" aria-label="close">✕</button>
+      <div class="relay-portrait"><img id="relayPhoto" alt="" /></div>
+      <p class="relay-kicker" id="relayKicker">지인으로 방문 중이에요</p>
+      <h2 id="relaySheetName">보리</h2>
+      <p class="relay-sub" id="relaySub">로그인 없이, 하루 한 번 마음을 남길 수 있어요.</p>
+      <div class="relay-lamp" aria-hidden="true">
+        <span class="rl-glow"></span>
+        <span class="rl-flame"></span>
+        <span class="rl-wick"></span>
+        <span class="rl-wax"></span>
+        <span class="rl-plate"></span>
+      </div>
+      <form id="relayForm">
+        <label class="relay-field">
+          <span data-i18n="relay.noteLabel">짧은 한마디 (선택)</span>
+          <input id="relayNote" type="text" maxlength="120" autocomplete="off" data-i18n-ph="relay.notePh" placeholder="이 아이에게 남기고 싶은 한마디…" />
+        </label>
+        <div class="relay-actions">
+          <button type="submit" class="btn-primary" id="btnRelayLight">🕯️ <span id="relayCta">촛불 켜고 발자국 남기기</span></button>
+          <button type="button" class="btn-quiet" data-close="mRelay" data-i18n="relay.close">닫기</button>
+        </div>
+      </form>
+      <p class="relay-today" id="relayToday" hidden></p>
+      <p class="relay-foot" id="relayFoot">촛불 하나가 모여 유기견 사료 10kg이 됩니다.</p>
+    </div>
+  </div>
+
+  <!-- ───────── 마음 우체통: a warm line left without a name (v8) ───────── -->
+  <div class="modal" id="mMailbox" role="dialog" aria-modal="true" aria-labelledby="mbTitle">
+    <div class="sheet mailbox">
+      <button class="sheet-x" data-close="mMailbox" aria-label="close">✕</button>
+      <header class="mb-head">
+        <div class="mb-portrait"><img id="mbPhoto" alt="" /></div>
+        <div class="mb-head-tx">
+          <span class="mb-eyebrow" aria-hidden="true">💌</span>
+          <h2 id="mbTitle" data-i18n="mb.title">마음 우체통</h2>
+          <p class="mb-to" id="mbTo"></p>
+          <p class="mb-sub" data-i18n="mb.sub">다른 보호자가 이름 없이 남긴 따뜻한 한 줄이에요.</p>
+        </div>
+      </header>
+
+      <div class="mb-grid">
+        <section class="mb-received">
+          <h3>
+            <span data-i18n="mb.received">도착한 편지</span>
+            <em id="mbReceivedCount"></em>
+          </h3>
+          <div class="mb-letters" id="mbLetters"></div>
+        </section>
+
+        <section class="mb-write">
+          <h3><span data-i18n="mb.sendTitle">따뜻한 한 줄 보내기</span> <em id="mbTargetLine"></em></h3>
+          <p class="mb-write-sub" data-i18n="mb.sendSub">이름 없이 전해져요. 말만 남습니다.</p>
+          <p class="mb-preset-label" data-i18n="mb.presetLabel">이런 문장은 어때요</p>
+          <div class="mb-presets" id="mbPresets"></div>
+          <textarea id="mbInput" rows="3" maxlength="90" data-i18n-ph="mb.placeholder" placeholder="이 보호자에게 전하고 싶은 짧은 한 줄…"></textarea>
+          <div class="mb-write-foot">
+            <span class="mb-count" id="mbCount">0 / 90</span>
+            <button type="button" class="btn-primary" id="mbSend">💌 <span data-i18n="mb.send">조용히 보내기</span></button>
+          </div>
+          <p class="mb-privacy">🕊 <span data-i18n="mb.privacy">편지는 오직 말뿐이에요.</span></p>
+        </section>
+      </div>
+      <p class="mb-foot" id="mbLetterSub"></p>
+    </div>
+  </div>
+
+  <!-- ───────── the invitation card ───────── -->
+  <div class="modal" id="mInvite" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
+    <div class="sheet invite-sheet">
+      <button class="sheet-x" data-close="mInvite" aria-label="close">✕</button>
+      <header class="invite-head">
+        <span class="invite-eyebrow" aria-hidden="true">💌</span>
+        <h2 id="inviteTitle" data-i18n="invite.title">지인 초대장</h2>
+        <p data-i18n="invite.sub">로그인 없이 열려요. 링크를 받은 분은 하루 한 번 촛불을 켜고 마음을 남길 수 있어요.</p>
+      </header>
+      <label class="invite-f">
+        <span data-i18n="invite.linkLabel">초대 링크</span>
+        <div class="invite-row">
+          <input id="inviteLink" type="text" readonly />
+          <button type="button" id="btnCopyLink" data-i18n="invite.copyLink">링크 복사</button>
+        </div>
+      </label>
+      <p class="invite-label" data-i18n="invite.previewLabel">이렇게 보여요</p>
+      <div class="invite-bubble" id="invitePreview"></div>
+      <div class="invite-acts">
+        <button type="button" class="btn-primary" id="btnCopyMsg" data-i18n="invite.copyMsg">문구 복사</button>
+        <button type="button" class="btn-soft" id="btnShareInvite" data-i18n="invite.share">공유하기</button>
+        <button type="button" class="btn-quiet" data-close="mInvite" data-i18n="relay.close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── a quiet thank-you (30th paw) ───────── -->
+  <div class="modal" id="mThanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle">
+    <div class="sheet thanks-sheet">
+      <button class="sheet-x" data-close="mThanks" aria-label="close">✕</button>
+      <div class="thanks-env" aria-hidden="true"><span>✉️</span></div>
+      <p class="thanks-kicker" data-i18n="thanks.kicker">조용한 편지</p>
+      <h2 id="thanksTitle" data-i18n="thanks.title">오래 기억해 주셔서 감사해요</h2>
+      <p class="thanks-body" data-i18n="thanks.body">한 아이의 발자국이 서른 개 모였어요. 한 달 동안 사진 제한 없이 마음을 더 담으실 수 있게 작은 선물을 드릴게요.</p>
+      <p class="thanks-gift"><b data-i18n="thanks.gift">든든 패스 1개월 · 1회 한정</b><span id="thanksUntil"></span></p>
+      <div class="thanks-acts">
+        <button class="btn-primary" data-close="mThanks" data-i18n="thanks.accept">마음 담아 받을게요</button>
+      </div>
+      <p class="thanks-note" data-i18n="thanks.note">밖에 알리지 않는, 조용한 선물이에요.</p>
+    </div>
+  </div>
+
+  <!-- ───────── register modal ───────── -->
+  <div class="modal" id="mRegister" role="dialog" aria-modal="true" aria-labelledby="regTitle">
+    <div class="sheet register">
+      <button class="sheet-x" data-close="mRegister" aria-label="close">✕</button>
+      <header class="reg-head">
+        <h2 id="regTitle" data-i18n="reg.title">내 아이를 언덕에</h2>
+        <p data-i18n="reg.sub">이제 이 언덕에서, 다른 아이들과 영원히 뛰어놀아요.</p>
+      </header>
+      <form id="regForm" novalidate>
+        <div class="reg-grid">
+          <div class="reg-left">
+            <label class="upload" id="dropZone" for="photoInput">
+              <input type="file" id="photoInput" accept="image/*" hidden />
+              <img id="photoPreview" alt="" hidden />
+              <span class="upload-empty" id="uploadEmpty">
+                <span class="up-ico">📷</span>
+                <span data-i18n="reg.photoHint">눌러서 사진 고르기 · 이 기기에만 저장돼요</span>
+              </span>
+            </label>
+            <div class="stage3d">
+              <canvas id="dogPreview" width="560" height="420"></canvas>
+              <span class="stage3d-label" data-i18n="reg.spin">드래그해서 돌려보기</span>
+            </div>
+          </div>
+          <div class="reg-right">
+            <label class="field">
+              <span data-i18n="reg.name">아이의 이름</span>
+              <input id="regName" type="text" maxlength="16" autocomplete="off" data-i18n-ph="reg.namePh" placeholder="예: 보리" required />
+            </label>
+            <div class="field">
+              <span data-i18n="reg.species">아이의 종류</span>
+              <div class="chips species-chips" id="speciesRow"></div>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="reg.date">다리를 건넌 날</span>
+                <input id="regDate" type="date" />
+              </label>
+              <label class="field">
+                <span data-i18n="reg.breed">아이의 모습</span>
+                <div class="chips" id="breedRow"></div>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span data-i18n="reg.birth">아이의 생일 (선택)</span>
+                <input id="regBirth" type="date" />
+              </label>
+              <label class="field">
+                <span data-i18n="reg.habit">그리운 버릇 한 줄 (선택)</span>
+                <input id="regHabit" type="text" maxlength="60" autocomplete="off" data-i18n-ph="reg.habitPh" placeholder="예: 고구마 봉지 소리만 나면 달려오던 아이" />
+              </label>
+            </div>
+            <div class="field">
+              <span data-i18n="trait.label">아이의 특성</span>
+              <div class="trait-chips" id="traitRow"></div>
+              <p class="hint-line" data-i18n="trait.hint">특성을 고르면 아이가 보내는 말과 계절 안부가 그 아이답게 바뀌어요. 세 개까지 고를 수 있어요.</p>
+            </div>
+            <div class="field">
+              <span data-i18n="reg.memorial">기억하는 방식</span>
+              <div class="chips" id="memorialRow"></div>
+              <p class="hint-line" data-i18n="memorial.note">기억의 나무를 고르면 아이가 놀던 곳에 이름표와 리본이 달린 나무가 자라요.</p>
+            </div>
+            <label class="field">
+              <span data-i18n="reg.letter">아이에게 쓰는 편지</span>
+              <textarea id="regLetter" rows="3" maxlength="400" data-i18n-ph="reg.letterPh" placeholder="미처 다 하지 못한 말을 적어주세요…"></textarea>
+            </label>
+            <div class="field">
+              <span data-i18n="reg.guardian">아이가 부르던 호칭</span>
+              <div class="chips" id="guardianRow"></div>
+            </div>
+            <div class="field">
+              <span data-i18n="reg.color">털 색</span>
+              <div class="swatches" id="furRow"></div>
+            </div>
+            <div class="reg-actions">
+              <button type="button" class="btn-quiet" data-close="mRegister" data-i18n="reg.cancel">나중에</button>
+              <button type="submit" class="btn-primary" data-i18n="reg.submit">언덕으로 모셔오기</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ───────── a letter from them ───────── -->
+  <div class="modal" id="mReply" role="dialog" aria-modal="true" aria-labelledby="replyKicker">
+    <div class="sheet reply">
+      <button class="sheet-x" data-close="mReply" aria-label="close">✕</button>
+      <div class="reply-inner">
+        <div class="reply-seal">🐾</div>
+        <p class="reply-kicker" id="replyKicker" data-i18n="reply.kicker">바람에 실려 온 편지</p>
+        <div class="reply-paper">
+          <p id="replyBody"></p>
+          <p class="reply-sign" id="replySign"></p>
+        </div>
+        <div class="reply-actions">
+          <button class="btn-primary" data-close="mReply" data-i18n="reply.close">곁에 있을게요</button>
+          <button class="btn-quiet" id="replyToMemorial" data-i18n="reply.memorial">추모관 보기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── support & pass ───────── -->
+  <div class="modal" id="mPass" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+    <div class="sheet pass">
+      <button class="sheet-x" data-close="mPass" aria-label="close">✕</button>
+      <header class="pass-head">
+        <span class="pass-eyebrow">🕯️</span>
+        <h2 id="passTitle" data-i18n="pass.title">든든 패스</h2>
+        <p data-i18n="pass.sub">기본 추모는 언제나 무료예요. 든든 패스는 언덕의 서버와 보안을 지키고, 보호소의 사료로 이어집니다.</p>
+      </header>
+
+      <div class="pass-status" id="passStatus" hidden>
+        <span class="ps-dot" aria-hidden="true">🕯️</span>
+        <b id="passStatusText"></b>
+        <button type="button" id="btnCancelPass" data-i18n="pass.cancel">해지하기</button>
+      </div>
+
+      <section class="pass-principles">
+        <h3 data-i18n="pass.principles">언덕을 운영하는 원칙</h3>
+        <ul>
+          <li data-i18n="pass.pr1">기본 추모는 100% 무료, 자리 확장도 무제한이에요.</li>
+          <li data-i18n="pass.pr2">유료 수익은 서버와 보안을 유지하는 데 먼저 쓰여요.</li>
+          <li data-i18n="pass.pr3">유료 수익의 10%는 사랑의 발자국 1,000개가 모이면 유기견 사료가 돼요.</li>
+        </ul>
+      </section>
+
+      <div class="pass-grid">
+        <article class="tier free">
+          <h3 data-i18n="pass.free">기본 추모</h3>
+          <p class="price"><span data-i18n="pass.freePrice">평생 무료</span></p>
+          <ul>
+            <li data-i18n="pass.f1">언덕 위의 자리</li>
+            <li data-i18n="pass.f2">편지 1통과 방명록</li>
+            <li data-i18n="pass.f3">꽃·간식·촛불 남기기</li>
+            <li data-i18n="pass.f4">안치처·자리 확장 무제한</li>
+            <li data-i18n="pass.f5">추억 사진 3장 · 구경/촛불 링크 공유</li>
+          </ul>
+          <button class="tier-btn" data-tier="free" data-i18n="pass.current">이용 중</button>
+        </article>
+
+        <article class="tier steady">
+          <span class="tier-tag" data-i18n="pass.steadyTag">구독 · 언제든 해지</span>
+          <h3 data-i18n="pass.steady">든든 패스</h3>
+          <div class="plan-switch" role="group" aria-label="billing period">
+            <button type="button" data-plan="monthly" class="is-active" data-i18n="pass.monthly">월간</button>
+            <button type="button" data-plan="annual" data-i18n="pass.annual">연간</button>
+          </div>
+          <p class="price"><b id="planPrice" data-i18n="pass.monthlyPrice">월 2,900원</b><small id="planNote"></small></p>
+          <ul>
+            <li data-i18n="pass.s1">기본 추모의 모든 것</li>
+            <li data-i18n="pass.s2">사진첩 무제한</li>
+            <li data-i18n="pass.s3">고화질 기념 카드(PNG)</li>
+            <li data-i18n="pass.s4">가족 공동 관리 (함께 꾸미기·사진 올리기)</li>
+            <li data-i18n="pass.s5">꺼지지 않는 촛불, 새 기능 먼저</li>
+          </ul>
+          <button class="tier-btn primary" id="btnStartSteady" data-tier="keepsake" data-i18n="pass.start">든든 패스 시작</button>
+        </article>
+
+        <article class="tier custom">
+          <span class="tier-tag" data-i18n="pass.customTag">구독 아님 · 단건 제작</span>
+          <h3 data-i18n="pass.custom">실사 3D 맞춤 제작</h3>
+          <p class="price"><b id="customPrice" data-i18n="pass.customPrice">29,000원 · 1회</b><small data-i18n="pass.customNote">이번 분기 6자리 중 2자리 남음</small></p>
+          <ul>
+            <li data-i18n="pass.c1">사진을 바탕으로 실사 3D로 제작</li>
+            <li data-i18n="pass.c2">언덕과 추모당, 아이 곁에 배치</li>
+            <li data-i18n="pass.c3">제작 착수 전 전액 환불</li>
+          </ul>
+          <button class="tier-btn" data-tier="custom" id="btnCustom" data-i18n="pass.inquiry">제작 문의하기</button>
+        </article>
+      </div>
+
+      <section class="pass-refund">
+        <h3 data-i18n="pass.refund">환불·해지 규정</h3>
+        <ul>
+          <li data-i18n="pass.r1">결제 후 7일 이내, 유료 기능을 쓰지 않았다면 전액 환불해 드려요.</li>
+          <li data-i18n="pass.r2">든든 패스는 언제든 다음 결제 전에 해지할 수 있고, 그날까지는 그대로 이용할 수 있어요.</li>
+          <li data-i18n="pass.r3">실사 3D 맞춤 제작은 제작 착수 전 전액 환불, 착수 후에는 진행 단계에 따라 부분 환불돼요.</li>
+          <li data-i18n="pass.r4">환불은 결제한 수단으로 영업일 기준 3~5일 안에 돌려드려요.</li>
+        </ul>
+      </section>
+
+      <p class="pass-note" data-i18n="pass.demo">프로토타입입니다 — 실제 결제는 이루어지지 않아요.</p>
+      <p class="pass-support">
+        <span data-i18n="pass.support">문의</span>
+        <a id="supportMail" href="mailto:hello@pawlit.app">hello@pawlit.app</a>
+      </p>
+      <div class="pass-links">
+        <button class="btn-quiet" id="btnCopyInvite" data-i18n="pass.copy">초대 링크 복사</button>
+        <button class="btn-quiet" data-close="mPass" data-i18n="pass.close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── pawprints of love ───────── -->
+  <div class="modal" id="mPaws" role="dialog" aria-modal="true" aria-labelledby="pawsTitle">
+    <div class="sheet paws">
+      <button class="sheet-x" data-close="mPaws" aria-label="close">✕</button>
+      <header class="paws-head">
+        <span class="paws-eyebrow">🐾</span>
+        <h2 id="pawsTitle" data-i18n="paws.title">사랑의 발자국</h2>
+        <p data-i18n="paws.sub">한 걸음 한 걸음이 유기견 보호소의 사료와 온기가 됩니다.</p>
+      </header>
+
+      <div class="paws-tabs mem-tabs" role="tablist">
+        <button class="mem-tab is-active" data-pawtab="paws" role="tab" aria-selected="true" data-i18n="paws.tab">발자국</button>
+        <button class="mem-tab" data-pawtab="adopt" role="tab" aria-selected="false" data-i18n="adopt.tab">새 가족을 기다리는 아이들</button>
+      </div>
+
+      <div class="paws-pane" id="pawPane">
+        <div class="paws-top">
+          <div class="paws-count"><b id="pawTotalBig">0</b><span data-i18n="paws.total">함께 모은 발자국</span></div>
+          <div class="paws-goal">
+            <div class="goal-bar"><i id="pawFillBig"></i></div>
+            <em id="pawGoalLine">1,000 발자국</em>
+          </div>
+        </div>
+        <div class="paws-bowl">
+          <canvas id="bowlCanvas" width="440" height="250" aria-hidden="true"></canvas>
+          <div class="paws-donate-wrap">
+            <p class="paws-donate" data-i18n="paws.donate">언덕이 1,000 발자국을 채우면 유료 수익의 10%를 유기견 보호소 사료로 기부해요.</p>
+            <p class="paws-donate-state" id="donateState"></p>
+            <p class="paws-donate-hint" data-i18n="paws.donateHint">언덕이 번 것의 십분의 일을 다시 돌려놓는, 작고 조용한 약속이에요.</p>
+          </div>
+        </div>
+        <div class="paws-row">
+          <div class="paws-today">
+            <h3 data-i18n="paws.today">오늘</h3>
+            <div class="paws-acts" id="pawActs"></div>
+          </div>
+          <div class="paws-names">
+            <h3 data-i18n="paws.names">함께 걸어준 아이들</h3>
+            <div class="name-cloud" id="pawNames"></div>
+            <p class="paws-flower" id="pawFlowers"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="paws-pane adopt" id="adoptPane" hidden>
+        <p class="adopt-intro" data-i18n="adopt.intro">언덕에서 모은 온기가 실제 가정으로 이어질 수 있도록, 보호소의 소식을 이 모퉁이에 조용히 모아 두었어요.</p>
+        <div class="adopt-grid" id="adoptGrid"></div>
+        <section class="adopt-how">
+          <h3 data-i18n="adopt.how">보호소와 가족이 만나는 방법</h3>
+          <ol>
+            <li data-i18n="adopt.step1">보호소가 직접 올린 공고에서 아이를 찾아요.</li>
+            <li data-i18n="adopt.step2">조용한 방문 상담을 예약해 한 번 만나요.</li>
+            <li data-i18n="adopt.step3">입양 심사와 가정 방문을 거쳐요.</li>
+            <li data-i18n="adopt.step4">새 가족이 되고, 언덕에도 아이의 자리를 남겨요.</li>
+          </ol>
+        </section>
+        <p class="adopt-note" data-i18n="adopt.note">보호소와 협의가 끝난 곳부터 실제 공고가 이 자리를 대신해요. 지금 보이는 카드는 이 모퉁이의 모습을 보여드리기 위한 가상 예시예요.</p>
+        <p class="adopt-promise" data-i18n="adopt.promise">입양은 작은 생명의 남은 하루를 통째로 맡는 일이에요. 서두르지 않아도 괜찮아요.</p>
+      </div>
+
+      <div class="paws-foot">
+        <button class="btn-primary" data-close="mPaws" data-i18n="paws.close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── a place to rest ───────── -->
+  <div class="modal" id="mRest" role="dialog" aria-modal="true" aria-labelledby="restTitle">
+    <div class="sheet rest">
+      <button class="sheet-x" data-close="mRest" aria-label="close">✕</button>
+      <header class="rest-head">
+        <span class="rest-candle">🕯️</span>
+        <h2 id="restTitle" data-i18n="rest.title">마음 쉼터</h2>
+        <p data-i18n="rest.sub">잠시 앉아 보세요. 한 줄을 남기고, 누군가를 위해 촛불을 밝히고, 언덕과 함께 숨을 골라요.</p>
+      </header>
+      <form class="rest-form" id="restForm">
+        <input id="restNick" type="text" maxlength="12" autocomplete="off" class="nick-input" data-i18n-ph="rest.nick" placeholder="불리고 싶은 이름" />
+        <textarea id="restInput" rows="2" maxlength="160" data-i18n-ph="rest.placeholder" placeholder="오늘의 마음을 한 줄로…"></textarea>
+        <button type="submit" class="btn-primary" data-i18n="rest.post">여기 두고 가기</button>
+      </form>
+      <div class="rest-list" id="restList"></div>
+    </div>
+  </div>
+
+  <!-- ───────── memory album ───────── -->
+  <div class="modal" id="mAlbum" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
+    <div class="sheet album">
+      <button class="sheet-x" data-close="mAlbum" aria-label="close">✕</button>
+      <header class="album-head">
+        <span class="album-eyebrow">📖</span>
+        <h2 id="albumTitle" data-i18n="album.title">추억 사진첩</h2>
+        <p id="albumSub"></p>
+      </header>
+      <form class="album-form" id="albumForm">
+        <label class="album-upload" id="albumDrop" for="albumInput">
+          <input type="file" id="albumInput" accept="image/*" hidden />
+          <img id="albumPreview" alt="" hidden />
+          <span class="album-add">📷 <b data-i18n="album.add">사진 추가</b></span>
+        </label>
+        <div class="album-fields">
+          <label class="album-f"><span data-i18n="album.date">그날</span><input id="albumDate" type="date" /></label>
+          <label class="album-f"><span data-i18n="album.memo">한 줄 기억</span><input id="albumMemo" type="text" maxlength="90" data-i18n-ph="album.memoPh" placeholder="그날의 기억을 한 줄로…" /></label>
+          <button type="submit" class="btn-primary">+ <span data-i18n="album.add">사진 추가</span></button>
+        </div>
+      </form>
+      <div class="album-grid" id="albumGrid"></div>
+      <p class="album-lock" id="albumLock" hidden></p>
+    </div>
+  </div>
+
+  <!-- ───────── seasons & anniversaries (v4) ───────── -->
+  <div class="modal" id="mSeason" role="dialog" aria-modal="true" aria-labelledby="seasonTitle">
+    <div class="sheet season">
+      <button class="sheet-x" data-close="mSeason" aria-label="close">✕</button>
+      <header class="season-head">
+        <span class="season-eyebrow" aria-hidden="true">🌦</span>
+        <h2 id="seasonTitle" data-i18n="season.title">계절과 기념일</h2>
+        <p data-i18n="season.sub">언덕의 날씨를 바꾸고, 아이가 오늘 남긴 쪽지를 열어 보세요.</p>
+      </header>
+      <p class="season-pick" data-i18n="season.pick">오늘 언덕의 표정</p>
+      <div class="season-grid" id="seasonGrid" role="group">
+        <button type="button" class="season-opt" data-season="calm" aria-pressed="true">
+          <span class="so-ico" aria-hidden="true">🍂</span>
+          <b data-i18n="season.calm">평온한 날</b>
+          <em class="so-sub" data-i18n="season.calmSub">잔잔한 바람, 그대로의 언덕</em>
+        </button>
+        <button type="button" class="season-opt" data-season="snow" aria-pressed="false">
+          <span class="so-ico" aria-hidden="true">❄️</span>
+          <b data-i18n="season.snow">첫눈 오는 날</b>
+          <em class="so-sub" data-i18n="season.snowSub">은은한 눈송이가 내려와요</em>
+        </button>
+        <button type="button" class="season-opt" data-season="blossom" aria-pressed="false">
+          <span class="so-ico" aria-hidden="true">🌸</span>
+          <b data-i18n="season.blossom">봄꽃 날</b>
+          <em class="so-sub" data-i18n="season.blossomSub">꽃잎이 조용히 흩날려요</em>
+        </button>
+      </div>
+      <section class="season-today">
+        <h3><span data-i18n="season.noteTitle">오늘의 언덕 소식</span> <em id="seasonDate"></em></h3>
+        <div class="season-notes" id="seasonNotes"></div>
+        <p class="season-next" id="seasonNext"></p>
+      </section>
+
+      <!-- v8 — the weather outside -->
+      <section class="season-block wx-block">
+        <h3><span data-i18n="wx.title">언덕의 날씨</span> <em id="wxState"></em></h3>
+        <p class="sb-sub" data-i18n="wx.sub">바깥에 정말 비나 눈이 오는 날이면 아이 정원에도 잔잔한 비나 눈이 내려요.</p>
+        <div class="wx-grid" id="wxGrid" role="group">
+          <button type="button" class="season-opt wx-opt" data-wx="actual" aria-pressed="true">
+            <span class="so-ico" aria-hidden="true">🌤</span>
+            <b data-i18n="wx.mode.actual">실제 날씨</b>
+            <em class="so-sub" data-i18n="wx.mode.actualSub">오늘 바깥 하늘을 따라가요</em>
+          </button>
+          <button type="button" class="season-opt wx-opt" data-wx="rain" aria-pressed="false">
+            <span class="so-ico" aria-hidden="true">🌧</span>
+            <b data-i18n="wx.mode.rain">비 오는 날</b>
+            <em class="so-sub" data-i18n="wx.mode.rainSub">잔잔한 비를 미리 보기</em>
+          </button>
+          <button type="button" class="season-opt wx-opt" data-wx="snow" aria-pressed="false">
+            <span class="so-ico" aria-hidden="true">❄️</span>
+            <b data-i18n="wx.mode.snow">눈 오는 날</b>
+            <em class="so-sub" data-i18n="wx.mode.snowSub">부드러운 눈을 미리 보기</em>
+          </button>
+          <button type="button" class="season-opt wx-opt" data-wx="calm" aria-pressed="false">
+            <span class="so-ico" aria-hidden="true">🍂</span>
+            <b data-i18n="wx.mode.calm">평온한 날</b>
+            <em class="so-sub" data-i18n="wx.mode.calmSub">그대로의 정원</em>
+          </button>
+        </div>
+        <div class="wx-foot">
+          <span class="wx-live" id="wxLive"></span>
+          <button type="button" class="btn-mini" id="wxLocBtn" data-i18n="wx.locBtn">내 위치로 확인</button>
+        </div>
+      </section>
+
+      <!-- v8 — 함께 빛나는 밤 -->
+      <section class="season-block festive-block">
+        <h3><span data-i18n="festive.title">함께 빛나는 밤</span> <em id="festiveState"></em></h3>
+        <p class="sb-sub" data-i18n="festive.sub">12월과 1월 초, 언덕과 숲에 따뜻한 금빛 불빛이 켜져요.</p>
+        <div class="festive-seg" id="festiveSeg" role="group">
+          <button type="button" data-fest="auto" aria-pressed="true" data-i18n="festive.auto">시즌에만 (12월 1일 ~ 1월 6일)</button>
+          <button type="button" data-fest="on" aria-pressed="false" data-i18n="festive.onOpt">지금 켜기</button>
+          <button type="button" data-fest="off" aria-pressed="false" data-i18n="festive.offOpt">지금은 끄기</button>
+        </div>
+        <p class="festive-count" id="festiveCount"></p>
+      </section>
+      <div class="season-foot">
+        <button type="button" class="btn-primary" id="seasonNoteOpen">💌 <span data-i18n="season.openNote">쪽지 열어 보기</span></button>
+        <button type="button" class="btn-quiet" data-close="mSeason" data-i18n="season.close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── a note left for today (v4) ───────── -->
+  <div class="wish-card" id="wishCard" hidden role="status" aria-live="polite">
+    <div class="wish-paper">
+      <p class="wish-kicker" id="wishKicker"></p>
+      <p class="wish-body" id="wishBody"></p>
+      <p class="wish-sign" id="wishSign"></p>
+    </div>
+    <div class="wish-acts">
+      <button type="button" id="wishMemorial">🏛 <span data-i18n="wish.memorial">추모관 보기</span></button>
+      <button type="button" id="wishClose" data-i18n="wish.close">간직할게요</button>
+    </div>
+    <button type="button" class="wish-x" id="wishX" aria-label="close">✕</button>
+  </div>
+
+  <!-- ───────── today's easel (v4) ───────── -->
+  <aside class="easel-panel" id="easelPanel" aria-hidden="true" aria-labelledby="easelName">
+    <button class="easel-x" id="easelClose" aria-label="close">✕</button>
+    <p class="easel-kicker">🖼 <span data-i18n="easel.kicker">오늘의 이젤</span></p>
+    <div class="easel-photo"><img id="easelPhoto" alt="" /></div>
+    <h3 class="easel-name" id="easelName">Bori</h3>
+    <p class="easel-meta" id="easelMeta"></p>
+    <p class="easel-line" data-i18n="easel.line">나무 이젤에 하루 한 아이의 사진을 조용히 올려두어요. 들어온 사람은 누구나 작은 빛 하나를 보탤 수 있어요.</p>
+    <p class="easel-count" id="easelCount"></p>
+    <button type="button" class="easel-light" id="easelLightBtn">🕯️ <span id="easelLightTx">함께 기억할게요</span></button>
+    <p class="easel-thanks" id="easelThanks" hidden></p>
+    <p class="easel-next" id="easelNext"></p>
+    <p class="easel-oneday" data-i18n="easel.oneADay">촛불은 하루에 한 번, 조용히.</p>
+    <button type="button" class="easel-mailbox" id="easelMailbox">💌 <span id="easelMailboxTx">이 아이에게 한 줄 쓰기</span></button>
+    <button type="button" class="btn-quiet wide" id="easelMemorial" data-i18n="easel.memorial">이 아이의 자리 보기</button>
+  </aside>
+
+  <!-- ───────── a quiet minute by candlelight (v4) ───────── -->
+  <div class="candle-veil" id="candleVeil" hidden role="dialog" aria-modal="true" aria-labelledby="candleLine">
+    <div class="candle-stars" aria-hidden="true"></div>
+    <div class="candle-inner">
+      <p class="candle-kicker" data-i18n="candle.title">밤 1분 촛불</p>
+      <div class="candle-glow-wrap" aria-hidden="true">
+        <div class="candle-aura"></div>
+        <div class="candle-flame"></div>
+        <div class="candle-wax"></div>
+      </div>
+      <div class="candle-ring" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle class="cr-bg" cx="60" cy="60" r="54"></circle>
+          <circle class="cr-fg" id="candleRing" cx="60" cy="60" r="54"></circle>
+        </svg>
+        <span class="candle-time" id="candleTime">1:00</span>
+      </div>
+      <p class="candle-line" id="candleLine">오늘도 많이 보고 싶었죠. 이제 푹 쉬어요.</p>
+      <p class="candle-breath" id="candleBreath"></p>
+      <div class="candle-acts">
+        <button type="button" id="candleMusic">🎵 <span id="candleMusicTx">오르골 함께 듣기</span></button>
+        <button type="button" id="candleClose" data-i18n="candle.close">천천히 닫기</button>
+      </div>
+      <p class="candle-hint" data-i18n="candle.hint">60초의 조용한 시간이에요. 언제든 닫아도 괜찮아요.</p>
+    </div>
+  </div>
+
+  <div class="sr-only" id="live" aria-live="polite"></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/lib.js"></script>
+<script src="js/data.js"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/supabase-store.js"></script>
+<script src="js/dog.js"></script>
+<script src="js/zones.js"></script>
+<script src="js/guardian.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/meadow.js"></script>
+<script src="js/sanctuary.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

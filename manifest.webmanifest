@@ -1,0 +1,20 @@
+{
+  "name": "포우릿 · Pawlit",
+  "short_name": "포우릿",
+  "description": "무지개 다리를 건넌 아이들을 위한 3D 추모 공간. 걸어 들어가 곁에 앉고, 꽃 한 송이를 두고 오세요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3D9C2",
+  "theme_color": "#F6D8C3",
+  "categories": ["lifestyle", "social"],
+  "icons": [
+    { "src": "assets/pawlit-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/pawlit-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/pawlit-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/pawlit-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
