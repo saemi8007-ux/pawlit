@@ -1336,6 +1336,11 @@
     if (form) form.hidden = view !== 'form';
     if (sent) sent.hidden = view !== 'sent';
     if (inn) inn.hidden = view !== 'in';
+    /* signed in, the kicker and the pitch describe the account, not the offer */
+    const kicker = $('#acKicker');
+    if (kicker) kicker.textContent = t(signed ? 'account.signedInPlain' : 'account.kicker');
+    const sub = $('#acSub');
+    if (sub) sub.textContent = t(signed ? 'account.inSub' : 'account.sub');
     const kakaoOn = !!(RH.Cloud && RH.Cloud.kakaoEnabled);
     const kakao = $('#acKakao'), or = $('#acOr');
     if (kakao) kakao.hidden = !kakaoOn;
