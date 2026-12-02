@@ -27,6 +27,11 @@ window.PAWLIT_CLOUD = {
      'auth'   — a Supabase session (anonymous sign-in or email magic link) */
   OWNER_MODE: 'header',
 
+  /* Kakao sign-in — the Kakao developer app and the Supabase provider are
+     both configured, so the account sheet shows '카카오로 계속하기'.
+     Set this to false to hide the button again (nothing else changes). */
+  KAKAO_LOGIN_ENABLED: true,
+
   /* live updates: websocket first, quiet polling if the socket cannot open */
   REALTIME: true,
   POLL_MS: 12000,

@@ -36,7 +36,11 @@
      RH.Cloud.addLetter({memorialId, message})   → { id }  (v8 · 이름 없이)
      RH.Cloud.addCandle(memorialId)          → count for that memorial
      RH.Cloud.addPaws(kind, amount)          → community total
-     RH.Cloud.signInWithEmail(email) / signInAnonymously() / signOut()
+     RH.Cloud.signInWithEmail(email) / signInWithKakao() / signInAnonymously() / signOut()
+     RH.Cloud.restoreSession()                → signed-in:boolean (refreshes a stale token)
+     RH.Cloud.profile()                       → the auth user behind this session
+     RH.Cloud.claimMemorials()                → places made by this device, now on the account
+     RH.Cloud.isMine(dog) / userId() / sessionEmail()
      RH.Cloud.subscribeMemorials(cb)
      RH.Cloud.subscribeNotes(cb, memorialId?)
      RH.Cloud.subscribeCandles(cb, memorialId)
@@ -127,6 +131,11 @@
     userToken: '',
     tokenHash: null,
     session: null,
+    /* set when the visitor came back from a sign-in link:
+       'signed-in' | 'error' | null — the page reads it once and clears it */
+    authReturn: null,
+    authError: null,
+    kakaoEnabled: false,
     lastError: null,
     _ws: null,
     _wsRef: 0,
@@ -152,6 +161,7 @@
       this.photoQuality = Number(cfg.PHOTO_QUALITY) || 0.82;
       this.configured = /^https:\/\/[^\s/]+\.supabase\.(co|in)$/.test(this.url) && this.key.length >= 20;
       this.mode = this.configured ? 'cloud' : 'local';
+      this.kakaoEnabled = cfg.KAKAO_LOGIN_ENABLED === true || cfg.KAKAO_LOGIN_ENABLED === 'true';
       this.userToken = this._identity();
       this.session = readLS(LS.session, null);
       this._seenNotes = new Set(readLS(LS.notes, []) || []);
@@ -229,6 +239,8 @@
 
     async rest(path, opts) {
       this._guard();
+      /* a magic-link token lives an hour; renew it quietly before it lapses */
+      await this.ensureSession();
       const o = opts || {};
       const url = this.url + '/rest/v1/' + path + this._qs(o.query);
       const headers = this._headers(Object.assign({ 'Content-Type': 'application/json' }, o.headers || {}));
@@ -255,6 +267,7 @@
 
     async rpc(fn, args) {
       this._guard();
+      await this.ensureSession();
       const res = await this._fetch(this.url + '/rest/v1/rpc/' + fn, {
         method: 'POST',
         headers: this._headers({ 'Content-Type': 'application/json' }),
@@ -271,6 +284,7 @@
 
     async storageUpload(path, blob, contentType) {
       this._guard();
+      await this.ensureSession();
       const clean = String(path).replace(/^\/+/, '');
       const res = await this._fetch(this.url + '/storage/v1/object/' + this.bucket + '/' + clean, {
         method: 'POST',
@@ -619,11 +633,17 @@
 
     _saveSession(payload) {
       if (!payload) return null;
+      const prev = this.session || {};
+      const inner = payload.session || {};
+      const user = payload.user || inner.user || null;
+      const expiresIn = Number(payload.expires_in || inner.expires_in || 0);
       const s = {
-        access_token: payload.access_token || (payload.session && payload.session.access_token) || null,
-        refresh_token: payload.refresh_token || (payload.session && payload.session.refresh_token) || null,
-        email: (payload.user && payload.user.email) || (payload.session && payload.session.user && payload.session.user.email) || null,
-        at: Date.now()
+        access_token: payload.access_token || inner.access_token || null,
+        refresh_token: payload.refresh_token || inner.refresh_token || prev.refresh_token || null,
+        email: (user && user.email) || prev.email || null,
+        uid: (user && user.id) || prev.uid || null,
+        at: Date.now(),
+        expires_at: Date.now() + (expiresIn > 0 ? expiresIn : 3600) * 1000
       };
       if (!s.access_token) return null;
       this.session = s;
@@ -631,21 +651,142 @@
       return s;
     },
 
+    _clearSession() {
+      this.session = null;
+      writeLS(LS.session, null);
+    },
+
+    /* the sign-in link comes back as #access_token=… (or #error=…) */
     _captureAuthFromUrl() {
       try {
         const hash = (window.location.hash || '').replace(/^#/, '');
-        if (!hash || hash.indexOf('access_token=') < 0) return;
+        if (!hash) return;
         const params = new URLSearchParams(hash);
-        this._saveSession({
-          access_token: params.get('access_token'),
-          refresh_token: params.get('refresh_token')
-        });
-        if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname + window.location.search);
+        const strip = () => {
+          if (window.history && history.replaceState) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        };
+        if (hash.indexOf('access_token=') >= 0) {
+          const saved = this._saveSession({
+            access_token: params.get('access_token'),
+            refresh_token: params.get('refresh_token'),
+            expires_in: params.get('expires_in')
+          });
+          if (saved) { this.authReturn = 'signed-in'; strip(); }
+          return;
+        }
+        if (hash.indexOf('error') >= 0 && params.get('error')) {
+          this.authReturn = 'error';
+          this.authError = params.get('error_description') || params.get('error') || 'sign-in failed';
+          this.lastError = new CloudError(String(this.authError), 400, null);
+          strip();
+        }
       } catch (e) {}
     },
 
     sessionEmail() { return (this.session && this.session.email) || null; },
 
+    userId() { return (this.session && this.session.uid) || null; },
+
+    /* the auth user behind the stored token — fills in the email the hash
+       never carries, so the account chip can show who is signed in */
+    async profile() {
+      if (!this.configured || !this.session || !this.session.access_token) return null;
+      try {
+        const res = await this._fetch(this.url + '/auth/v1/user', {
+          headers: { apikey: this.key, Authorization: 'Bearer ' + this.session.access_token }
+        });
+        const user = await this._parse(res, 'GET');
+        if (user && user.email) {
+          this.session.email = user.email;
+          if (user.id) this.session.uid = user.id;
+          writeLS(LS.session, this.session);
+        }
+        return user || null;
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    async refreshSession() {
+      if (!this.configured || !this.session || !this.session.refresh_token) return null;
+      try {
+        const res = await this._fetch(this.url + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { apikey: this.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: this.session.refresh_token })
+        });
+        const data = await this._parse(res, 'POST');
+        const saved = this._saveSession(data);
+        if (saved && !saved.email) await this.profile();
+        return this.session;
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    /* called before every request: hands back a live session, or null */
+    async ensureSession() {
+      if (!this.session) return null;
+      const expires = Number(this.session.expires_at) || (Number(this.session.at) || 0) + 3600 * 1000;
+      if (!expires || Date.now() < expires - 60000) return this.session;
+      const fresh = await this.refreshSession();
+      if (fresh) return fresh;
+      this._clearSession();
+      return null;
+    },
+
+    /* on boot: revive the session, learn the email, report who is here */
+    async restoreSession() {
+      if (!this.configured || !this.session) return false;
+      const live = await this.ensureSession().catch(() => null);
+      if (!live) return false;
+      if (!live.email) await this.profile();
+      return !!this.session;
+    },
+
+    /*
+      Places this browser made before signing in belong to its anonymous
+      token. Signing in should carry them to the account, so the same
+      companions can be managed from another device (owner_id = auth.uid()).
+      The function is in supabase-schema.sql (pawlit_claim_memorials).
+    */
+    async claimMemorials() {
+      if (!this.configured || !this.session) return 0;
+      try {
+        const n = await this.rpc('pawlit_claim_memorials', {});
+        const num = Number(n);
+        return Number.isFinite(num) ? num : 0;
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    /* is this memorial the visitor's own?
+         · placed on this device (no cloud row yet)        → yes
+         · the account that signed in owns it (owner_id)   → compare uid
+         · the browser that made it still has its token    → compare hashes
+       A row stamped with neither is from before ownership existed. */
+    isMine(dog) {
+      if (!dog) return false;
+      if (!dog.cloud) return true;
+      const uid = this.userId();
+      if (dog.ownerId) {
+        if (uid) return dog.ownerId === uid;
+        return !!(this.tokenHash && dog.ownerHash === this.tokenHash);
+      }
+      if (dog.ownerHash) {
+        if (!this.tokenHash) return true;   // the digest is still being computed
+        return dog.ownerHash === this.tokenHash;
+      }
+      return true;
+    },
+
+    /* the sign-in link, mailed by Supabase; the hash comes back to this page */
     async signInWithEmail(email, redirectTo) {
       this._guard();
       const body = { email: String(email || '').trim(), create_user: true };
@@ -658,6 +799,15 @@
         body: JSON.stringify(body)
       });
       return this._parse(res, 'POST');
+    },
+
+    /* Kakao — switched on with KAKAO_LOGIN_ENABLED in supabase-config.js */
+    async signInWithKakao(redirectTo) {
+      this._guard();
+      const to = redirectTo || ((window.location && (window.location.origin + window.location.pathname)) || '');
+      const url = this.url + '/auth/v1/authorize?provider=kakao&redirect_to=' + encodeURIComponent(to);
+      if (typeof window !== 'undefined' && window.location) window.location.assign(url);
+      return url;
     },
 
     async signInWithPassword(email, password) {
@@ -695,6 +845,7 @@
       }
       this.session = null;
       writeLS(LS.session, null);
+      this.authReturn = null;
       return true;
     },
 
@@ -906,6 +1057,7 @@
         id: row.id,
         remoteId: row.id,
         ownerHash: row.user_token || null,
+        ownerId: row.owner_id || null,
         cloud: true,
         demo: false,
         custom: true,

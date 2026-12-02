@@ -1974,3 +1974,100 @@ body.theme-night .trait-chip.is-active { background: rgba(122, 92, 44, 0.5); col
 @media (max-width: 420px) {
   .zone-bar .zone-chip .zc-tx { max-width: 78px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ============================================================
+   v10 — an optional account: the hill asks nobody to sign up,
+   but a guardian who wants the same companions on another device can
+   sign in with a quiet chip in the top bar.
+   ============================================================ */
+
+.account-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px;
+  border-radius: 999px; flex: 0 0 auto;
+  background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-soft);
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.01em; color: var(--ink-2);
+  transition: background .22s ease, color .22s ease, transform .22s ease;
+}
+.account-chip:hover { background: rgba(255, 253, 248, 0.9); color: var(--ink); transform: translateY(-1px); }
+.account-chip .ac-ico { font-size: 12px; line-height: 1; opacity: 0.72; filter: grayscale(0.92); }
+.account-chip .ac-label { white-space: nowrap; }
+.account-chip .ac-mail {
+  max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 600; letter-spacing: 0; color: var(--ink);
+}
+.account-chip .ac-mail[hidden], .account-chip .ac-label[hidden] { display: none; }
+.account-chip.is-signed { border-color: rgba(214, 160, 110, 0.55); box-shadow: 0 0 0 2px rgba(227, 168, 126, 0.16), var(--shadow-soft); }
+body.theme-night .account-chip { background: rgba(40, 44, 74, 0.6); border-color: rgba(255, 255, 255, 0.16); color: rgba(255, 248, 236, 0.82); }
+body.theme-night .account-chip .ac-mail { color: #FFF8EC; }
+
+/* the sheet itself — quieter and narrower than the memorial sheets */
+.sheet.account-sheet { max-width: 468px; padding: 32px 30px 26px; }
+.ac-kicker {
+  margin: 0 0 6px; font-size: 9px; font-weight: 800; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.sheet.account-sheet h2 { margin: 0 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.ac-sub { margin: 0 0 20px; font-size: 11.5px; line-height: 1.75; color: var(--ink-2); }
+.ac-form { display: flex; flex-direction: column; gap: 10px; }
+.ac-form[hidden] { display: none; }
+.ac-field { display: flex; flex-direction: column; gap: 6px; }
+.ac-field > span { font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.ac-field input {
+  height: 44px; padding: 0 15px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82); border: 1px solid var(--line);
+  font-family: inherit; font-size: 13px; color: var(--ink);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.ac-field input::placeholder { color: var(--ink-3); opacity: 0.75; }
+.ac-field input:focus { outline: none; border-color: rgba(190, 140, 95, 0.65); box-shadow: 0 0 0 3px rgba(227, 168, 126, 0.16); }
+.ac-submit { width: 100%; margin-top: 2px; }
+.ac-submit[disabled] { opacity: 0.6; cursor: default; transform: none; }
+.ac-note { margin: 2px 0 0; font-size: 10px; line-height: 1.7; color: var(--ink-3); }
+.ac-or { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; font-size: 9.5px; letter-spacing: 0.1em; color: var(--ink-3); }
+.ac-or[hidden] { display: none; }
+.ac-or::before, .ac-or::after { content: ''; flex: 1 1 auto; height: 1px; background: var(--line); }
+.ac-kakao {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px;
+  border-radius: 14px; background: #FEE500; color: #3B1E1E; font-size: 12.5px; font-weight: 800;
+  box-shadow: 0 10px 24px -16px rgba(120, 90, 20, 0.7); transition: transform .2s ease, opacity .2s ease;
+}
+.ac-kakao:hover { transform: translateY(-1px); opacity: 0.94; }
+.ac-kakao[hidden] { display: none; }
+.ac-kakao .ac-k-ico { font-size: 14px; }
+.ac-sent { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 4px; text-align: center; }
+.ac-sent[hidden] { display: none; }
+.ac-sent-ico {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 19px;
+  background: radial-gradient(circle at 35% 30%, #FFF7E6, #F3DFC0); box-shadow: inset 0 0 0 1px rgba(190, 150, 100, 0.28);
+}
+.ac-sent-line { margin: 2px 0 0; font-size: 12.5px; font-weight: 700; color: var(--ink); word-break: break-all; }
+.ac-sent-hint { margin: 0; font-size: 11px; line-height: 1.75; color: var(--ink-2); }
+.ac-in { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ac-in[hidden] { display: none; }
+.ac-who { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--ink); word-break: break-all; }
+.ac-dot { width: 7px; height: 7px; border-radius: 50%; background: #7BA86A; box-shadow: 0 0 0 3px rgba(123, 168, 106, 0.18); flex: 0 0 auto; }
+.ac-error { margin: 10px 0 0; font-size: 10.5px; line-height: 1.6; color: #A6483C; }
+.ac-error[hidden] { display: none; }
+.ac-close-quiet { display: block; margin: 14px auto 0; font-size: 10.5px; color: var(--ink-3); padding: 6px 10px; border-radius: 999px; }
+.ac-close-quiet:hover { color: var(--ink-2); background: rgba(255, 255, 255, 0.55); }
+body.theme-night .sheet.account-sheet { background: #232744; color: #FFF8EC; }
+body.theme-night .ac-sub, body.theme-night .ac-note, body.theme-night .ac-sent-hint { color: rgba(255, 248, 236, 0.72); }
+body.theme-night .ac-field input { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: #FFF8EC; }
+body.theme-night .ac-who, body.theme-night .ac-sent-line { color: #FFF8EC; }
+body.theme-night .ac-close-quiet { color: rgba(255, 248, 236, 0.6); }
+
+/* phones: the chip becomes a small round button so the bar never overflows */
+@media (max-width: 960px) {
+  .account-chip .ac-mail { display: none; }
+}
+@media (max-width: 780px) {
+  .account-chip { width: 30px; height: 30px; padding: 0; justify-content: center; }
+  .account-chip .ac-label { display: none; }
+  .account-chip .ac-ico { font-size: 13px; filter: grayscale(0.92); }
+  .sheet.account-sheet { width: 100%; max-width: 100%; padding: 26px 20px 20px; }
+  .sheet.account-sheet h2 { font-size: 20px; }
+  .ac-sub { font-size: 11px; margin-bottom: 16px; }
+  .ac-close-quiet { margin-top: 10px; }
+}

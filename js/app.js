@@ -69,7 +69,9 @@
     mailbox: null,
     mailboxDogId: null,
     festiveMode: 'auto',
-    festive: false
+    festive: false,
+    /* v10 — an optional account (email · Kakao), never required to use the hill */
+    account: { view: 'form', email: '', error: '', busy: false, claimed: 0 }
   };
 
   let renderer, camera, meadow, sanctuary, raycaster, clock;
@@ -743,6 +745,8 @@
     renderFestiveSection();
     if (state.mailbox) renderMailboxButton(state.activeId);
     if ($('#mMailbox').classList.contains('open')) renderMailbox();
+    /* v10 */
+    renderAccount();
   }
 
   /* ---------- storage ---------- */
@@ -1037,6 +1041,15 @@
     if (!RH.Cloud) return null;
     try { state.cloudReady = !!RH.Cloud.init(); } catch (e) { cloudWarn('init', e); return null; }
     if (!state.cloudReady) return null;
+    /* the account is optional: revive a stored sign-in, then carry the places
+       this browser made onto the account before the hill is read back */
+    try { await RH.Cloud.restoreSession(); } catch (e) { cloudWarn('restoreSession', e); }
+    if (RH.Cloud.session) {
+      try {
+        const claimed = await RH.Cloud.claimMemorials();
+        if (claimed) state.account.claimed = Number(claimed) || 0;
+      } catch (e) { cloudWarn('claimMemorials', e); }
+    }
     try {
       return await RH.Cloud.loadCommunity();
     } catch (e) {
@@ -1282,6 +1295,153 @@
     const live = $('#live'); if (live) live.textContent = msg;
   }
 
+  /* ============================================================
+     v10 — 선택형 로그인 (an optional account)
+
+     The hill asks nobody to sign up; every act still works without it.
+     Signing in is only for a guardian who wants the companions they
+     placed to follow them to another phone or computer.
+     ============================================================ */
+
+  function accountSession() { return (RH.Cloud && RH.Cloud.session) || null; }
+  function accountSignedIn() { return !!accountSession(); }
+  function accountEmail() { const s = accountSession(); return (s && s.email) || ''; }
+
+  function authRedirectUrl() {
+    try { return window.location.origin + window.location.pathname; } catch (e) { return undefined; }
+  }
+
+  function renderAccount() {
+    const btn = $('#btnAccount');
+    if (!btn) return;
+    const email = accountEmail();
+    const signed = accountSignedIn();
+    btn.classList.toggle('is-signed', signed);
+    const mail = $('#acChipMail');
+    const label = btn.querySelector('.ac-label');
+    if (mail) { mail.textContent = email; mail.hidden = !signed || !email; }
+    if (label) { label.hidden = signed; label.textContent = t('account.open'); }
+    const who = signed ? (email || t('account.signedInPlain')) : t('account.open');
+    btn.setAttribute('aria-label', signed ? t('account.signedInAria', { email: who }) : who);
+    btn.title = who;
+    renderAccountSheet();
+  }
+
+  function renderAccountSheet() {
+    if (!$('#mAccount')) return;
+    const st = state.account;
+    const signed = accountSignedIn();
+    const view = signed ? 'in' : (st.view === 'sent' ? 'sent' : 'form');
+    const form = $('#acForm'), sent = $('#acSent'), inn = $('#acIn');
+    if (form) form.hidden = view !== 'form';
+    if (sent) sent.hidden = view !== 'sent';
+    if (inn) inn.hidden = view !== 'in';
+    const kakaoOn = !!(RH.Cloud && RH.Cloud.kakaoEnabled);
+    const kakao = $('#acKakao'), or = $('#acOr');
+    if (kakao) kakao.hidden = !kakaoOn;
+    if (or) or.hidden = !kakaoOn;
+    const send = $('#acSend');
+    if (send) send.disabled = !!st.busy;
+    const sendLabel = send && send.querySelector('span');
+    if (sendLabel) sendLabel.textContent = t(st.busy ? 'account.sending' : 'account.send');
+    const sentLine = $('#acSentLine');
+    if (sentLine) sentLine.textContent = t('account.sent', { email: st.email || '' });
+    const shown = $('#acEmailShown');
+    if (shown) shown.textContent = accountEmail() || t('account.signedInPlain');
+    const err = $('#acError');
+    if (err) { err.hidden = !st.error; err.textContent = st.error || ''; }
+    const input = $('#acEmail');
+    if (input && !input.value && st.email) input.value = st.email;
+  }
+
+  function openAccount() {
+    state.account.error = '';
+    if (!RH.Cloud || !RH.Cloud.configured) state.account.error = t('account.needCloud');
+    if (!accountSignedIn() && state.account.view !== 'sent') state.account.view = 'form';
+    renderAccount();
+    openModalEl($('#mAccount'));
+    const input = $('#acEmail');
+    if (input && !accountSignedIn() && state.account.view === 'form') {
+      setTimeout(() => { try { if (window.innerWidth > 780) input.focus(); } catch (e) {} }, 320);
+    }
+  }
+
+  async function submitAccount(resend) {
+    const st = state.account;
+    if (!RH.Cloud || !RH.Cloud.configured) { st.error = t('account.needCloud'); renderAccountSheet(); return; }
+    const input = $('#acEmail');
+    const email = String((resend ? st.email : (input && input.value)) || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      st.error = t('account.invalidEmail');
+      renderAccountSheet();
+      if (input && !resend) { try { input.focus(); } catch (e) {} }
+      return;
+    }
+    st.email = email;
+    st.error = '';
+    st.busy = true;
+    renderAccountSheet();
+    try {
+      await RH.Cloud.signInWithEmail(email, authRedirectUrl());
+      st.busy = false;
+      st.view = 'sent';
+      renderAccountSheet();
+    } catch (e) {
+      st.busy = false;
+      const status = e && e.status;
+      st.error = status === 429 ? t('account.rateLimited')
+        : (status === 400 || status === 422 ? t('account.invalidEmail') : t('account.sendFailed'));
+      cloudWarn('signInWithEmail', e);
+      renderAccountSheet();
+    }
+  }
+
+  async function startKakao() {
+    if (!RH.Cloud || !RH.Cloud.configured) return;
+    state.account.error = '';
+    renderAccountSheet();
+    try {
+      await RH.Cloud.signInWithKakao(authRedirectUrl());
+    } catch (e) {
+      state.account.error = t('account.sendFailed');
+      cloudWarn('signInWithKakao', e);
+      renderAccountSheet();
+    }
+  }
+
+  async function signOutAccount() {
+    if (!RH.Cloud) return;
+    try { await RH.Cloud.signOut(); } catch (e) { cloudWarn('signOut', e); }
+    state.account.view = 'form';
+    state.account.error = '';
+    state.account.claimed = 0;
+    renderAccount();
+    renderRail();
+    if (state.activeId && $('#mMemorial') && $('#mMemorial').classList.contains('open')) fillMemorial(state.activeId);
+    if (state.relayId) renderRelay(state.relayId);
+    toast(t('account.loggedOut'));
+  }
+
+  /* a sign-in link comes back to this page; say hello once, then forget it */
+  function greetAccount() {
+    if (!RH.Cloud || !RH.Cloud.authReturn) return;
+    const came = RH.Cloud.authReturn;
+    RH.Cloud.authReturn = null;
+    if (came === 'error') {
+      state.account.view = 'form';
+      state.account.error = t('account.authError');
+      setTimeout(() => toast(t('account.authError')), 1300);
+      return;
+    }
+    state.account.view = 'in';
+    state.account.email = accountEmail() || state.account.email;
+    const email = accountEmail();
+    setTimeout(() => {
+      if (email) toast(t('account.signedInToast', { email: email }));
+      if (state.account.claimed) setTimeout(() => toast(t('account.claimed', { n: state.account.claimed })), 950);
+    }, 1300);
+  }
+
   /* ---------- boot ---------- */
   async function boot() {
     /* an invitation skips the intro — the guest came to see one companion */
@@ -1351,6 +1511,7 @@
 
     applyTime(state.time, true);
     applyI18n();
+    greetAccount();
     handleCheckoutReturn();
     setSeason(state.season, { silent: true, instant: true });
     seedMailbox();
@@ -1534,6 +1695,18 @@
       state.lang = b.dataset.lang; savePrefs(); applyI18n();
     }));
     $$('#timeSeg button').forEach(b => b.addEventListener('click', () => applyTime(b.dataset.time)));
+
+    /* v10 — the optional account */
+    const btnAccount = $('#btnAccount');
+    if (btnAccount) btnAccount.addEventListener('click', openAccount);
+    const acForm = $('#acForm');
+    if (acForm) acForm.addEventListener('submit', e => { e.preventDefault(); submitAccount(false); });
+    const acResend = $('#acResend');
+    if (acResend) acResend.addEventListener('click', () => submitAccount(true));
+    const acSignOut = $('#acSignOut');
+    if (acSignOut) acSignOut.addEventListener('click', signOutAccount);
+    const acKakao = $('#acKakao');
+    if (acKakao) acKakao.addEventListener('click', startKakao);
 
     $$('.space-tab').forEach(tab => tab.addEventListener('click', () => {
       if (tab.dataset.space === 'sanctuary') enterSanctuary();
@@ -4033,8 +4206,13 @@
     return p.days[k];
   }
 
-  /* the guardian is the device that placed this companion */
-  function isOwnerOf(dog) { return !!(dog && dog.custom); }
+  /* the guardian is the device that placed this companion — or the account
+     that signed in to carry it to another device (owner_id) */
+  function isOwnerOf(dog) {
+    if (!dog || !dog.custom) return false;
+    if (!dog.cloud) return true;
+    return !!(RH.Cloud && RH.Cloud.isMine && RH.Cloud.isMine(dog));
+  }
 
   function relayLitToday(id, owner) {
     const d = relayToday(id);
