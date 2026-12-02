@@ -20,7 +20,7 @@ window.PAWLIT_CLOUD = {
   STORAGE_BUCKET: 'memorial-photos',
 
   /* the public contact address shown in the support sheet */
-  SUPPORT_EMAIL: 'hello@pawlit.app',
+  SUPPORT_EMAIL: 'saemi8007@gmail.com',
 
   /* how a returning visitor proves a memorial is theirs:
      'header' — a device token sent as the x-pawlit-user header (no sign-up, default)

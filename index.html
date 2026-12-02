@@ -391,13 +391,14 @@
           </section>
           <div class="mem-relay" id="memRelay">
             <div class="mr-head">
-              <span class="mr-ico" aria-hidden="true">🕯️</span>
+              <span class="mr-ico" id="mrIco" aria-hidden="true">🕯️</span>
               <b data-i18n="relay.title">함께 기억할게요</b>
               <span class="mr-pet" id="mrPet">이 아이의 발자국 0</span>
             </div>
             <div class="mr-bar" id="mrBar" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><i id="mrFill"></i></div>
             <p class="mr-shared" id="mrShared">함께 모은 발자국 0 / 1,000</p>
             <p class="mr-donate" data-i18n="relay.donate">1,000발자국이 모이면 유기견 보호소에 사료 10kg 한 포가 전해져요.</p>
+            <p class="mr-flower" id="mrFlower" hidden></p>
             <div class="mr-acts">
               <button type="button" class="mr-candle" id="btnRelayOpen">🕯️ <span id="mrCandleLabel">함께 기억할게요</span></button>
               <button type="button" class="mr-invite" id="btnInviteOpen">💌 <span data-i18n="invite.button">지인 초대장 보내기</span></button>
@@ -447,7 +448,8 @@
         </div>
       </form>
       <p class="relay-today" id="relayToday" hidden></p>
-      <p class="relay-foot" id="relayFoot">촛불 하나가 모여 유기견 사료 10kg이 됩니다.</p>
+      <p class="relay-flower" id="relayFlower" hidden></p>
+      <p class="relay-foot" id="relayFoot" data-i18n="relay.sub">촛불 하나가 모여 유기견 사료 10kg이 됩니다.</p>
     </div>
   </div>
 
@@ -509,6 +511,7 @@
       </label>
       <p class="invite-label" data-i18n="invite.previewLabel">이렇게 보여요</p>
       <div class="invite-bubble" id="invitePreview"></div>
+      <p class="invite-flower" id="inviteFlowerNote" hidden></p>
       <div class="invite-acts">
         <button type="button" class="btn-primary" id="btnCopyMsg" data-i18n="invite.copyMsg">문구 복사</button>
         <button type="button" class="btn-soft" id="btnShareInvite" data-i18n="invite.share">공유하기</button>
@@ -736,11 +739,41 @@
       <p class="pass-note" id="passNote">프로토타입입니다 — 실제 결제는 이루어지지 않아요.</p>
       <p class="pass-support">
         <span data-i18n="pass.support">문의</span>
-        <a id="supportMail" href="mailto:hello@pawlit.app">hello@pawlit.app</a>
+        <a id="supportMail" href="mailto:saemi8007@gmail.com">saemi8007@gmail.com</a>
       </p>
       <div class="pass-links">
+        <button class="btn-quiet" id="btnTerms" data-i18n="terms.link" hidden>환불·약관</button>
         <button class="btn-quiet" id="btnCopyInvite" data-i18n="pass.copy">초대 링크 복사</button>
         <button class="btn-quiet" data-close="mPass" data-i18n="pass.close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── Refund & Terms (overseas buyers) ───────── -->
+  <div class="modal" id="mTerms" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="sheet terms-sheet">
+      <button class="sheet-x" data-close="mTerms" aria-label="close">✕</button>
+      <p class="terms-kicker" data-i18n="terms.kicker">PAWLIT · REFUND &amp; TERMS</p>
+      <h2 id="termsTitle" data-i18n="terms.title">Refund &amp; Terms</h2>
+      <p class="terms-sub" data-i18n="terms.sub">The short version, in plain words.</p>
+      <section class="terms-block">
+        <h3 data-i18n="terms.subTitle">Pawlit Plus</h3>
+        <ul>
+          <li data-i18n="terms.sub1">Full refund within 7 days of your first payment.</li>
+          <li data-i18n="terms.sub2">After 7 days you can cancel at any time.</li>
+        </ul>
+      </section>
+      <section class="terms-block">
+        <h3 data-i18n="terms.customTitle">Real 3D portrait</h3>
+        <ul>
+          <li data-i18n="terms.custom1">100% refund before we begin the work.</li>
+          <li data-i18n="terms.custom2">Once the work has started, the order is no longer refundable.</li>
+        </ul>
+      </section>
+      <p class="terms-keep" data-i18n="terms.keep">Everything basic stays free, always.</p>
+      <p class="terms-contact" data-i18n="terms.contact">Questions? Write to saemi8007@gmail.com.</p>
+      <div class="terms-acts">
+        <button class="btn-primary" data-close="mTerms" data-i18n="terms.close">Close</button>
       </div>
     </div>
   </div>
@@ -750,7 +783,7 @@
     <div class="sheet paws">
       <button class="sheet-x" data-close="mPaws" aria-label="close">✕</button>
       <header class="paws-head">
-        <span class="paws-eyebrow">🐾</span>
+        <span class="paws-eyebrow" id="pawsEyebrow">🐾</span>
         <h2 id="pawsTitle" data-i18n="paws.title">사랑의 발자국</h2>
         <p data-i18n="paws.sub">한 걸음 한 걸음이 유기견 보호소의 사료와 온기가 됩니다.</p>
       </header>

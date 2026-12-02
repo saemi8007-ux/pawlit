@@ -85,9 +85,20 @@
   let preview = null; // small 3D preview in register sheet
 
   /* ---------- i18n ---------- */
+  /* outside Korea the shared pawprints grow a tree instead of buying
+     shelter food; the market is decided by the connection, not by the
+     KO/EN button, so the copy follows the price region the visitor sees */
+  function treeGift() {
+    return typeof RH.pricingRegion === 'function' && RH.pricingRegion() === 'intl';
+  }
+
   function t(key, vars) {
     const dict = RH.I18N[state.lang] || RH.I18N.en;
     let s = dict[key];
+    if (treeGift() && RH.I18N_TREE) {
+      const alt = RH.I18N_TREE[state.lang] || RH.I18N_TREE.en;
+      if (alt && alt[key] != null) s = alt[key];
+    }
     if (s == null) s = (RH.I18N.en && RH.I18N.en[key]) || key;
     if (vars) Object.keys(vars).forEach(k => { s = s.replace('{' + k + '}', vars[k]); });
     return s;
@@ -693,6 +704,14 @@
     renderRail();
     renderZoneBar();
     renderPawChip();
+    /* the relay strip's resting copy, so an English page never carries a
+       Korean line before a memorial is opened */
+    if (!state.activeId || !$('#mMemorial') || !$('#mMemorial').classList.contains('open')) {
+      const pet0 = $('#mrPet');
+      if (pet0) pet0.textContent = relayPetLine(0);
+      const shared0 = $('#mrShared');
+      if (shared0) shared0.textContent = t('relay.shared', { n: '0', goal: (1000).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US') });
+    }
     updateAudioButton();
     if (state.nicheId) renderNichePanel();
     renderSpeciesChips();
@@ -1413,6 +1432,8 @@
 
     // wildflowers that already bloomed
     restoreBloom();
+    // the flowers friends opened by visiting
+    restoreInviteFlowers();
 
     // uploaded photos kept from a previous visit
     await Promise.all(state.dogs.map(async dog => {
@@ -1702,6 +1723,9 @@
     if (inviteOpen) inviteOpen.addEventListener('click', () => openInvite(state.activeId));
     const relayForm = $('#relayForm');
     if (relayForm) relayForm.addEventListener('submit', e => { e.preventDefault(); submitRelay(); });
+    /* the overseas refund promise, folded into a small sheet */
+    const termsBtn = $('#btnTerms');
+    if (termsBtn) termsBtn.addEventListener('click', () => openModalEl($('#mTerms')));
     const copyLink = $('#btnCopyLink');
     if (copyLink) copyLink.addEventListener('click', () => relayCopy($('#inviteLink').value, 'invite.copied'));
     const copyMsg = $('#btnCopyMsg');
@@ -2454,7 +2478,10 @@
     const fill = $('#pawFill');
     if (fill) fill.style.width = (pct * 100).toFixed(1) + '%';
     const chip = $('#pawChip');
-    if (chip) chip.setAttribute('aria-label', t('paws.title') + ' ' + total);
+    if (chip) {
+      chip.setAttribute('aria-label', t('paws.title') + ' ' + total);
+      chip.title = t('paws.title');
+    }
   }
 
   function drawBowlGauge() {
@@ -2549,9 +2576,106 @@
     x.fillText(total.toLocaleString() + ' / ' + PAW_GOAL.toLocaleString(), cx, 40);
   }
 
+  /* the same gauge overseas, drawn as a tree that grows with the pawprints:
+     a sprout at zero, a full blossoming tree at 1,000 */
+  function drawTreeGauge() {
+    const c = $('#bowlCanvas');
+    if (!c) return;
+    const x = c.getContext('2d');
+    const W = c.width, H = c.height;
+    x.clearRect(0, 0, W, H);
+    const total = (state.paws && state.paws.total) || 0;
+    const lvl = clamp(total / PAW_GOAL, 0, 1);
+
+    // a soft sky and the ground it stands on
+    const sky = x.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, 'rgba(255, 250, 238, 0)');
+    sky.addColorStop(1, 'rgba(243, 226, 194, 0.55)');
+    x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    const groundY = 196;
+    x.beginPath(); x.ellipse(W / 2, groundY + 14, 150, 17, 0, 0, Math.PI * 2);
+    x.fillStyle = 'rgba(138, 160, 108, 0.20)'; x.fill();
+
+    const cx = W / 2, base = groundY;
+    const trunkH = 22 + 92 * lvl;
+    const trunkW = 4.5 + 8 * lvl;
+    const trunkTop = base - trunkH;
+    const trunkGrad = x.createLinearGradient(cx - trunkW, base, cx + trunkW, trunkTop);
+    trunkGrad.addColorStop(0, '#A2784E');
+    trunkGrad.addColorStop(1, '#C89A67');
+    x.fillStyle = trunkGrad;
+    x.beginPath();
+    x.moveTo(cx - trunkW, base);
+    x.quadraticCurveTo(cx - trunkW * 0.65, base - trunkH * 0.55, cx - trunkW * 0.34, trunkTop);
+    x.lineTo(cx + trunkW * 0.34, trunkTop);
+    x.quadraticCurveTo(cx + trunkW * 0.65, base - trunkH * 0.55, cx + trunkW, base);
+    x.closePath(); x.fill();
+
+    // two branches once it has grown a little
+    if (lvl > 0.16) {
+      x.strokeStyle = 'rgba(162, 118, 76, 0.85)';
+      x.lineWidth = Math.max(1.8, trunkW * 0.38);
+      x.lineCap = 'round';
+      const by = trunkTop + trunkH * 0.34;
+      x.beginPath(); x.moveTo(cx, by); x.lineTo(cx - (22 + 14 * lvl), by - trunkH * 0.16); x.stroke();
+      x.beginPath(); x.moveTo(cx, by - trunkH * 0.12); x.lineTo(cx + (20 + 12 * lvl), by - trunkH * 0.30); x.stroke();
+    }
+
+    // three leafy clusters, painted back to front
+    const crownR = 8 + 38 * lvl;
+    const blobs = [
+      [cx - crownR * 0.68, trunkTop - crownR * 0.02, crownR * 0.74, '#8FB26C'],
+      [cx + crownR * 0.68, trunkTop - crownR * 0.04, crownR * 0.72, '#9CBF7A'],
+      [cx, trunkTop - crownR * 0.52, crownR * 0.98, '#A8C784']
+    ];
+    blobs.forEach(b => {
+      x.beginPath(); x.arc(b[0], b[1], b[2], 0, Math.PI * 2);
+      x.fillStyle = b[3]; x.fill();
+    });
+
+    // blossoms open as the pawprints gather
+    const rnd = U.rng(31);
+    const blooms = Math.round(lvl * 18);
+    for (let i = 0; i < blooms; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * crownR * 0.92;
+      const px = cx + Math.cos(a) * r;
+      const py = trunkTop - crownR * 0.30 + Math.sin(a) * r * 0.72;
+      x.beginPath(); x.arc(px, py, 2.4 + rnd() * 1.8, 0, Math.PI * 2);
+      x.fillStyle = rnd() > 0.45 ? '#FFE3EC' : '#FFF6D8'; x.fill();
+    }
+
+    // the pawprints themselves, resting at the foot of the tree
+    const steps = Math.round(lvl * 6);
+    for (let i = 0; i < steps; i++) {
+      const px = cx - 96 + i * 32 - (i > 2 ? 6 : 0);
+      const py = base + 22 + (i % 2 ? 3 : -2);
+      x.fillStyle = 'rgba(180, 132, 96, 0.45)';
+      x.beginPath(); x.ellipse(px, py, 4.6, 3.6, 0, 0, Math.PI * 2); x.fill();
+      [[-4.4, -5], [0, -6], [4.4, -5]].forEach(p => {
+        x.beginPath(); x.ellipse(px + p[0], py + p[1], 1.7, 2.2, 0, 0, Math.PI * 2); x.fill();
+      });
+    }
+
+    x.textAlign = 'center';
+    x.fillStyle = 'rgba(90, 100, 66, 0.85)';
+    x.font = '700 22px Pretendard, sans-serif';
+    x.fillText(t('paws.bowl'), cx, H - 14);
+    x.textAlign = 'left';
+    x.font = '800 20px Pretendard, sans-serif';
+    x.fillStyle = '#6E9153';
+    x.fillText(total.toLocaleString() + ' / ' + PAW_GOAL.toLocaleString(), 16, 36);
+  }
+
+  function drawPawGauge() {
+    if (treeGift()) drawTreeGauge(); else drawBowlGauge();
+  }
+
   function renderPaws() {
     if (!state.paws) return;
     renderPawChip();
+    const eyebrow = $('#pawsEyebrow');
+    if (eyebrow) eyebrow.textContent = treeGift() ? '🌱' : '🐾';
     const big = $('#pawTotalBig');
     if (big) big.textContent = (state.paws.total || 0).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US');
     const fill = $('#pawFillBig');
@@ -2597,7 +2721,7 @@
     }
     const fl = $('#pawFlowers');
     if (fl) fl.textContent = '🌼 ' + t('paws.flowers') + ' · ' + (state.bloom.items.length || 0);
-    drawBowlGauge();
+    drawPawGauge();
   }
 
   function openPaws() {
@@ -3164,13 +3288,13 @@
         b.className = 'decor-item' + (on ? ' is-on' : '');
         b.dataset.decor = item.id;
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.title = item[lang] || item.en;
+        b.title = decorLabel(item, lang);
         const ico = document.createElement('span');
         ico.className = 'di-ico';
         ico.textContent = item.emoji;
         const lb = document.createElement('span');
         lb.className = 'di-lb';
-        lb.textContent = item[lang] || item.en;
+        lb.textContent = decorLabel(item, lang);
         const mark = document.createElement('i');
         mark.className = 'di-mark';
         mark.textContent = '✓';
@@ -3182,6 +3306,14 @@
 
     const cnt = $('#decorCount');
     if (cnt) cnt.textContent = D.items.length ? String(D.items.length) : '';
+  }
+
+  function decorLabel(item, lang) {
+    if (!item) return '';
+    /* a water-and-treat bowl is still a bowl overseas; only the Korean
+       word for kibble is left out of the overseas wording */
+    if (treeGift() && item.intl && item.intl[lang]) return item.intl[lang];
+    return item[lang] || item.en;
   }
 
   function toggleDecor(itemId) {
@@ -3196,7 +3328,7 @@
     if (N) sanctuary.applyDecor(N, D.items);
     renderNichePanel();
     const item = RH.DECOR_ITEMS.find(x => x.id === itemId);
-    toast(t(at >= 0 ? 'toast.decorOff' : 'toast.decorOn', { name: item ? (item[state.lang] || item.en) : '' }));
+    toast(t(at >= 0 ? 'toast.decorOff' : 'toast.decorOn', { name: decorLabel(item, state.lang) }));
   }
 
   function resetDecor(mode) {
@@ -3639,6 +3771,8 @@
        market: a hosted Polar checkout overseas, the free preview in Korea */
     const demoNote = $('#passNote');
     if (demoNote) demoNote.textContent = t(checkoutUrlFor('monthly') ? 'pass.polarNote' : 'pass.demo');
+    const termsBtn = $('#btnTerms');
+    if (termsBtn) termsBtn.hidden = !treeGift();
 
     const active = hasPass();
     const st = $('#passStatus');
@@ -3878,6 +4012,7 @@
     r.pets = r.pets && typeof r.pets === 'object' ? r.pets : {};
     if (!r.guestId) r.guestId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     if (!('passGift' in r)) r.passGift = null;
+    if (!r.flowers || typeof r.flowers !== 'object') r.flowers = {};
     U.save(RELAY_KEY, r);
     return r;
   }
@@ -3909,6 +4044,54 @@
   function relayCount(id) {
     const p = relayFor(id);
     return p.total || 0;
+  }
+
+  /* ---------- the invitation flower ----------
+     A friend who opens an invitation and lights their first candle opens a
+     flower in that companion's own meadow. It is drawn a little larger and
+     warmer than the wildflowers a guardian grows with pawprints, and it
+     stays on this device so the garden looks the same next time. */
+  function inviteFlowersFor(id) {
+    const all = (state.relay && state.relay.flowers) || {};
+    const list = all[id];
+    return Array.isArray(list) ? list : [];
+  }
+
+  function inviteFlowerCount(id) { return inviteFlowersFor(id).length; }
+
+  function bloomInviteFlower(dog) {
+    if (!dog || !state.relay || !meadow || !meadow.zones) return false;
+    const p = relayFor(dog.id);
+    p.flowerGuests = p.flowerGuests && typeof p.flowerGuests === 'object' ? p.flowerGuests : {};
+    if (p.flowerGuests[state.relay.guestId]) return false;   // one flower per friend
+    const zone = (RH.speciesOf(dog.species) || {}).zone || 'dog';
+    p.flowerGuests[state.relay.guestId] = Date.now();
+    if (!Array.isArray(state.relay.flowers[dog.id])) state.relay.flowers[dog.id] = [];
+    const i = state.relay.flowers[dog.id].length;
+    state.relay.flowers[dog.id].push({ t: Date.now(), zone: zone, i: i });
+    saveRelay();
+    meadow.zones.addInviteFlower(zone, i);
+    return true;
+  }
+
+  function restoreInviteFlowers() {
+    if (!state.relay || !state.relay.flowers || !meadow || !meadow.zones) return;
+    Object.keys(state.relay.flowers).forEach(id => {
+      (state.relay.flowers[id] || []).forEach((it, n) => {
+        const m = meadow.zones.addInviteFlower((it && it.zone) || 'dog', it && it.i != null ? it.i : n);
+        if (m) { m.userData.grow = 1; m.scale.setScalar(m.userData.baseScale || 2.2); }
+      });
+    });
+  }
+
+  function renderRelayFlowers(id) {
+    const n = inviteFlowerCount(id);
+    const line = $('#mrFlower');
+    if (line) {
+      const show = treeGift() && n > 0;
+      line.hidden = !show;
+      line.textContent = show ? '🌸 ' + t(n === 1 ? 'flower.stripOne' : 'flower.strip', { n: n }) : '';
+    }
   }
 
   /* any first act of the guardian's day — a flower, a watering, a word, a candle —
@@ -3972,7 +4155,9 @@
     }
 
     const thanks = maybeThanks(dog);
-    return { ok: true, total: p.total, shared: relayShared(), thanks: thanks };
+    const flower = (who !== 'owner' && treeGift()) ? bloomInviteFlower(dog) : false;
+    if (flower) renderRelayFlowers(id);
+    return { ok: true, total: p.total, shared: relayShared(), thanks: thanks, flower: flower };
   }
 
   function maybeThanks(dog) {
@@ -4036,6 +4221,9 @@
     if (fill) fill.style.width = (clamp(total / PAW_GOAL, 0, 1) * 100).toFixed(1) + '%';
     const bar = $('#mrBar');
     if (bar) bar.setAttribute('aria-valuenow', String(Math.round(clamp(total / PAW_GOAL, 0, 1) * 100)));
+    const ico = $('#mrIco');
+    if (ico) ico.textContent = treeGift() ? '🌱' : '🕯️';
+    renderRelayFlowers(id);
     const owner = isOwnerOf(dog);
     const lit = relayLitToday(id, owner);
     const label = $('#mrCandleLabel');
@@ -4070,6 +4258,12 @@
     }
     const foot = $('#relayFoot');
     if (foot) foot.textContent = t('relay.sub');
+    const fl = $('#relayFlower');
+    if (fl) {
+      const mine = !owner && treeGift() && !!((relayFor(id).flowerGuests || {})[state.relay.guestId]);
+      fl.hidden = !mine;
+      fl.textContent = mine ? t('flower.guestLine', { name: state.lang === 'ko' ? (dog.nameKo || dog.name) : (dog.name || dog.nameKo) }) : '';
+    }
     const photo = $('#relayPhoto');
     if (photo) { photo.src = dog.photo || 'assets/dog-bori.jpg'; photo.alt = dog.name; }
   }
@@ -4101,6 +4295,10 @@
     renderRelaySheet();
     const noun = (state.lang === 'en' && res.total === 1) ? 'relay.gainOne' : 'relay.gain';
     toast(t(noun, { n: Number(res.total).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US') }));
+    if (res.flower) {
+      const name = state.lang === 'ko' ? (dog.nameKo || dog.name) : (dog.name || dog.nameKo);
+      setTimeout(() => toast(t('flower.bloomToast', { name: name })), 1200);
+    }
   }
 
   /* ---------- the invitation ---------- */
@@ -4129,6 +4327,17 @@
     if (link) link.value = inviteUrlFor(dog.id);
     const prev = $('#invitePreview');
     if (prev) prev.textContent = inviteMessageFor(dog);
+    const note = $('#inviteFlowerNote');
+    if (note) {
+      const on = treeGift();
+      note.hidden = !on;
+      if (on) {
+        const name = state.lang === 'ko' ? (dog.nameKo || dog.name) : (dog.name || dog.nameKo);
+        const n = inviteFlowerCount(dog.id);
+        const key = n === 0 ? 'flower.inviteNoteNone' : (n === 1 ? 'flower.inviteNoteOne' : 'flower.inviteNote');
+        note.textContent = '🌸 ' + t(key, { name: name, n: n });
+      }
+    }
   }
 
   function relayCopy(text, doneKey) {
@@ -5053,9 +5262,32 @@
         return g + n;
       },
       paws: () => ({ total: state.paws.total, today: pawDay(), goal: PAW_GOAL, names: state.paws.names.length }),
+      pawsSeed: (n) => {
+        state.paws.total = Math.max(0, Number(n) || 0);
+        savePaws();
+        renderPawChip();
+        if ($('#mPaws').classList.contains('open')) renderPaws();
+        return state.paws.total;
+      },
       awardPaws,
       flowers: () => (meadow.zones.flowerCount ? meadow.zones.flowerCount() : 0),
       bloomItems: () => state.bloom.items.length,
+      treeGift: () => treeGift(),
+      inviteFlowers: (id) => (id ? inviteFlowerCount(id) : JSON.parse(JSON.stringify(state.relay.flowers || {}))),
+      bloomGauge: () => {
+        const c = $('#bowlCanvas');
+        if (!c) return null;
+        const x = c.getContext('2d');
+        const d = x.getImageData(0, 0, c.width, c.height).data;
+        let painted = 0, green = 0, brown = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 12) continue;
+          painted++;
+          if (d[i + 1] > d[i] + 8 && d[i + 1] > d[i + 2] + 8) green++;
+          if (d[i] > d[i + 2] + 20 && d[i] > 110 && d[i] < 210) brown++;
+        }
+        return { painted: painted, green: green, brown: brown };
+      },
       wall: (id) => wallFor(id),
       rest: () => state.rest,
       album: (id) => albumFor(id),
@@ -5104,8 +5336,11 @@
           petId: pid, owner: isOwnerOf(dog), total: p.total, shared: relayShared(),
           litToday: relayLitToday(pid, isOwnerOf(dog)), guestId: state.relay.guestId,
           thanks: !!p.thanks, passGift: state.relay.passGift,
+          flowers: inviteFlowerCount(pid), flowerMine: !!(p.flowerGuests || {})[state.relay.guestId],
           stripPaws: $('#mrPet') ? $('#mrPet').textContent : null,
           stripShared: $('#mrShared') ? $('#mrShared').textContent : null,
+          stripDonate: $('.mr-donate') ? $('.mr-donate').textContent : null,
+          stripFlower: $('#mrFlower') && !$('#mrFlower').hidden ? $('#mrFlower').textContent : null,
           fill: $('#mrFill') ? $('#mrFill').style.width : null
         };
       },

@@ -565,6 +565,7 @@ html[lang="ko"] .letter-card p { font-family: var(--font); font-weight: 500; fon
 .mr-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #E9BE8F, #C98757); transition: width .5s ease; }
 .mr-shared { margin: 0; font-size: 9.5px; color: var(--ink-3); letter-spacing: 0.01em; }
 .mr-donate { margin: 3px 0 0; font-size: 9px; line-height: 1.55; color: rgba(162, 136, 116, 0.9); }
+.mr-flower { margin: 4px 0 0; font-size: 9px; line-height: 1.55; font-weight: 700; color: #AC7188; }
 .mr-acts { display: flex; gap: 6px; margin-top: 9px; }
 .mr-candle, .mr-invite {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -623,6 +624,28 @@ html[lang="ko"] .letter-card p { font-family: var(--font); font-weight: 500; fon
 #btnRelayLight[disabled] { opacity: 0.45; box-shadow: none; cursor: default; }
 .relay-today { margin: 11px 0 0; font-size: 10.5px; color: var(--accent-deep); }
 .relay-foot { margin: 9px 0 0; font-size: 9.5px; color: var(--ink-3); line-height: 1.6; }
+.relay-flower { margin: 7px 0 0; font-size: 10.5px; font-weight: 600; color: #AC7188; line-height: 1.6; animation: flowerOpen .9s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes flowerOpen { from { opacity: 0; transform: translateY(4px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* ─────────── Refund & Terms (overseas buyers) ─────────── */
+.sheet.terms-sheet {
+  max-width: 470px; padding: 30px 30px 22px;
+  background: linear-gradient(168deg, #FFFDF7, #FBF1E0 74%, #F7E8D2);
+}
+.terms-kicker { margin: 0 0 6px; font-size: 9px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
+.sheet.terms-sheet h2 { margin: 0 0 8px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+.terms-sub { margin: 0 0 16px; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
+.terms-block {
+  margin: 0 0 12px; padding: 13px 15px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.68); box-shadow: inset 0 0 0 1px rgba(200, 155, 110, 0.30);
+}
+.terms-block h3 { margin: 0 0 7px; font-size: 12px; font-weight: 800; color: var(--accent-deep); letter-spacing: -0.01em; }
+.terms-block ul { margin: 0; padding-left: 16px; }
+.terms-block li { margin: 0 0 5px; font-size: 11px; line-height: 1.7; color: var(--ink-2); }
+.terms-block li:last-child { margin-bottom: 0; }
+.terms-keep { margin: 4px 0 0; font-size: 10.5px; line-height: 1.7; color: var(--ink-3); }
+.terms-contact { margin: 8px 0 0; font-size: 10.5px; line-height: 1.7; color: var(--ink-2); }
+.terms-acts { display: flex; justify-content: center; margin-top: 16px; }
 
 /* ─────────── the invitation card ─────────── */
 .sheet.invite-sheet {
@@ -655,6 +678,7 @@ html[lang="ko"] .letter-card p { font-family: var(--font); font-weight: 500; fon
   box-shadow: 0 12px 30px -22px rgba(90, 60, 30, 0.7);
 }
 .invite-acts { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.invite-flower { margin: 12px 2px 0; font-size: 10.5px; line-height: 1.7; color: #AC7188; }
 
 /* ─────────── a quiet thank-you ─────────── */
 .sheet.thanks-sheet {
@@ -677,7 +701,7 @@ html[lang="ko"] .thanks-body { font-family: var(--font); font-weight: 500; font-
 .thanks-note { margin: 12px 0 0; font-size: 9.5px; color: var(--ink-3); }
 
 @media (max-width: 780px) {
-  .sheet.relay-sheet, .sheet.invite-sheet, .sheet.thanks-sheet { max-width: 100%; padding: 24px 18px 20px; }
+  .sheet.relay-sheet, .sheet.invite-sheet, .sheet.thanks-sheet, .sheet.terms-sheet { max-width: 100%; padding: 24px 18px 20px; }
   .mr-act b, .bt-body b { font-size: 10.5px; }
   .relay-actions { flex-direction: column-reverse; }
   .relay-actions .btn-primary { width: 100%; }
@@ -758,7 +782,7 @@ html[lang="ko"] .thanks-body { font-family: var(--font); font-weight: 500; font-
 .tier-btn:hover { transform: translateY(-1px); }
 .tier-btn[disabled] { opacity: 0.55; cursor: default; transform: none; }
 .pass-note { margin: 20px 0 0; text-align: center; font-size: 10.5px; color: var(--ink-3); letter-spacing: 0.01em; }
-.pass-links { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+.pass-links { display: flex; justify-content: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 
 /* ─────────── responsive ─────────── */
 @media (max-width: 960px) {

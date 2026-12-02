@@ -34,7 +34,7 @@
 
   /* every keepsake has its own reserved spot on the shelf so none overlap */
   const DECOR_ITEMS = [
-    { id: 'bowl',        cat: 'treat', emoji: '🥣', ko: '물·사료 그릇',    en: 'Bowls',        x: -0.60, y: 0.004, z: 0.60, rot: 0.10 },
+    { id: 'bowl',        cat: 'treat', emoji: '🥣', ko: '물·사료 그릇',    en: 'Bowls',        intl: { ko: '물·간식 그릇' }, x: -0.60, y: 0.004, z: 0.60, rot: 0.10 },
     { id: 'cupcake',     cat: 'treat', emoji: '🧁', ko: '생일 컵케이크',  en: 'Cupcake',      x: -0.28, y: 0,     z: 0.59, rot: 0.35 },
     { id: 'fruit',       cat: 'treat', emoji: '🍓', ko: '과일 접시',      en: 'Fruit plate',  x: 0.02,  y: 0,     z: 0.61, rot: -0.2 },
     { id: 'sweetpotato', cat: 'treat', emoji: '🍠', ko: '군고구마',       en: 'Sweet potato', x: 0.62,  y: 0,     z: 0.60, rot: 0.7 },

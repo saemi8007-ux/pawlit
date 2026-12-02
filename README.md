@@ -7,4 +7,4 @@ A 3D memorial hill for companions who crossed the rainbow bridge — walk in, si
 - Free to remember. The Steady Pass (든든 패스) keeps the servers running and sends food to shelter dogs.
 - Photos and words are drawn and kept on the visitor's own device or in the memorial's own record.
 
-Contact: hello@pawlit.app
+Contact: saemi8007@gmail.com

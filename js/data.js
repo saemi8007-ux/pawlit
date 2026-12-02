@@ -13,7 +13,7 @@ RH.BRAND = {
     ko: '무지개 다리 너머, 작은 불빛',
     en: 'a small light beyond the bridge'
   },
-  support: 'hello@pawlit.app',
+  support: 'saemi8007@gmail.com',
   site: 'https://pawlit.kr/'
 };
 
@@ -198,11 +198,24 @@ RH.I18N = {
     'pass.r2': 'The Steady Pass can be cancelled any time before the next payment, and stays open until that day.',
     'pass.r3': 'A real 3D portrait is fully refunded before work begins; after that, a partial refund follows the stage reached.',
     'pass.r4': 'Refunds go back to the way you paid, within 3–5 business days.',
+    'terms.link': 'Refund & Terms',
+    'terms.kicker': 'PAWLIT · REFUND & TERMS',
+    'terms.title': 'Refund & Terms',
+    'terms.sub': 'The short version, in plain words. Payments are processed by Polar Software, Inc. as merchant of record.',
+    'terms.subTitle': 'Pawlit Plus · $5.99 / month or $49 / year',
+    'terms.sub1': 'Full refund within 7 days of your first payment. Write to saemi8007@gmail.com from the email you paid with and we will refund the same card.',
+    'terms.sub2': 'After 7 days you can cancel at any time. The subscription stops renewing, and you keep the pass until the end of the period you already paid for.',
+    'terms.customTitle': 'Real 3D portrait · $49 one-time',
+    'terms.custom1': '100% refund before we begin the work — just write to saemi8007@gmail.com.',
+    'terms.custom2': 'Once the work has started, the order is no longer refundable.',
+    'terms.keep': 'Everything basic stays free, always: placing a companion, the meadow, the candles and the letters.',
+    'terms.contact': 'Questions about a payment? Write to saemi8007@gmail.com — a person reads every mail.',
+    'terms.close': 'Close',
     'pass.demo': 'Preview version — no payment is taken.',
     'pass.polarNote': 'Checkout is handled by Polar, our reseller. The receipt comes by email, and a card statement shows Polar Software, Inc.',
     'pass.order': 'Order the 3D portrait',
     'pass.redirect': 'Opening the secure checkout in a new tab…',
-    'pass.thanks': 'Thank you — your payment went through. Your receipt is on its way by email. If your pass has not opened within a day, write to hello@pawlit.app and we will set it up.',
+    'pass.thanks': 'Thank you — your payment went through. Your receipt is on its way by email. If your pass has not opened within a day, write to saemi8007@gmail.com and we will set it up.',
     'lic.title': 'Already subscribed?',
     'lic.sub': 'Enter the license key from your Pawlit Plus receipt email — it starts with PAWLIT.',
     'lic.label': 'License key',
@@ -210,10 +223,10 @@ RH.I18N = {
     'lic.activate': 'Activate',
     'lic.checking': 'Checking your key…',
     'lic.empty': 'Paste the license key from your receipt first.',
-    'lic.invalid': 'That key was not found, or it is no longer active. Check the receipt email, or write to hello@pawlit.app.',
+    'lic.invalid': 'That key was not found, or it is no longer active. Check the receipt email, or write to saemi8007@gmail.com.',
     'lic.expired': 'That key expired on {date}.',
     'lic.other': 'That key belongs to another product, not Pawlit Plus.',
-    'lic.limited': 'This key is already active on the maximum number of devices. Turn it off on an old device first, or write to hello@pawlit.app.',
+    'lic.limited': 'This key is already active on the maximum number of devices. Turn it off on an old device first, or write to saemi8007@gmail.com.',
     'lic.server': 'The license server did not answer properly. Please try again in a moment.',
     'lic.offline': 'Could not reach the license server. Check your connection and try again.',
     'lic.ok': 'Pawlit Plus is active on this device. Thank you.',
@@ -826,11 +839,24 @@ RH.I18N = {
     'pass.r2': '든든 패스는 언제든 다음 결제 전에 해지할 수 있고, 그날까지는 그대로 이용할 수 있어요.',
     'pass.r3': '실사 3D 맞춤 제작은 제작 착수 전 전액 환불, 착수 후에는 진행 단계에 따라 부분 환불돼요.',
     'pass.r4': '환불은 결제한 수단으로 영업일 기준 3~5일 안에 돌려드려요.',
+    'terms.link': '환불·약관',
+    'terms.kicker': 'PAWLIT · REFUND & TERMS',
+    'terms.title': '환불·이용 약관',
+    'terms.sub': '짧고 분명하게 적어 둘게요. 결제는 판매 대행사 Polar Software, Inc.가 처리해요.',
+    'terms.subTitle': 'Pawlit Plus · 월 $5.99 또는 연 $49',
+    'terms.sub1': '첫 결제 후 7일 이내에는 전액 환불해 드려요. 결제하신 이메일에서 saemi8007@gmail.com으로 알려주시면 같은 카드로 돌려드려요.',
+    'terms.sub2': '7일이 지난 뒤에는 언제든 해지할 수 있어요. 다음 결제부터 청구되지 않고, 이미 낸 기간까지는 그대로 이용하실 수 있어요.',
+    'terms.customTitle': '실사 3D 맞춤 제작 · $49 1회',
+    'terms.custom1': '제작을 시작하기 전에는 100% 환불해 드려요. saemi8007@gmail.com으로 알려주세요.',
+    'terms.custom2': '제작을 시작한 뒤에는 환불되지 않아요.',
+    'terms.keep': '기본 추모는 언제나 무료예요: 아이를 언덕에 모시고, 걷고, 촛불과 편지를 남기는 일까지.',
+    'terms.contact': '결제에 대해 궁금한 점은 saemi8007@gmail.com으로 알려주세요. 사람이 직접 읽어요.',
+    'terms.close': '닫기',
     'pass.demo': '미리 보기 버전이에요 — 실제 결제는 이루어지지 않아요.',
     'pass.polarNote': '결제는 저희 판매 대행사인 Polar가 처리해요. 영수증은 이메일로 가고, 카드 명세서에는 Polar Software, Inc.로 표시돼요.',
     'pass.order': '실사 3D 주문하기',
     'pass.redirect': '결제 창을 새 탭에서 열었어요.',
-    'pass.thanks': '고마워요 — 결제가 완료됐어요. 영수증은 이메일로 가요. 하루가 지나도 패스가 열리지 않으면 hello@pawlit.app으로 알려주세요.',
+    'pass.thanks': '고마워요 — 결제가 완료됐어요. 영수증은 이메일로 가요. 하루가 지나도 패스가 열리지 않으면 saemi8007@gmail.com으로 알려주세요.',
     'lic.title': '이미 구독 중이신가요?',
     'lic.sub': 'Pawlit Plus 영수증 메일에 있는 라이선스 키(PAWLIT-…)를 입력해 주세요.',
     'lic.label': '라이선스 키',
@@ -838,10 +864,10 @@ RH.I18N = {
     'lic.activate': '활성화',
     'lic.checking': '키를 확인하고 있어요…',
     'lic.empty': '영수증에 있는 라이선스 키를 먼저 붙여 넣어 주세요.',
-    'lic.invalid': '키를 찾을 수 없거나 더 이상 유효하지 않아요. 영수증 메일을 확인하시고, 계속 안 되면 hello@pawlit.app으로 알려 주세요.',
+    'lic.invalid': '키를 찾을 수 없거나 더 이상 유효하지 않아요. 영수증 메일을 확인하시고, 계속 안 되면 saemi8007@gmail.com으로 알려 주세요.',
     'lic.expired': '이 키는 {date}에 만료되었어요.',
     'lic.other': '이 키는 Pawlit Plus가 아닌 다른 상품의 키예요.',
-    'lic.limited': '이 키는 이미 최대 기기 수에서 사용 중이에요. 예전 기기에서 해제하시거나 hello@pawlit.app으로 알려 주세요.',
+    'lic.limited': '이 키는 이미 최대 기기 수에서 사용 중이에요. 예전 기기에서 해제하시거나 saemi8007@gmail.com으로 알려 주세요.',
     'lic.server': '라이선스 서버가 잠시 응답하지 않았어요. 조금 뒤에 다시 시도해 주세요.',
     'lic.offline': '라이선스 서버에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요.',
     'lic.ok': '이 기기에서 Pawlit Plus가 켜졌어요. 고마워요.',
@@ -1273,6 +1299,72 @@ RH.I18N = {
     'festive.toastOff': '밤의 불빛이 잠시 쉬어가요.',
     'festive.label': '함께 빛나는 밤',
     'festive.badge': '시즌'
+  }
+};
+
+/* ------------------------------------------------------------
+   The overseas gauge grows a tree, not a bag of food.
+
+   A Korean connection keeps the promise it has always made — the
+   pawprints become food for shelter dogs. Overseas that sentence
+   does not land: a visitor in another country has no reason to feed
+   dogs in Korea. So the same pawprints grow something that travels
+   anywhere: every 1,000 of them plants one real tree in Pawlit's
+   name, paid from a tenth of what the pass earns.
+
+   Only the words change. The counter, the free candle, the invitation
+   and the 30-paw thank-you are exactly the same, and this table is
+   consulted only when the page is opened from outside Korea.
+   ------------------------------------------------------------ */
+RH.I18N_TREE = {
+  en: {
+    'relay.donate': 'Every 1,000 pawprints · one real tree planted in Pawlit\u2019s name.',
+    'relay.sub': 'A single candle joins the pawprints that grow a real tree.',
+    'invite.message': 'Please remember our baby with us.\n\nLight a candle at the link below — a flower opens in their garden, and every pawprint helps grow a real tree in Pawlit\u2019s name 🌱\n{url}',
+    'pass.sub': 'Basic remembrance is free, always. The Steady Pass keeps Pawlit\u2019s servers and security running, and plants real trees in Pawlit\u2019s name.',
+    'pass.pr3': 'A tenth of paid revenue goes to the tree fund — every 1,000 pawprints plants one real tree in Pawlit\u2019s name.',
+    'pass.r1': 'Pawlit Plus · full refund within 7 days of your first payment. Write to saemi8007@gmail.com and we refund the same card.',
+    'pass.r2': 'After 7 days, cancel at any time — billing stops from the next payment and the pass stays open until the end of the period you paid for.',
+    'pass.r3': 'Real 3D portrait ($49): 100% refund before we begin the work; once the work has started it is no longer refundable.',
+    'pass.r4': 'Refunds return to the card you paid with, usually within 3–5 business days.',
+    'paws.sub': 'Every step becomes a pawprint on the way to a real tree.',
+    'paws.bowl': 'The tree we grow',
+    'paws.donate': 'Every 1,000 pawprints plants one real tree in Pawlit\u2019s name, paid from a tenth of what the pass earns.',
+    'paws.donateDone': 'The goal is met — one real tree is planted in Pawlit\u2019s name this month.',
+    'paws.donateHint': 'No sign-in and no fee: the pawprints left here are what plant the tree.',
+    'thanks.body': 'Thirty pawprints have gathered for this companion — thirty steps toward a real tree in Pawlit\u2019s name. Here is a small gift: a month with no photo limit, so you can keep more of them close.',
+    /* the invitation flower — a friend's first candle opens one in the garden */
+    'flower.stripOne': '1 flower from a friend',
+    'flower.strip': '{n} flowers from friends',
+    'flower.inviteNoteOne': 'A friend\u2019s first candle opens a flower in {name}\u2019s garden. 1 so far.',
+    'flower.inviteNote': 'A friend\u2019s first candle opens a flower in {name}\u2019s garden. {n} so far.',
+    'flower.inviteNoteNone': 'A friend\u2019s first candle opens a flower in {name}\u2019s garden.',
+    'flower.bloomToast': 'A flower opened in {name}\u2019s garden 🌸',
+    'flower.guestLine': 'The flower from your first visit is open in {name}\u2019s garden.'
+  },
+  ko: {
+    'relay.donate': '1,000발자국마다 포우릿 이름으로 실제 나무 한 그루를 심어요.',
+    'relay.sub': '촛불 하나가 모여 나무를 키우는 발자국이 돼요.',
+    'invite.message': '우리 아이를 함께 기억해 주세요.\n\n아래 링크에서 촛불을 켜주시면 아이의 정원에 꽃이 피고, 그 발자국이 모여 포우릿 이름으로 실제 나무 한 그루를 심어요 🌱\n{url}',
+    'pass.sub': '기본 추모는 언제나 무료예요. 든든 패스는 포우릿의 서버와 보안을 지키고, 실제 나무를 심는 일로 이어집니다.',
+    'pass.pr3': '유료 수익의 10%는 나무 심기 기금으로 — 발자국 1,000개마다 포우릿 이름으로 실제 나무 한 그루를 심어요.',
+    'pass.r1': 'Pawlit Plus 구독 · 첫 결제 후 7일 이내 전액 환불. saemi8007@gmail.com으로 알려주시면 같은 카드로 돌려드려요.',
+    'pass.r2': '7일이 지난 뒤에는 언제든 해지할 수 있어요 — 다음 결제부터 청구되지 않고, 이미 낸 기간까지는 그대로 이용해요.',
+    'pass.r3': '실사 3D 맞춤 제작($49) · 제작 착수 전 100% 환불, 착수 뒤에는 환불되지 않아요.',
+    'pass.r4': '환불은 결제한 카드로 영업일 기준 3~5일 안에 돌아가요.',
+    'paws.sub': '한 걸음 한 걸음이 실제 나무 한 그루로 이어집니다.',
+    'paws.bowl': '키우는 나무',
+    'paws.donate': '1,000발자국마다 포우릿 이름으로 실제 나무 한 그루를 심어요. 기금은 유료 수익의 10%에서 나와요.',
+    'paws.donateDone': '목표를 채웠어요 — 이번 달, 포우릿 이름으로 실제 나무 한 그루를 심어요.',
+    'paws.donateHint': '로그인도 결제도 없이, 여기 남긴 발자국이 나무를 심어요.',
+    'thanks.body': '한 아이의 발자국이 서른 개 모였어요 — 포우릿 이름으로 나무를 심는 길 위의 서른 걸음이에요. 한 달 동안 사진 제한 없이 마음을 더 담으실 수 있게 작은 선물을 드릴게요.',
+    'flower.stripOne': '지인이 피운 꽃 1송이',
+    'flower.strip': '지인이 피운 꽃 {n}송이',
+    'flower.inviteNoteOne': '지인이 처음 촛불을 켜면 {name}의 정원에 꽃이 피어요. 지금 1송이.',
+    'flower.inviteNote': '지인이 처음 촛불을 켜면 {name}의 정원에 꽃이 피어요. 지금 {n}송이.',
+    'flower.inviteNoteNone': '지인이 처음 촛불을 켜면 {name}의 정원에 꽃이 피어요.',
+    'flower.bloomToast': '{name}의 정원에 꽃이 피었어요 🌸',
+    'flower.guestLine': '첫 방문에 피운 꽃이 {name}의 정원에 피어 있어요.'
   }
 };
 

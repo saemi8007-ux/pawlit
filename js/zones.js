@@ -650,6 +650,37 @@
       return Object.keys(api.flowerGroups).reduce((n, k) => n + api.flowerGroups[k].children.length, 0);
     };
 
+    /* a flower a friend opened by visiting — a little larger and warmer
+       than a wildflower, so a guardian can find it in their garden */
+    const inviteMats = ['#FFD3DF', '#FFE2B8', '#F7C2D2'];
+    api.addInviteFlower = function (zoneKey, idx) {
+      const k = Z[zoneKey] ? zoneKey : 'dog';
+      if (!api.flowerGroups[k]) {
+        const g = new THREE.Group();
+        G[k].add(g);
+        api.flowerGroups[k] = g;
+      }
+      const n = idx || 0;
+      const rnd = U.rng(9100 + n * 19 + k.length * 5);
+      const a = rnd() * Math.PI * 2;
+      const r = 1.6 + Math.sqrt(rnd()) * (Z[k].r * 0.52);
+      const x = Z[k].x + Math.cos(a) * r, z = Z[k].z + Math.sin(a) * r;
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(inviteMats[n % inviteMats.length]),
+        roughness: 0.62, emissive: new THREE.Color('#FFD9C4'), emissiveIntensity: 0.18
+      });
+      const m = new THREE.Mesh(wildflowerGeo, mat);
+      m.position.set(x, U.terrainH(x, z), z);
+      m.rotation.y = rnd() * 6.28;
+      m.userData.baseScale = 2.0 + rnd() * 0.7;
+      m.scale.setScalar(0.01);
+      m.userData.grow = 0;
+      api.flowerGroups[k].add(m);
+      api.inviteBlooming = api.inviteBlooming || [];
+      api.inviteBlooming.push(m);
+      return m;
+    };
+
     /* ---------------- memory trees ---------------- */
     const slots = {
       dog: [[-9.4, -12.2], [-11.6, -2.4], [10.2, -3.0], [11.4, -13.6], [-7.0, -14.6], [13.0, -7.0]],
@@ -768,6 +799,15 @@
           m.userData.grow = Math.min(1, m.userData.grow + dt * 0.9);
           const k = m.userData.grow;
           m.scale.setScalar((0.7 + 0.5 * k) * k);
+        }
+      });
+      // a visiting friend's flower opens a little slower, a little wider
+      (api.inviteBlooming || []).forEach(m => {
+        if (m.userData.grow < 1) {
+          m.userData.grow = Math.min(1, m.userData.grow + dt * 0.55);
+          const k = m.userData.grow;
+          const ease = 1 - Math.pow(1 - k, 3);
+          m.scale.setScalar((m.userData.baseScale || 2.2) * ease);
         }
       });
       // memory tree petals
