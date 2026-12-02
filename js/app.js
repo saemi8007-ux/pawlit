@@ -662,6 +662,22 @@
     if (custom) custom.textContent = priceText('custom');
   }
 
+  /* ---------- the overseas checkout ----------
+     Outside Korea the paid buttons go to Polar's hosted checkout, in a new
+     tab so the hill stays where the visitor left it. A Korean connection
+     gets no URL at all and keeps the preview the sheet already shows. */
+  function checkoutUrlFor(kind) {
+    return (typeof RH.checkoutUrl === 'function' && RH.checkoutUrl(kind)) || '';
+  }
+  function openCheckout(kind) {
+    const url = checkoutUrlFor(kind);
+    if (!url) return false;
+    const win = window.open(url, '_blank');
+    if (!win) { location.href = url; return true; }
+    toast(t('pass.redirect'));
+    return true;
+  }
+
   function applyI18n() {
     document.documentElement.lang = state.lang;
     $$('[data-i18n]').forEach(el => {
@@ -1316,6 +1332,7 @@
 
     applyTime(state.time, true);
     applyI18n();
+    handleCheckoutReturn();
     setSeason(state.season, { silent: true, instant: true });
     seedMailbox();
     applyFestive(null, { silent: true, instant: true });
@@ -3616,6 +3633,10 @@
     if (customPrice) customPrice.textContent = priceText('custom');
     const note = $('#planNote');
     if (note) note.textContent = state.passChoice === 'annual' ? t('pass.annualNote') : '';
+    /* the small print under the tiers tells the truth about this visitor's
+       market: a hosted Polar checkout overseas, the free preview in Korea */
+    const demoNote = $('#passNote');
+    if (demoNote) demoNote.textContent = t(checkoutUrlFor('monthly') ? 'pass.polarNote' : 'pass.demo');
 
     const active = hasPass();
     const st = $('#passStatus');
@@ -3643,7 +3664,7 @@
         b.textContent = settled ? t('pass.owned') : t('pass.start');
       } else if (tier === 'custom') {
         b.disabled = false;
-        b.textContent = t('pass.inquiry');
+        b.textContent = checkoutUrlFor('custom') ? t('pass.order') : t('pass.inquiry');
       }
     });
   }
@@ -3656,6 +3677,9 @@
 
   function choosePlan(plan) {
     const key = plan === 'annual' ? 'annual' : 'monthly';
+    /* overseas this is a real purchase: hand the visitor to Polar and wait
+       for the payment before anything is switched on here */
+    if (openCheckout(key)) return;
     const months = RH.PASS_PLANS[key].months;
     const now = new Date();
     state.pass = {
@@ -3681,13 +3705,29 @@
     toast(t('pass.canceled', { date: fmtShortDay(state.pass.cancelAt) }));
   }
 
-  function customInquiry() { toast(t('pass.customToast')); }
+  function customInquiry() {
+    if (openCheckout('custom')) return;
+    toast(t('pass.customToast'));
+  }
 
   /* legacy entry point — older notes and the v2 suite call this 'keepsake' */
   function chooseTier(tier) {
     if (tier === 'free') return;
     if (tier === 'custom') return customInquiry();
     return choosePlan(state.passChoice);
+  }
+
+  /* ---------- back from the overseas checkout ----------
+     Polar returns the buyer to https://pawlit.kr/?checkout=success. Nothing
+     on this device proves the payment by itself, so the redirect thanks them
+     and points at the receipt instead of switching the pass on. */
+  function handleCheckoutReturn() {
+    let q = null;
+    try { q = new URLSearchParams(location.search || ''); } catch (e) { return; }
+    if (!q || q.get('checkout') !== 'success') return;
+    if (!checkoutUrlFor('monthly')) return;
+    try { history.replaceState(null, '', location.pathname + (location.hash || '')); } catch (e) {}
+    setTimeout(() => toast(t('pass.thanks')), 1100);
   }
   function copyInvite() {
     const url = location.origin + location.pathname + '#invite=' + (state.activeId || 'meadow');

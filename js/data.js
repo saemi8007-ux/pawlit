@@ -199,6 +199,10 @@ RH.I18N = {
     'pass.r3': 'A real 3D portrait is fully refunded before work begins; after that, a partial refund follows the stage reached.',
     'pass.r4': 'Refunds go back to the way you paid, within 3–5 business days.',
     'pass.demo': 'Preview version — no payment is taken.',
+    'pass.polarNote': 'Checkout is handled by Polar, our reseller. The receipt comes by email, and a card statement shows Polar Software, Inc.',
+    'pass.order': 'Order the 3D portrait',
+    'pass.redirect': 'Opening the secure checkout in a new tab…',
+    'pass.thanks': 'Thank you — your payment went through. Your receipt is on its way by email. If your pass has not opened within a day, write to hello@pawlit.app and we will set it up.',
     'pass.support': 'Contact',
     'cloud.offline': 'The shared hill could not be reached — this device is holding your changes.',
     'pass.copy': 'Copy invite link',
@@ -808,6 +812,10 @@ RH.I18N = {
     'pass.r3': '실사 3D 맞춤 제작은 제작 착수 전 전액 환불, 착수 후에는 진행 단계에 따라 부분 환불돼요.',
     'pass.r4': '환불은 결제한 수단으로 영업일 기준 3~5일 안에 돌려드려요.',
     'pass.demo': '미리 보기 버전이에요 — 실제 결제는 이루어지지 않아요.',
+    'pass.polarNote': '결제는 저희 판매 대행사인 Polar가 처리해요. 영수증은 이메일로 가고, 카드 명세서에는 Polar Software, Inc.로 표시돼요.',
+    'pass.order': '실사 3D 주문하기',
+    'pass.redirect': '결제 창을 새 탭에서 열었어요.',
+    'pass.thanks': '고마워요 — 결제가 완료됐어요. 영수증은 이메일로 가요. 하루가 지나도 패스가 열리지 않으면 hello@pawlit.app으로 알려주세요.',
     'pass.support': '문의',
     'cloud.offline': '공유 언덕에 잠시 닿지 못했어요 — 적어둔 마음은 이 기기에 먼저 쌓아 둘게요.',
     'pass.copy': '초대 링크 복사',
@@ -1738,6 +1746,31 @@ RH.priceText = function (kind, lang) {
   const region = RH.pricingRegion();
   const bag = row[region] || row.intl;
   return bag[lang] || bag.en;
+};
+
+/* ------------------------------------------------------------
+   The live overseas checkout.
+
+   An overseas visitor pays on Polar's hosted checkout — Polar is the
+   merchant of record, so no card number ever reaches this site. A
+   Korean connection never receives these links: the KRW flow is still
+   being prepared, and the sheet keeps the free preview there instead.
+
+   When a Checkout Link is replaced in the Polar dashboard
+   (Catalog → Checkout Links), paste the new URL here and nothing else
+   needs to change.
+   ------------------------------------------------------------ */
+RH.CHECKOUT = {
+  monthly: 'https://buy.polar.sh/polar_cl_muiCjeUhr5G8Mq7XfzDgRcpFz7w2FDLpMP7gS1ZFcU9',
+  annual:  'https://buy.polar.sh/polar_cl_4b04K5KK6pzdAk9GPwDXmBrzIYJ4MRghxwbrd07TGPQ',
+  custom:  'https://buy.polar.sh/polar_cl_4b1fNOJ2GCwFJNezF6zOTw5af8atc2kYrHsdC3q6M3G'
+};
+
+/* kind: 'monthly' | 'annual' | 'custom'. Empty string = no link for this
+   visitor, which is every Korean connection. */
+RH.checkoutUrl = function (kind) {
+  if (RH.pricingRegion() !== 'intl') return '';
+  return RH.CHECKOUT[kind] || '';
 };
 
 /* fictional shelter notices — clearly labelled as examples in the UI.
