@@ -72,11 +72,6 @@
     </nav>
 
     <div class="top-actions">
-      <div class="seg" id="timeSeg" role="group" aria-label="time of day">
-        <button data-time="morning" title="Morning" aria-label="Morning">☀️</button>
-        <button data-time="sunset" class="is-active" title="Sunset" aria-label="Sunset">🌅</button>
-        <button data-time="night" title="Starlight" aria-label="Starlight">✨</button>
-      </div>
       <div class="seg lang" id="langSeg" role="group" aria-label="language">
         <button data-lang="ko" class="is-active">KO</button>
         <button data-lang="en">EN</button>
@@ -90,14 +85,6 @@
     </div>
   </header>
 
-  <!-- ───────── which meadow ───────── -->
-  <nav class="zone-bar" id="zoneBar" aria-label="zones">
-    <span class="zb-label" data-i18n="zone.label">어디로 걸어갈까요</span>
-    <button class="zone-chip" data-zone="dog"><span class="zc-ico">🐶</span><span class="zc-tx" data-i18n="zone.dog">강아지 햇살 언덕</span></button>
-    <button class="zone-chip" data-zone="cat"><span class="zc-ico">🐱</span><span class="zc-tx" data-i18n="zone.cat">고양이 햇볕 정원</span></button>
-    <button class="zone-chip" data-zone="small"><span class="zc-ico">🐰</span><span class="zc-tx" data-i18n="zone.small">작은 친구들 클로버 숲</span></button>
-  </nav>
-
   <!-- ───────── the little comforts, folded into one quiet tray ───────── -->
   <div class="tool-cluster" id="toolCluster">
     <button class="tool-toggle" id="toolToggle" aria-expanded="false" aria-controls="toolTray" title="곁들임">
@@ -106,6 +93,12 @@
     </button>
     <div class="tool-tray" id="toolTray" hidden>
       <p class="tray-head" data-i18n="tools.title">아이 곁에서 켜는 작은 것들</p>
+      <nav class="zone-bar in-tray" id="zoneBar" aria-label="zones">
+        <span class="zb-label" data-i18n="zone.label">어디로 걸어갈까요</span>
+        <button class="zone-chip" data-zone="dog"><span class="zc-ico">🐶</span><span class="zc-tx" data-i18n="zone.dog">강아지 햇살 언덕</span></button>
+        <button class="zone-chip" data-zone="cat"><span class="zc-ico">🐱</span><span class="zc-tx" data-i18n="zone.cat">고양이 햇볕 정원</span></button>
+        <button class="zone-chip" data-zone="small"><span class="zc-ico">🐰</span><span class="zc-tx" data-i18n="zone.small">작은 친구들 클로버 숲</span></button>
+      </nav>
       <button class="tray-item walk-chip is-on" id="walkChip" aria-pressed="true" title="함께 산책">
         <span class="ti-ico" aria-hidden="true">🚶</span>
         <span class="ti-tx" data-i18n="walk.together">함께 산책</span>
@@ -141,7 +134,6 @@
   <div class="hill-note" id="weatherNote" hidden role="status" aria-live="polite">
     <span class="hn-ico" id="weatherNoteIco" aria-hidden="true">🌧</span>
     <span class="hn-tx" id="weatherNoteTx"></span>
-    <button type="button" class="hn-go" id="weatherNoteOpen" data-i18n="wx.open">날씨 바꾸기</button>
     <button type="button" class="hn-quiet" id="weatherNoteCalm" data-i18n="wx.calmDown">잔잔하게</button>
   </div>
 
@@ -200,6 +192,13 @@
     <div class="deco-block">
       <h3 data-i18n="san.tune">추모당 꾸미기</h3>
       <p class="deco-sub" data-i18n="san.tuneSub">액자와 유골함, 놓아둘 소품을 골라 나만의 자리를 만들어 보세요.</p>
+
+      <!-- 공개 범위 — 조용히, 꾸미기 안에 (전체 공개 · 초대 전용 · 나만 보기) -->
+      <div class="deco-group vis-group" id="visGroup" hidden>
+        <span class="deco-label" data-i18n="vis.label">공개 범위</span>
+        <div class="style-row" id="visRow"></div>
+        <p class="urn-note" id="visNote"></p>
+      </div>
 
       <div class="deco-group">
         <span class="deco-label" data-i18n="san.frameStyle">액자 프레임</span>
@@ -617,6 +616,11 @@
               <span data-i18n="reg.color">털 색</span>
               <div class="swatches" id="furRow"></div>
             </div>
+            <div class="field">
+              <span data-i18n="reg.visibility">공개 범위</span>
+              <div class="chips vis-chips" id="visibilityRow"></div>
+              <p class="hint-line" id="visHint"></p>
+            </div>
             <div class="reg-actions">
               <button type="button" class="btn-quiet" data-close="mRegister" data-i18n="reg.cancel">나중에</button>
               <button type="submit" class="btn-primary" data-i18n="reg.submit">언덕으로 모셔오기</button>
@@ -998,6 +1002,7 @@
     <div class="easel-photo"><img id="easelPhoto" alt="" /></div>
     <h3 class="easel-name" id="easelName">Bori</h3>
     <p class="easel-meta" id="easelMeta"></p>
+    <p class="easel-quote" id="easelQuote"></p>
     <p class="easel-line" data-i18n="easel.line">나무 이젤에 하루 한 아이의 사진을 조용히 올려두어요. 들어온 사람은 누구나 작은 빛 하나를 보탤 수 있어요.</p>
     <p class="easel-count" id="easelCount"></p>
     <button type="button" class="easel-light" id="easelLightBtn">🕯️ <span id="easelLightTx">함께 기억할게요</span></button>

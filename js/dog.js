@@ -15,8 +15,8 @@
   /* ---------- per species proportions (dog = 1.0 reference) ---------- */
   const METRICS = {
     dog: {
-      bodyR: 0.245, bodyS: [0.92, 0.86, 1.46], bodyY0: 0.44, legLen: 0.30, legR: 0.074,
-      legX: 0.145, legZ: 0.21, headR: 0.225, headY: 0.43, headZ: 0.44, headS: 1,
+      bodyR: 0.255, bodyS: [0.92, 0.88, 1.46], bodyY0: 0.44, legLen: 0.30, legR: 0.086,
+      legX: 0.145, legZ: 0.21, headR: 0.225, headY: 0.385, headZ: 0.405, headS: 1,
       muzzleR: 0.112, muzzleY: -0.048, muzzleZ: 0.170, muzzleS: [1.0, 0.78, 1.02],
       noseR: 0.042, noseY: -0.012, noseZ: 0.284, noseC: '#3B302C',
       eyeX: 0.090, eyeY: 0.058, eyeZ: 0.190, eyeR: 0.040,
@@ -24,8 +24,8 @@
       whiskers: 0, cheeks: 0, wings: 0, crest: 0
     },
     cat: {
-      bodyR: 0.232, bodyS: [0.88, 0.84, 1.40], bodyY0: 0.44, legLen: 0.275, legR: 0.064,
-      legX: 0.138, legZ: 0.20, headR: 0.215, headY: 0.41, headZ: 0.41, headS: 1.05,
+      bodyR: 0.242, bodyS: [0.90, 0.90, 1.40], bodyY0: 0.44, legLen: 0.275, legR: 0.076,
+      legX: 0.138, legZ: 0.20, headR: 0.215, headY: 0.365, headZ: 0.385, headS: 1.05,
       muzzleR: 0.092, muzzleY: -0.055, muzzleZ: 0.160, muzzleS: [1.05, 0.72, 0.92],
       noseR: 0.027, noseY: -0.026, noseZ: 0.252, noseC: '#E8A0A6',
       eyeX: 0.086, eyeY: 0.055, eyeZ: 0.186, eyeR: 0.044,
@@ -33,8 +33,8 @@
       whiskers: 1, cheeks: 0, wings: 0, crest: 0
     },
     rabbit: {
-      bodyR: 0.255, bodyS: [1.02, 0.98, 1.26], bodyY0: 0.42, legLen: 0.235, legR: 0.080,
-      legX: 0.152, legZ: 0.20, headR: 0.225, headY: 0.40, headZ: 0.36, headS: 1.02,
+      bodyR: 0.262, bodyS: [1.02, 0.98, 1.26], bodyY0: 0.42, legLen: 0.235, legR: 0.092,
+      legX: 0.152, legZ: 0.20, headR: 0.225, headY: 0.355, headZ: 0.34, headS: 1.02,
       muzzleR: 0.098, muzzleY: -0.062, muzzleZ: 0.155, muzzleS: [1.1, 0.78, 0.92],
       noseR: 0.026, noseY: -0.040, noseZ: 0.242, noseC: '#E79AA2',
       eyeX: 0.092, eyeY: 0.050, eyeZ: 0.182, eyeR: 0.046,
@@ -42,7 +42,7 @@
       whiskers: 1, cheeks: 0, wings: 0, crest: 0
     },
     hamster: {
-      bodyR: 0.215, bodyS: [1.08, 0.96, 1.06], bodyY0: 0.30, legLen: 0.085, legR: 0.042,
+      bodyR: 0.215, bodyS: [1.08, 0.96, 1.06], bodyY0: 0.30, legLen: 0.085, legR: 0.048,
       legX: 0.115, legZ: 0.11, headR: 0.180, headY: 0.215, headZ: 0.225, headS: 1.0,
       muzzleR: 0.090, muzzleY: -0.048, muzzleZ: 0.135, muzzleS: [1.15, 0.8, 0.85],
       noseR: 0.024, noseY: -0.028, noseZ: 0.212, noseC: '#D98F92',
@@ -82,8 +82,9 @@
     const M = METRICS[species] || METRICS.dog;
     const breed = RH.breedOf(opts.breed);
     const len = opts.lenScale || breed.len || 1;
-    const legScale = opts.legScale || breed.leg || 1;
-    const headScale = (opts.headScale || breed.head || 1) * (M.headS || 1);
+    /* shorter, rounder legs and a slightly larger head — a figurine, not a deer */
+    const legScale = (opts.legScale || breed.leg || 1) * 0.80;
+    const headScale = (opts.headScale || breed.head || 1) * (M.headS || 1) * 1.03;
     const fluffy = opts.fluffy != null ? opts.fluffy : (breed.fluffy != null ? breed.fluffy : 0.4);
     const fur = opts.fur || '#F2D9B8';
     const shade = opts.shade || '#E0BE93';
@@ -115,11 +116,11 @@
     root.add(body);
     parts.body = body;
 
-    // chest fluff
-    if (fluffy > 0.3 && species !== 'bird') {
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(M.bodyR * 0.62, 20, 16), furMat);
-      chest.scale.set(0.95, 0.9, 0.8);
-      chest.position.set(0, bodyY - 0.05, M.bodyR * M.bodyS[2] * 0.72);
+    // chest fluff — a soft ruff, not a bib
+    if (fluffy > 0.45 && species !== 'bird') {
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(M.bodyR * 0.42, 18, 14), furMat);
+      chest.scale.set(1.05, 0.8, 0.7);
+      chest.position.set(0, bodyY - 0.10, M.bodyR * M.bodyS[2] * 0.62);
       root.add(chest);
     }
     // hamster's round cheeks
@@ -141,14 +142,28 @@
       ];
     legPos.forEach((p, i) => {
       const hip = new THREE.Group();
-      hip.position.set(p[0], bodyY - M.bodyR * 0.55, p[1]);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(M.legR, M.legR * 0.9, legLen, 12), furMat);
-      leg.position.y = -legLen / 2;
+      hip.position.set(p[0], bodyY - M.bodyR * 0.52, p[1]);
+      /* a soft shoulder rounding, so no cylinder ever meets the body at an angle */
+      /* the leg begins inside the belly, so no joint ball ever shows at the hip */
+      const legTop = 0.05;
+      const legSpan = legLen + legTop;
+      const legH = Math.max(0.01, legSpan - M.legR * 1.96);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(M.legR * 0.98, legH, 6, 12), furMat);
+      leg.position.y = legTop - legSpan / 2;
+      leg.castShadow = true;
       hip.add(leg);
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(M.legR * 1.18, 14, 12), shadeMat);
-      paw.scale.set(1, 0.56, 1.18);
-      paw.position.set(0, -legLen + 0.01, 0.015);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(M.legR * 1.10, 16, 12), shadeMat);
+      paw.scale.set(1.0, 0.54, 1.12);
+      paw.position.set(0, -legLen + 0.004, 0.012);
+      paw.castShadow = true;
       hip.add(paw);
+      // a tiny toe line, so a resting paw reads as a paw (kept flat, not lumpy)
+      [-1, 1].forEach(t => {
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(M.legR * 0.20, 8, 6), furMat);
+        toe.scale.set(0.85, 0.32, 1.0);
+        toe.position.set(t * M.legR * 0.42, -legLen + 0.010, 0.050);
+        hip.add(toe);
+      });
       if (species === 'bird') {
         // three tiny toes
         [-1, 0, 1].forEach(k => {
@@ -205,20 +220,31 @@
       beakLow.position.set(0, -0.072, 0.168);
       head.add(beakLow);
     } else {
-      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(M.muzzleR, 20, 16), shadeMat);
-      muzzle.scale.set(M.muzzleS[0], M.muzzleS[1], M.muzzleS[2]);
-      muzzle.position.set(0, M.muzzleY, M.muzzleZ);
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(M.muzzleR * 0.90, 22, 16), shadeMat);
+      muzzle.scale.set(M.muzzleS[0] * 1.06, M.muzzleS[1], M.muzzleS[2] * 0.88);
+      muzzle.position.set(0, M.muzzleY + 0.010, M.muzzleZ * 0.92);
       head.add(muzzle);
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(M.noseR, 14, 12), MAT(M.noseC, { roughness: 0.45 }));
-      nose.scale.set(species === 'cat' ? 1.25 : 1.15, 0.85, 1);
-      nose.position.set(0, M.noseY, M.noseZ);
-      head.add(nose);
-      // smile
-      const smileGeo = new THREE.TorusGeometry(species === 'cat' ? 0.030 : 0.035, 0.0065, 6, 16, Math.PI);
+      // a soft chin under the muzzle
+      const chin = new THREE.Mesh(new THREE.SphereGeometry(M.muzzleR * 0.58, 14, 10), furMat);
+      chin.scale.set(1.05, 0.72, 0.8);
+      chin.position.set(0, M.muzzleY - M.muzzleR * 0.66, M.muzzleZ * 0.78);
+      head.add(chin);
+      // a little forehead tuft, sitting close to the crown
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(M.headR * 0.24, 12, 9), furMat);
+      tuft.scale.set(1.35, 0.5, 0.95);
+      tuft.position.set(0, M.headR * 0.76, M.headR * 0.34);
+      tuft.rotation.x = -0.55;
+      head.add(tuft);
+      // smile — a small curve on the face, not a bar across it
+      const smileGeo = new THREE.TorusGeometry(species === 'cat' ? 0.026 : 0.030, 0.0055, 6, 16, Math.PI);
       const smile = new THREE.Mesh(smileGeo, darkMat);
-      smile.position.set(0, M.muzzleY - 0.040, M.muzzleZ + 0.088);
-      smile.rotation.set(Math.PI * 0.5, 0, Math.PI);
+      smile.position.set(0, M.muzzleY - 0.034, M.muzzleZ + 0.094);
+      smile.rotation.set(0, 0, Math.PI);
       head.add(smile);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(M.noseR * 0.92, 14, 12), MAT(M.noseC, { roughness: 0.45 }));
+      nose.scale.set(species === 'cat' ? 1.25 : 1.15, 0.85, 1);
+      nose.position.set(0, M.noseY, M.noseZ * 0.96);
+      head.add(nose);
       if (M.tongue) {
         const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10),
           new THREE.MeshStandardMaterial({ color: 0xE88A93, roughness: 0.53 }));
@@ -233,10 +259,10 @@
         const wmat = new THREE.MeshBasicMaterial({ color: 0xF7EFE2, transparent: true, opacity: 0.85 });
         [-1, 1].forEach(sx => {
           [-1, 0, 1].forEach((k, i) => {
-            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0022, 0.135, 4), wmat);
-            w.rotation.z = Math.PI / 2 - sx * 0.18;
-            w.rotation.y = sx * (0.24 + i * 0.14);
-            w.position.set(sx * 0.080, M.muzzleY + 0.006 + k * 0.030, M.muzzleZ + 0.078);
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0016, 0.10, 4), wmat);
+            w.rotation.z = Math.PI / 2 - sx * 0.16;
+            w.rotation.y = sx * (0.22 + i * 0.15);
+            w.position.set(sx * 0.072, M.muzzleY + 0.004 + k * 0.024, M.muzzleZ + 0.074);
             head.add(w);
           });
         });
@@ -249,9 +275,12 @@
       eye.position.set(sx * M.eyeX, M.eyeY, M.eyeZ);
       eye.scale.set(1.0, 1.08, 0.7);
       head.add(eye);
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(M.eyeR * 0.24, 8, 8), glintMat);
-      glint.position.set(sx * M.eyeX + 0.011, M.eyeY + 0.016, M.eyeZ + 0.028);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(M.eyeR * 0.30, 9, 8), glintMat);
+      glint.position.set(sx * M.eyeX + 0.011, M.eyeY + 0.017, M.eyeZ + 0.028);
       head.add(glint);
+      const glint2 = new THREE.Mesh(new THREE.SphereGeometry(M.eyeR * 0.14, 7, 6), glintMat);
+      glint2.position.set(sx * M.eyeX - 0.010, M.eyeY - 0.012, M.eyeZ + 0.030);
+      head.add(glint2);
       eyes.push(eye);
       const blush = new THREE.Mesh(new THREE.SphereGeometry(M.eyeR * 1.02, 12, 10), blushMat);
       blush.scale.set(1.25, 0.7, 0.4);
@@ -267,15 +296,15 @@
       earGroup.position.set(sx * M.earX, M.earY, M.earZ);
       if (earKind === 'pointy' || earKind === 'perky') {
         const big = earKind === 'pointy';
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(big ? 0.088 : 0.07, big ? 0.24 : 0.17, 7), shadeMat);
-        ear.scale.z = 0.72;
-        ear.position.set(sx * 0.035, 0.135, 0);
-        ear.rotation.z = -sx * 0.30;
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(big ? 0.080 : 0.066, big ? 0.20 : 0.15, 9), shadeMat);
+        ear.scale.z = 0.78;
+        ear.position.set(sx * 0.032, 0.118, 0);
+        ear.rotation.z = -sx * 0.26;
         ear.rotation.y = 0.2;
         earGroup.add(ear);
-        const inner = new THREE.Mesh(new THREE.ConeGeometry((big ? 0.088 : 0.07) * 0.6, (big ? 0.24 : 0.17) * 0.8, 7), blushMat);
-        inner.scale.z = 0.6;
-        inner.position.set(sx * 0.037, 0.130, 0.02);
+        const inner = new THREE.Mesh(new THREE.ConeGeometry((big ? 0.080 : 0.066) * 0.58, (big ? 0.20 : 0.15) * 0.78, 9), blushMat);
+        inner.scale.z = 0.62;
+        inner.position.set(sx * 0.034, 0.114, 0.018);
         inner.rotation.copy(ear.rotation);
         earGroup.add(inner);
       } else if (earKind === 'catpointy' || earKind === 'cattiny') {
@@ -294,15 +323,18 @@
         earGroup.add(inner);
       } else if (earKind === 'rabbitup' || earKind === 'lop') {
         const lop = earKind === 'lop';
-        const earLen = lop ? 0.26 : 0.38;
-        const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.050, earLen, 6, 12), shadeMat);
-        ear.position.set(sx * (lop ? 0.145 : 0.045), lop ? 0.03 : earLen * 0.42, -0.01);
+        const earLen = lop ? 0.26 : 0.34;
+        const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, earLen, 6, 12), shadeMat);
+        ear.scale.set(1.10, 1.0, 0.58);
+        ear.position.set(sx * (lop ? 0.145 : 0.048), lop ? 0.03 : earLen * 0.42, -0.01);
         ear.rotation.z = lop ? sx * 2.52 : -sx * 0.14;
-        ear.rotation.x = lop ? -0.10 : -0.10;
+        ear.rotation.x = -0.10;
+        ear.castShadow = true;
         earGroup.add(ear);
-        const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, earLen * 0.82, 5, 10), pinkMat);
+        const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, earLen * 0.80, 5, 10), pinkMat);
+        inner.scale.set(0.80, 1.0, 0.34);
         inner.position.copy(ear.position);
-        inner.position.z += 0.022;
+        inner.position.z += 0.026;
         inner.rotation.copy(ear.rotation);
         earGroup.add(inner);
       } else if (earKind === 'tiny') {
@@ -317,11 +349,18 @@
         earGroup.add(inner);
       } else if (earKind !== 'none') {
         const long = earKind === 'longdrop' ? 1.0 : 0.82;
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), shadeMat);
-        ear.scale.set(0.72, 1.9 * long, 0.95);
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 14), shadeMat);
+        ear.scale.set(0.70, 1.92 * long, 0.92);
         ear.position.set(sx * 0.045, -0.10 * long, -0.005);
         ear.rotation.z = sx * 0.12;
+        ear.castShadow = true;
         earGroup.add(ear);
+        /* the inner side of a floppy ear catches the light */
+        const inner = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 12), pinkMat);
+        inner.scale.set(0.42, 1.55 * long, 0.42);
+        inner.position.set(sx * 0.060, -0.10 * long, 0.030);
+        inner.rotation.z = sx * 0.12;
+        earGroup.add(inner);
         if (earKind === 'drop' || earKind === 'longdrop') {
           const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), shadeMat);
           tuft.position.set(sx * 0.045, -0.20 * long, 0.005);
@@ -365,20 +404,25 @@
       });
     }
 
-    /* ---------- fluffy puffs ---------- */
-    if (fluffy > 0.65 && species !== 'bird') {
-      const puffCount = breed.id === 'poodle' ? 12 : (breed.id === 'persian' ? 14 : 8);
+    /* ---------- a soft, fluffy silhouette ---------- */
+    if (fluffy > 0.55 && species !== 'bird') {
+      const puffCount = breed.id === 'poodle' ? 14 : (breed.id === 'persian' ? 16 : 10);
       const rnd = U.rng(opts.seed || 3);
       for (let i = 0; i < puffCount; i++) {
-        const a = rnd() * Math.PI * 2;
-        const onHead = i % 3 === 0;
-        const mat = i % 2 === 0 ? furMat : shadeMat;
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.05 + rnd() * 0.028, 12, 10), mat);
-        if (onHead) {
-          puff.position.set(Math.cos(a) * 0.14, 0.115 + rnd() * 0.06, Math.sin(a) * 0.12);
+        const a = (i / puffCount) * Math.PI * 2 + rnd() * 0.25;
+        const mat = i % 3 === 0 ? shadeMat : furMat;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.048 + rnd() * 0.026, 12, 10), mat);
+        if (i % 4 === 0) {
+          /* cheek fluff, framing the face */
+          const side = i % 8 === 0 ? -1 : 1;
+          puff.scale.set(1.15, 0.9, 0.75);
+          puff.position.set(side * M.headR * 0.72, -M.headR * 0.20 + rnd() * 0.06, M.headR * 0.30);
           head.add(puff);
         } else {
-          puff.position.set(Math.cos(a) * 0.2, bodyY + rnd() * 0.16, -0.02 + Math.sin(a) * 0.26 * len);
+          /* along the shoulder line and the rump, hugging the body */
+          const yy = bodyY + Math.cos(a) * M.bodyR * 0.34;
+          puff.position.set(Math.cos(a) * M.bodyR * M.bodyS[0] * 0.92, yy, -0.02 + Math.sin(a) * M.bodyR * M.bodyS[2] * 0.92 * len);
+          puff.scale.set(1, 0.9, 1);
           root.add(puff);
         }
         parts.puffs.push(puff);
@@ -421,13 +465,14 @@
     } else {
       const pts = tailPoints(tKind).map(p => new THREE.Vector3(p[0], p[1], p[2] * len));
       const curve = new THREE.CatmullRomCurve3(pts);
-      const tubeR = tKind === 'thin' ? 0.030
-        : tKind === 'long' ? 0.042
-          : tKind === 'catlong' ? 0.034
-            : tKind === 'catplume' ? 0.040
+      const tubeR = tKind === 'thin' ? 0.034
+        : tKind === 'long' ? 0.046
+          : tKind === 'catlong' ? 0.040
+            : tKind === 'catplume' ? 0.044
               : tKind === 'feather' || tKind === 'feather2' ? 0.026
-                : 0.048;
-      const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, tubeR, 8, false), tKind === 'feather' || tKind === 'feather2' ? shadeMat : furMat);
+                : 0.052;
+      const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 26, tubeR, 10, false), tKind === 'feather' || tKind === 'feather2' ? shadeMat : furMat);
+      tailMesh.castShadow = true;
       tailGroup.add(tailMesh);
       if (tKind === 'plume' || tKind === 'curl' || tKind === 'catplume') {
         const tip = new THREE.Mesh(new THREE.SphereGeometry(tubeR * 1.7, 12, 10), furMat);
@@ -508,6 +553,7 @@
 
       // ears — cats twitch, rabbits sway, dogs bounce
       parts.ears.forEach((e, i) => {
+        if (c.earPerk) e.scale.y = lerp(e.scale.y, 1 + c.earPerk * 0.10, 0.08);
         const side = i === 0 ? -1 : 1;
         if (species === 'rabbit') {
           e.rotation.x = Math.sin(t * 1.5 + i * 0.8) * 0.10 + speed * 0.045 + (st.mode === 'nap' ? 0.5 : 0);
@@ -532,8 +578,9 @@
       });
 
       // tail
-      const wagSpeed = st.mode === 'nap' ? 0.5 : (3.2 + playful * 5.5);
-      const wagAmp = st.mode === 'nap' ? 0.06 : (0.22 + playful * 0.34);
+      const glad = c.happy || 0;
+      const wagSpeed = st.mode === 'nap' ? 0.45 : (2.0 + playful * 2.4 + glad * 2.6);
+      const wagAmp = st.mode === 'nap' ? 0.05 : (0.20 + playful * 0.26 + glad * 0.20);
       if (species === 'cat') {
         const amp = st.mode === 'nap' ? 0.08 : 0.34 + playful * 0.2;
         parts.tail.rotation.y = Math.sin(t * 1.5 + (opts.seed || 0)) * amp;
@@ -746,10 +793,12 @@
       this.playDir = Math.random() > 0.5 ? 1 : 0.6;
       this.speed = 0;
       const e = dog.energy == null ? 0.7 : dog.energy;
-      this.playful = clamp(e * 0.75 + Math.random() * 0.3, 0.15, 1);
+      this.playful = clamp(e * 0.55 + Math.random() * 0.22, 0.12, 0.8);
       this.napLikely = 1 - this.playful;
-      if (this.species === 'rabbit') this.playful = Math.min(1, this.playful + 0.1);
-      if (this.species === 'hamster') this.playful = Math.min(1, this.playful + 0.05);
+      if (this.species === 'rabbit') this.playful = Math.min(1, this.playful + 0.06);
+      if (this.species === 'hamster') this.playful = Math.min(1, this.playful + 0.04);
+      this.greetCool = 1 + Math.random() * 3;
+      this.greetWarm = 0;
       this.happy = 0;
       this.petHold = 0;
       this.nameLabel = null;
@@ -811,8 +860,10 @@
 
     update(dt, t, ctx) {
       const cam = ctx.camera;
-      this.happy = Math.max(0, this.happy - dt * 0.5);
+      const guardian = ctx.guardian;
+      this.happy = Math.max(0, this.happy - dt * 0.38);
       this.timer -= dt;
+      this.greetCool = Math.max(0, this.greetCool - dt);
       let lookAt = 0;
 
       // held still under a hand: sit quietly, eyes half closed, close to the visitor
@@ -824,6 +875,22 @@
         else this.timer = Math.max(this.timer, this.petHold);
       }
 
+      /* ---------- the guardian comes back ----------
+         a companion looks up, turns, and pads over to meet them, then
+         stays close for a little while. Never a rush — a warm amble.
+         If the owner is right beside them, that wins over a game with a friend. */
+      const gd = guardian ? Math.hypot(guardian.pos.x - this.pos.x, guardian.pos.y - this.pos.y) : 99;
+      const busy = this.petHold > 0 || (gd > 3.0 && (this.state === 'play' || this.state === 'seek'));
+      const alreadyGreeting = this.state === 'greet' || this.state === 'greetStay';
+      if (guardian && !alreadyGreeting && !busy && this.greetCool <= 0 && gd < 5.4) {
+        if (this.partner && this.partner.state === 'play') this.partner.state = 'idle';
+        this.partner = null;
+        this.state = 'greet';
+        this.timer = 12;
+        this.greetWarm = 0;
+        this.happy = 1;
+      }
+
       switch (this.state) {
         case 'idle': {
           this.speed = U.damp(this.speed, 0, 8, dt);
@@ -832,35 +899,66 @@
               (a.state === 'idle' || a.state === 'wander'));
             const near = others.filter(a => Math.hypot(a.pos.x - this.pos.x, a.pos.y - this.pos.y) < 16);
             const r = Math.random();
-            if (near.length && r < 0.6) {
+            if (near.length && r < 0.34) {
               this.partner = near[Math.floor(Math.random() * near.length)];
               this.state = 'seek';
-              this.timer = 14;
-            } else if (r < 0.84) {
-              this.pickWander(); this.state = 'wander'; this.timer = 16;
-            } else if (r < 0.84 + this.napLikely * 0.14) {
-              this.state = 'nap'; this.timer = 7 + Math.random() * 9;
+              this.timer = 20;
+            } else if (r < 0.62) {
+              this.pickWander(); this.state = 'wander'; this.timer = 22;
+            } else if (r < 0.62 + this.napLikely * 0.30) {
+              this.state = 'nap'; this.timer = 10 + Math.random() * 14;
             } else {
-              this.built.hop(this.species === 'rabbit' ? 0.34 : 0.25); this.timer = 1.4 + Math.random(); this.happy = 1;
+              this.built.hop(this.species === 'rabbit' ? 0.24 : 0.17); this.timer = 2.0 + Math.random(); this.happy = 1;
             }
           }
           break;
         }
         case 'wander': {
-          const d = this.moveToward(this.target, dt, 1.15 + this.playful * 0.5);
-          if (d < 0.7 || this.timer <= 0) { this.state = 'idle'; this.timer = 1.2 + Math.random() * 3; this.speed = 0; }
+          const d = this.moveToward(this.target, dt, 0.58 + this.playful * 0.28);
+          if (d < 0.7 || this.timer <= 0) { this.state = 'idle'; this.timer = 2.4 + Math.random() * 4.5; this.speed = 0; }
           break;
         }
         case 'seek': {
           const p = this.partner;
-          if (!p || p.state === 'nap' || p.zone !== this.zone) { this.state = 'idle'; this.timer = 1.2; this.partner = null; break; }
-          const d = this.moveToward(p.pos, dt, 1.9 + this.playful * 0.7);
-          if (Math.random() < dt * 1.6) this.built.hop(0.14, 0.45);
-          this.happy = 0.8;
+          if (!p || p.state === 'nap' || p.zone !== this.zone) { this.state = 'idle'; this.timer = 1.6; this.partner = null; break; }
+          const d = this.moveToward(p.pos, dt, 0.95 + this.playful * 0.35);
+          if (Math.random() < dt * 0.45) this.built.hop(0.10, 0.5);
+          this.happy = 0.75;
           if (d < 2.5 || this.timer <= 0) {
             if (d < 2.5) this.startPlay(p);
-            else { this.state = 'idle'; this.partner = null; this.timer = 1; }
+            else { this.state = 'idle'; this.partner = null; this.timer = 1.4; }
           }
+          break;
+        }
+        case 'greet': {
+          const p = guardian;
+          const d = p ? this.moveToward(p.pos, dt, 0.82 + this.playful * 0.2) : 0;
+          this.happy = 1;
+          lookAt = 1;
+          if (!p) { this.state = 'idle'; this.timer = 1; break; }
+          if (d < 1.35) {
+            this.state = 'greetStay';
+            this.timer = 7 + Math.random() * 5;
+            this.greetWarm = 0;
+            this.built.hop(0.18, 0.5);
+          } else if (this.timer <= 0) {
+            this.state = 'idle'; this.timer = 2; this.greetCool = 12;
+          }
+          break;
+        }
+        case 'greetStay': {
+          this.speed = 0;
+          const p = guardian;
+          if (!p) { this.state = 'idle'; this.timer = 1; break; }
+          const dd = Math.hypot(p.pos.x - this.pos.x, p.pos.y - this.pos.y);
+          const ang = Math.atan2(p.pos.x - this.pos.x, p.pos.y - this.pos.y);
+          this.faceTo(ang, dt, 4);
+          this.happy = 1;
+          lookAt = 1;
+          this.greetWarm += dt;
+          if (Math.random() < dt * 0.55) this.built.hop(0.12, 0.5);
+          if (dd > 2.7) { this.state = 'greet'; this.timer = 8; }
+          else if (this.timer <= 0) { this.state = 'idle'; this.timer = 2 + Math.random() * 3; this.greetCool = 16; }
           break;
         }
         case 'bow': {
@@ -885,22 +983,22 @@
           if (!p || p.state !== 'play') { this.state = 'idle'; this.timer = 1; this.built.setBow(0); this.speed = 0; break; }
           this.playT += dt;
           const center = this.playCenter;
-          const radius = 2.0 + Math.sin(this.playT * 1.4) * 0.45;
-          this.playAngle += dt * this.playDir * (1.5 + this.playful);
+          const radius = 1.7 + Math.sin(this.playT * 1.2) * 0.35;
+          this.playAngle += dt * this.playDir * (0.75 + this.playful * 0.55);
           const nx = center.x + Math.cos(this.playAngle) * radius;
           const nz = center.y + Math.sin(this.playAngle) * radius;
           this.pos.x = U.damp(this.pos.x, nx, 6, dt);
           this.pos.y = U.damp(this.pos.y, nz, 6, dt);
-          this.speed = 1.6 + this.playful * 0.9;
+          this.speed = 0.85 + this.playful * 0.45;
           const toP = Math.atan2(p.pos.x - this.pos.x, p.pos.y - this.pos.y);
-          this.faceTo(toP, dt, 7);
+          this.faceTo(toP, dt, 6);
           this.happy = 1;
-          if (Math.random() < dt * 1.1) this.built.hop(0.26 + Math.random() * 0.16, 0.5);
-          if (Math.random() < dt * 0.6) this.playDir *= -1;
+          if (Math.random() < dt * 0.45) this.built.hop(0.18 + Math.random() * 0.10, 0.55);
+          if (Math.random() < dt * 0.35) this.playDir *= -1;
           if (this.timer <= 0) {
-            this.state = 'idle'; this.timer = 0.8 + Math.random() * 2;
-            this.built.hop(0.3);
-            if (p) { p.state = 'idle'; p.timer = 1 + Math.random() * 2.5; p.partner = null; }
+            this.state = 'idle'; this.timer = 2 + Math.random() * 3;
+            this.built.hop(0.20);
+            if (p) { p.state = 'idle'; p.timer = 2 + Math.random() * 3; p.partner = null; }
             this.partner = null;
             this.happy = 1;
           }
@@ -932,14 +1030,14 @@
         this.pos.y = U.SANCTUARY.z + Math.sin(a) * 13.5;
       }
 
-      // face the visitor when they come close
-      if (cam && this.state !== 'play' && this.state !== 'seek') {
+      // face the visitor when they come close (not while meeting the guardian)
+      if (cam && this.state !== 'play' && this.state !== 'seek' && this.state !== 'greet' && this.state !== 'greetStay') {
         const cd = Math.hypot(cam.position.x - this.pos.x, cam.position.z - this.pos.y);
         if (cd < 4.5) {
           const ang = Math.atan2(cam.position.x - this.pos.x, cam.position.z - this.pos.y);
-          this.faceTo(ang, dt, 2.2);
+          this.faceTo(ang, dt, 1.8);
           lookAt = 1;
-          this.happy = Math.max(this.happy, 0.8);
+          this.happy = Math.max(this.happy, 0.7);
         }
       }
 
@@ -955,6 +1053,7 @@
         speed: this.state === 'nap' ? 0 : this.speed,
         playful: this.playful,
         happy: this.happy,
+        earPerk: this.state === 'greet' || this.state === 'greetStay' ? 1 : 0,
         lookAt
       });
 

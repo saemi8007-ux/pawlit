@@ -73,8 +73,7 @@
     return s;
   }
 
-  function archShape(w, h) {
-    const s = new THREE.Shape();
+  function archShape(w, h) {    const s = new THREE.Shape();
     const r = w / 2;
     s.moveTo(-r, 0);
     s.lineTo(-r, h - r);
@@ -84,14 +83,22 @@
     return s;
   }
 
+  /* a neutral date for the easel plaque — readable in either language */
+  function easelDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso + 'T12:00:00');
+    if (isNaN(d)) return '';
+    return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+  }
+
   RH.Sanctuary = function () {
     const scene = new THREE.Scene();
     this.scene = scene;
     this.niches = [];
     this.timeName = 'sunset';
 
-    scene.fog = new THREE.Fog(0xF6E7D3, 18, 60);
-    scene.background = new THREE.Color(0xF6E7D3);
+    scene.fog = new THREE.Fog(0xF3E2CB, 17, 58);
+    scene.background = new THREE.Color(0xF3E2CB);
 
     /* ---------- textures ---------- */
     const marble = U.marbleTex();
@@ -398,10 +405,10 @@
     }));
     scene.add(this.dust);
 
-    /* ---------- lights ---------- */
-    this.hemi = new THREE.HemisphereLight(0xFFF3E2, 0xE7D3B8, 1.0);
+    /* ---------- lights: a warm room with depth, not a white box ---------- */
+    this.hemi = new THREE.HemisphereLight(0xFFF2DE, 0xDCC4A4, 0.86);
     scene.add(this.hemi);
-    this.key = new THREE.DirectionalLight(0xFFE9C4, 2.0);
+    this.key = new THREE.DirectionalLight(0xFFE7BE, 1.85);
     this.key.position.set(3, 14, 4);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(1024, 1024);
@@ -414,18 +421,29 @@
     this.key.shadow.bias = -0.0015;
     scene.add(this.key);
 
-    this.fill1 = new THREE.PointLight(0xFFD9A0, 18, 22, 2);
+    this.fill1 = new THREE.PointLight(0xFFD49A, 14, 22, 2);
     this.fill1.position.set(-6.5, 4.2, 2);
     scene.add(this.fill1);
-    this.fill2 = new THREE.PointLight(0xFFD9A0, 18, 22, 2);
+    this.fill2 = new THREE.PointLight(0xFFD49A, 14, 22, 2);
     this.fill2.position.set(6.5, 4.2, 2);
     scene.add(this.fill2);
-    this.altarLight = new THREE.PointLight(0xFFC078, 8, 12, 2);
+    this.altarLight = new THREE.PointLight(0xFFC078, 7, 12, 2);
     this.altarLight.position.set(0, 2.2, 2.6);
     scene.add(this.altarLight);
 
-    this.env = { exposure: 1.0, shaft: 0.075, lamp: 18, key: 2.0, hemi: 1.0, fog: new THREE.Color(ROOM.fogColor || '#F6E7D3') };
-    this.target = { exposure: 1.0, shaft: 0.075, lamp: 18, key: 2.0, hemi: 1.0, fog: new THREE.Color('#F6E7D3') };
+    /* a quiet pool of light on the back wall, so the niches read as lit rooms */
+    [[-6, 3.4], [0, 3.4], [6, 3.4]].forEach(p => {
+      const wallGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: U.glowTex(), color: 0xFFE0B4, transparent: true, opacity: 0.22, depthWrite: false,
+        blending: THREE.AdditiveBlending, fog: false
+      }));
+      wallGlow.scale.set(7.5, 7.5, 1);
+      wallGlow.position.set(p[0], p[1], -9.9);
+      scene.add(wallGlow);
+    });
+
+    this.env = { exposure: 1.0, shaft: 0.075, lamp: 14, key: 1.85, hemi: 0.86, fog: new THREE.Color('#F3E2CB') };
+    this.target = { exposure: 1.0, shaft: 0.075, lamp: 14, key: 1.85, hemi: 0.86, fog: new THREE.Color('#F3E2CB') };
   };
 
   /* ---------- builders for urns, candles, flowers, treats ---------- */
@@ -1168,7 +1186,7 @@
     const col = i % cols;
     const row = Math.floor(i / cols);
     const x = -7.5 + col * 3.0;
-    const y = row === 0 ? 2.2 : 5.62;
+    const y = row === 0 ? 2.25 : 5.75;
     return { x, y, z: ROOM.wallZ };
   };
 
@@ -1185,53 +1203,53 @@
     // recess (warm interior)
     const bpCanvas = U.canvas(256, 256);
     const bpCtx = bpCanvas.getContext('2d');
-    const bpg = bpCtx.createRadialGradient(128, 150, 10, 128, 150, 180);
-    bpg.addColorStop(0, '#FFF6E4');
-    bpg.addColorStop(0.6, '#F3E2C9');
-    bpg.addColorStop(1, '#E4C9A6');
+    const bpg = bpCtx.createRadialGradient(128, 120, 10, 128, 130, 190);
+    bpg.addColorStop(0, '#FFF8EA');
+    bpg.addColorStop(0.55, '#F1DFC4');
+    bpg.addColorStop(1, '#D9BC97');
     bpCtx.fillStyle = bpg; bpCtx.fillRect(0, 0, 256, 256);
     const backPanel = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.2, 2.35),
+      new THREE.PlaneGeometry(2.34, 2.44),
       new THREE.MeshStandardMaterial({ map: U.tex(bpCanvas), color: 0xffffff, roughness: 1 })
     );
     backPanel.position.set(0, 0.02, 0.02);
     g.add(backPanel);
 
-    const recessMat = new THREE.MeshStandardMaterial({ color: 0xDBC09C, roughness: 1 });
+    const recessMat = new THREE.MeshStandardMaterial({ color: 0xD3B58E, roughness: 1 });
     [-1, 1].forEach(sx => {
-      const w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.35, 1.0), recessMat);
-      w.position.set(sx * 1.1, 0.02, 0.5);
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.44, 1.04), recessMat);
+      w.position.set(sx * 1.17, 0.02, 0.52);
       g.add(w);
     });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 1.0), recessMat);
-    top.position.set(0, 1.18, 0.5);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.10, 1.04), recessMat);
+    top.position.set(0, 1.24, 0.52);
     g.add(top);
 
     // frame — the niche carcass keeps its warm plaster tone
-    const structMat = new THREE.MeshStandardMaterial({ color: 0xF2E0C2, roughness: 0.74 });
+    const structMat = new THREE.MeshStandardMaterial({ color: 0xF0DCBC, roughness: 0.74 });
     const mkBar = (w, h, x, y, d) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d || 0.16), structMat);
-      b.position.set(x, y, 0.5);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d || 0.17), structMat);
+      b.position.set(x, y, 0.52);
       b.castShadow = true;
       g.add(b);
     };
-    mkBar(2.46, 0.18, 0, 1.28);
-    mkBar(0.18, 2.54, -1.14, 0.02);
-    mkBar(0.18, 2.54, 1.14, 0.02);
+    mkBar(2.62, 0.19, 0, 1.35);
+    mkBar(0.19, 2.66, -1.215, 0.02);
+    mkBar(0.19, 2.66, 1.215, 0.02);
     // shelf
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.09, 1.0), structMat);
-    shelf.position.set(0, -1.19, 0.5);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.10, 1.06), structMat);
+    shelf.position.set(0, -1.25, 0.52);
     shelf.receiveShadow = true;
     g.add(shelf);
     N.shelf = shelf;
-    mkBar(2.46, 0.16, 0, -1.3, 0.18);
+    mkBar(2.62, 0.17, 0, -1.36, 0.19);
 
     // urn — held in its own group so its finish can be swapped
     const urnHolder = new THREE.Group();
-    urnHolder.position.set(-0.72, -1.142, 0.26);
+    urnHolder.position.set(-0.82, -1.20, 0.24);
     g.add(urnHolder);
     N.urnHolder = urnHolder;
-    const urn0 = this.makeUrn(1.15, 'cream', dog.name);
+    const urn0 = this.makeUrn(1.18, 'cream', dog.name);
     urnHolder.add(urn0);
     N.urnStyle = 'cream';
 
@@ -1246,11 +1264,11 @@
     const makeFrame = (w, h, x, z, opts) => {
       const o = opts || {};
       const fg = new THREE.Group();
-      fg.position.set(x, -1.142 + h / 2, z);
+      fg.position.set(x, -1.195 + h / 2, z);
       if (o.rotY) fg.rotation.y = o.rotY;
       if (o.lean) fg.rotation.x = o.lean;
       g.add(fg);
-      const border = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.05), frameMat);
+      const border = new THREE.Mesh(new THREE.BoxGeometry(w + 0.13, h + 0.13, 0.05), frameMat);
       border.castShadow = true;
       fg.add(border);
       const mat = new THREE.MeshStandardMaterial({ map: o.placeholder || U.pawPlaceholder(dog.name, dog.fur), roughness: 0.8 });
@@ -1264,15 +1282,31 @@
       }
       return { group: fg, mesh: inner };
     };
-    const dogFrame = makeFrame(0.74, 0.96, -0.02, 0.16);
-    const famFrame = makeFrame(0.42, 0.56, 0.70, 0.18);
-    const miniFrame = makeFrame(0.26, 0.34, 0.92, 0.78, { lean: -0.16, rotY: -0.32, noStand: true, placeholder: this.miniPlaceholder(dog) });
+    const dogFrame = makeFrame(0.84, 1.04, -0.02, 0.14);
+    const famFrame = makeFrame(0.46, 0.60, 0.76, 0.17);
+    const miniFrame = makeFrame(0.26, 0.34, 0.97, 0.72, { lean: -0.16, rotY: -0.32, noStand: true, placeholder: this.miniPlaceholder(dog) });
     N.frameMesh = dogFrame.mesh;
     N.frameGroup = dogFrame.group;
     N.familyMesh = famFrame.mesh;
     N.familyGroup = famFrame.group;
     N.miniMesh = miniFrame.mesh;
     N.miniGroup = miniFrame.group;
+
+    /* a little picture light over the portrait, so the photo is the first thing seen */
+    const picLampMat = new THREE.MeshStandardMaterial({
+      color: 0xFFF3D4, emissive: 0xFFC276, emissiveIntensity: 1.25, roughness: 0.45
+    });
+    const picBar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.04, 0.04), picLampMat);
+    picBar.position.set(-0.02, -0.06, 0.30);
+    g.add(picBar);
+    const picGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: U.glowTex(), color: 0xFFDCA8, transparent: true, opacity: 0.34, depthWrite: false,
+      blending: THREE.AdditiveBlending, fog: false
+    }));
+    picGlow.scale.set(1.5, 1.5, 1);
+    picGlow.position.set(-0.02, -0.16, 0.34);
+    g.add(picGlow);
+    N.picGlow = picGlow;
 
     // nameplate
     const plateCanvas = U.canvas(512, 128);
@@ -1287,7 +1321,7 @@
       new THREE.PlaneGeometry(0.62, 0.155),
       new THREE.MeshStandardMaterial({ map: U.tex(plateCanvas), roughness: 0.55 })
     );
-    plate.position.set(0, -1.52, 0.56);
+    plate.position.set(0, -1.55, 0.58);
     g.add(plate);
 
     // hanging lantern inside the niche
@@ -1316,7 +1350,7 @@
 
     // keepsakes container (the shelf surface holds every placed item)
     const decor = new THREE.Group();
-    decor.position.set(0, -1.142, 0);
+    decor.position.set(0, -1.195, 0);
     g.add(decor);
     N.decorGroup = decor;
     N.offeringGroup = decor;
@@ -1422,7 +1456,7 @@
     const holder = N.urnHolder;
     this.clearGroup(holder);
     const nm = N.dog && N.dog.name ? N.dog.name : (N.dogId || '');
-    holder.add(this.makeUrn(1.15, key, nm));
+    holder.add(this.makeUrn(1.18, key, nm));
     N.urnStyle = key;
   };
 
@@ -1438,7 +1472,7 @@
       urn.userData.namePlate.material.dispose();
       urn.userData.namePlate.geometry.dispose();
     }
-    const plate = this.makeUrnNamePlate(name, 1.15);
+    const plate = this.makeUrnNamePlate(name, 1.18);
     if (plate) { urn.add(plate); urn.userData.namePlate = plate; }
     urn.userData.name = name || '';
   };
@@ -1461,8 +1495,8 @@
     const c = N.center;
     const ox = Math.max(-8.2, Math.min(8.2, c.x + 0.6));
     return {
-      pos: new THREE.Vector3(ox, c.y - 0.04, c.z + 3.3),
-      look: new THREE.Vector3(ox, c.y - 0.18, c.z)
+      pos: new THREE.Vector3(ox, c.y - 0.02, c.z + 2.75),
+      look: new THREE.Vector3(ox, c.y - 0.20, c.z)
     };
   };
 
@@ -1470,25 +1504,30 @@
      v4 — today's easel: a wooden stand holding one companion's
      photograph for the day, with small candles anyone may add.
      ============================================================ */
-  RH.Sanctuary.prototype.makeEaselName = function (name) {
-    const W = 512, H = 170;
+  RH.Sanctuary.prototype.makeEaselName = function (name, when) {
+    const W = 512, H = 200;
     const c = U.canvas(W, H), x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#EFD9B2');
-    g.addColorStop(0.5, '#E4C795');
-    g.addColorStop(1, '#CFAC74');
+    g.addColorStop(0, '#F3E1BE');
+    g.addColorStop(0.5, '#E7CB9B');
+    g.addColorStop(1, '#D2B078');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.strokeStyle = 'rgba(130,92,48,0.5)'; x.lineWidth = 6;
+    x.strokeStyle = 'rgba(130,92,48,0.55)'; x.lineWidth = 6;
     x.strokeRect(9, 9, W - 18, H - 18);
     const nm = (name || '').toString().trim().slice(0, 16);
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    let size = 92;
+    let size = 94;
     do {
       x.font = '600 ' + size + 'px "Iowan Old Style", Palatino, Georgia, Pretendard, serif';
       size -= 3;
     } while (x.measureText(nm).width > W - 96 && size > 32);
-    x.fillStyle = 'rgba(92,60,22,0.92)';
-    x.fillText(nm, W / 2, H / 2 + 4);
+    x.fillStyle = 'rgba(92,60,22,0.94)';
+    x.fillText(nm, W / 2, when ? H / 2 - 14 : H / 2 + 4);
+    if (when) {
+      x.font = '500 30px Pretendard, sans-serif';
+      x.fillStyle = 'rgba(110,78,40,0.80)';
+      x.fillText(when, W / 2, H / 2 + 52);
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
@@ -1498,8 +1537,9 @@
   RH.Sanctuary.prototype.buildEasel = function () {
     const scene = this.scene;
     const g = new THREE.Group();
-    g.position.set(-4.6, 0, -2.6);
-    g.rotation.y = 0.46;
+    g.position.set(-4.4, 0, -1.5);
+    g.rotation.y = 0.44;
+    g.scale.setScalar(1.14);
     g.userData.easel = true;
 
     const wood = new THREE.MeshStandardMaterial({ color: 0xC79A6A, roughness: 0.74 });
@@ -1562,23 +1602,23 @@
     // the little name plate on the shelf
     const plateCanvas = this.makeEaselName('');
     const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.02, 0.27),
-      new THREE.MeshStandardMaterial({ map: plateCanvas, roughness: 0.55, metalness: 0.15, color: 0xFFF2DC, fog: false })
+      new THREE.PlaneGeometry(1.22, 0.34),
+      new THREE.MeshStandardMaterial({ map: plateCanvas, roughness: 0.5, metalness: 0.16, color: 0xFFF4E0, fog: false })
     );
-    plaque.position.set(0, 1.19, 0.47);
+    plaque.position.set(0, 1.20, 0.49);
     plaque.rotation.x = -0.16;
     g.add(plaque);
 
     // a warm halo around the photograph
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: U.glowTex(), color: 0xFFD9A4, transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+      map: U.glowTex(), color: 0xFFD9A4, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
     }));
-    glow.scale.set(4.4, 4.4, 1);
+    glow.scale.set(5.4, 5.4, 1);
     glow.position.set(0, 1.95, 0.1);
     g.add(glow);
 
-    const light = new THREE.PointLight(0xFFC888, 2.2, 7.5, 2);
-    light.position.set(0, 1.5, 1.1);
+    const light = new THREE.PointLight(0xFFC888, 3.2, 8.5, 2);
+    light.position.set(0, 1.9, 1.2);
     g.add(light);
 
     // the tray of small candles at the foot
@@ -1633,7 +1673,8 @@
     E.photo.material.needsUpdate = true;
     if (old && old !== tex) { try { old.dispose(); } catch (e) {} }
     const pOld = E.plaque.material.map;
-    E.plaque.material.map = this.makeEaselName(dog.name);
+    const when = easelDate(dog.date);
+    E.plaque.material.map = this.makeEaselName(dog.name, when);
     E.plaque.material.needsUpdate = true;
     if (pOld) { try { pOld.dispose(); } catch (e) {} }
   };
@@ -1678,10 +1719,11 @@
   RH.Sanctuary.prototype.setTime = function (name) {
     this.timeName = name;
     const t = {
-      morning: { exposure: 1.02, shaft: 0.1, lamp: 12, key: 2.5, hemi: 0.95, fog: '#F8EBD8' },
-      sunset: { exposure: 0.98, shaft: 0.08, lamp: 18, key: 2.35, hemi: 0.86, fog: '#F5E4CE' },
-      night: { exposure: 0.96, shaft: 0.045, lamp: 26, key: 1.5, hemi: 0.7, fog: '#EBDCC8' }
-    }[name] || { exposure: 1.0, shaft: 0.075, lamp: 18, key: 2.0, hemi: 1.0, fog: '#F6E7D3' };
+      morning: { exposure: 1.02, shaft: 0.10, lamp: 10, key: 2.25, hemi: 0.82, fog: '#F7E8D3' },
+      day: { exposure: 1.00, shaft: 0.11, lamp: 9, key: 2.35, hemi: 0.84, fog: '#F6E9D6' },
+      sunset: { exposure: 0.98, shaft: 0.08, lamp: 14, key: 1.85, hemi: 0.80, fog: '#F3E1CA' },
+      night: { exposure: 0.96, shaft: 0.045, lamp: 22, key: 1.30, hemi: 0.64, fog: '#E9D8C2' }
+    }[name] || { exposure: 1.0, shaft: 0.075, lamp: 14, key: 1.85, hemi: 0.86, fog: '#F3E2CB' };
     this.target = { exposure: t.exposure, shaft: t.shaft, lamp: t.lamp, key: t.key, hemi: t.hemi, fog: new THREE.Color(t.fog) };
   };
 

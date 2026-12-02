@@ -15,6 +15,13 @@
       fog: '#E6EFE3', fogNear: 95, fogFar: 400, exposure: 1.02,
       cloud: 0.75, stars: 0, fireflies: 0, rainbow: 0.6, petals: 0.5
     },
+    day: {
+      skyTop: '#5CA8DC', skyMid: '#A9D6F0', skyBottom: '#EFEFD2',
+      sun: '#FFF6DE', sunInt: 1.72, sunPos: [-44, 82, -118], sunScale: 40,
+      hemiSky: '#DCEFFF', hemiGround: '#93B577', hemiInt: 0.60,
+      fog: '#D5E5C9', fogNear: 150, fogFar: 470, exposure: 1.0,
+      cloud: 0.92, stars: 0, fireflies: 0, rainbow: 0.34, petals: 0.45
+    },
     sunset: {
       skyTop: '#B183C9', skyMid: '#EFA37E', skyBottom: '#FFD9A8',
       sun: '#FFDCA0', sunInt: 2.2, sunPos: [-72, 17, -132], sunScale: 62,
@@ -221,10 +228,10 @@
     tGeo.rotateX(-Math.PI / 2);
     const posAttr = tGeo.attributes.position;
     const colors = new Float32Array(posAttr.count * 3);
-    const cBase = new THREE.Color('#A3CE80');
-    const cLight = new THREE.Color('#C4E29C');
-    const cDark = new THREE.Color('#8CBB6C');
-    const cWarm = new THREE.Color('#C3D48C');
+    const cBase = new THREE.Color('#8FBF6A');
+    const cLight = new THREE.Color('#B2D886');
+    const cDark = new THREE.Color('#78AC5A');
+    const cWarm = new THREE.Color('#BCD58A');
     for (let i = 0; i < posAttr.count; i++) {
       const x = posAttr.getX(i), z = posAttr.getZ(i);
       const y = U.terrainH(x, z);
@@ -256,7 +263,7 @@
     /* ---------- grass ---------- */
     const grassGeos = [];
     const grnd = U.rng(4242);
-    const GREEN1 = '#A5CE7A', GREEN2 = '#DCEFB2';
+    const GREEN1 = '#7FB253', GREEN2 = '#A8CF74';
     const PATCHES = [
       { x: 0, z: -5, r: 28, n: 1500 },
       { x: U.ZONES.cat.x, z: U.ZONES.cat.z, r: 15, n: 800 },
@@ -274,7 +281,7 @@
         for (let b = 0; b < blades; b++) {
           const bx = x + (grnd() - 0.5) * 0.7;
           const bz = z + (grnd() - 0.5) * 0.7;
-          const h = 0.16 + grnd() * 0.26;
+          const h = 0.12 + grnd() * 0.19;
           const col = grnd() > 0.55 ? GREEN2 : GREEN1;
           const g = bladeGeom(0, 0, h, 0.020 + grnd() * 0.012, (grnd() - 0.5) * 0.45, '#8FBC66', col);
           g.translate(bx, U.terrainH(bx, bz) - 0.03, bz);
@@ -283,7 +290,7 @@
       }
     });
     const grassGeo = mergeGeoms(grassGeos);
-    const grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x24350f, emissiveIntensity: 0.55 });
+    const grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x24350f, emissiveIntensity: 0.35 });
     const grassTime = { value: 0 };
     grassMat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = grassTime;
@@ -343,6 +350,76 @@
         flowerGeos.push(core);
       }
     });
+    function plantFlower(x, z, scale, colOverride) {
+      const y = U.terrainH(x, z);
+      const stemH = (0.10 + frnd() * 0.18) * (scale || 1);
+      const stem = new THREE.CylinderGeometry(0.005 * (scale || 1), 0.007 * (scale || 1), stemH, 3);
+      paint(stem, '#6C9A50');
+      stem.translate(x, y + stemH / 2, z);
+      flowerGeos.push(stem);
+      const col = colOverride || FLOWER_COLORS[Math.floor(frnd() * FLOWER_COLORS.length)];
+      const petals = 5;
+      const size = (0.048 + frnd() * 0.03) * (scale || 1);
+      for (let p = 0; p < petals; p++) {
+        const ang = (p / petals) * Math.PI * 2;
+        const pg = new THREE.SphereGeometry(size, 5, 4);
+        paint(pg, col);
+        pg.scale(1, 0.5, 1);
+        pg.translate(x + Math.cos(ang) * size * 0.9, y + stemH, z + Math.sin(ang) * size * 0.9);
+        flowerGeos.push(pg);
+      }
+      const core = new THREE.SphereGeometry(size * 0.45, 5, 4);
+      paint(core, '#F6C95E');
+      core.translate(x, y + stemH + 0.004, z);
+      flowerGeos.push(core);
+    }
+
+    /* ---------- tiered flower beds: a stone ring, a soil bowl,
+         and three heights of bloom so the beds read from far away ---------- */
+    const BEDS = [
+      { x: -8.6, z: 3.2, r: 2.2, cols: ['#FFF1F5', '#FFD9E2', '#FFF0A8'] },
+      { x: 9.8, z: 2.0, r: 2.4, cols: ['#E7D6FF', '#FFD3E2', '#FFFFFF'] },
+      { x: -5.2, z: 6.4, r: 1.7, cols: ['#FFE0C4', '#FFF0A8', '#FFD9E2'] },
+      { x: 5.6, z: 5.9, r: 1.7, cols: ['#FFFFFF', '#E7D6FF', '#FFE0C4'] },
+      { x: 15.4, z: -9.0, r: 1.9, cols: ['#FFFFFF', '#E7D6FF', '#FFE0C4'] }
+    ];
+    const bedStone = [];
+    BEDS.forEach((bed, bi) => {
+      const by = U.terrainH(bed.x, bed.z);
+      // the low stone rim
+      const n = Math.round(bed.r * 8);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const rr = bed.r + (frnd() - 0.5) * 0.22;
+        const sx = bed.x + Math.cos(a) * rr, sz = bed.z + Math.sin(a) * rr;
+        const stone = new THREE.SphereGeometry(0.24 + frnd() * 0.09, 7, 5);
+        paint(stone, frnd() > 0.5 ? '#E8DCC6' : '#DCCDB2');
+        stone.scale(1.25, 0.58, 1.0);
+        stone.rotateY(a);
+        stone.translate(sx, U.terrainH(sx, sz) + 0.06, sz);
+        bedStone.push(stone);
+      }
+      // the soil bowl
+      const soil = new THREE.CylinderGeometry(bed.r - 0.10, bed.r - 0.02, 0.12, 18);
+      paint(soil, '#7E6448');
+      soil.translate(bed.x, by + 0.04, bed.z);
+      bedStone.push(soil);
+      // three tiers of flowers, taller in the middle
+      for (let i = 0; i < 34; i++) {
+        const a = frnd() * Math.PI * 2;
+        const rr = Math.sqrt(frnd()) * (bed.r - 0.30);
+        const fx = bed.x + Math.cos(a) * rr, fz = bed.z + Math.sin(a) * rr;
+        const centre = 1 - rr / bed.r;
+        const tier = centre > 0.55 ? 2 : (centre > 0.28 ? 1 : 0);
+        plantFlower(fx, fz, 1.0 + tier * 0.75, bed.cols[tier % bed.cols.length]);
+      }
+    });
+    if (bedStone.length) {
+      const bedMesh = new THREE.Mesh(mergeGeoms(bedStone), new THREE.MeshLambertMaterial({ vertexColors: true }));
+      bedMesh.receiveShadow = true;
+      scene.add(bedMesh);
+    }
+
     const flowerMesh = new THREE.Mesh(mergeGeoms(flowerGeos), new THREE.MeshLambertMaterial({ vertexColors: true }));
     scene.add(flowerMesh);
 
@@ -390,7 +467,7 @@
       scene.add(cg);
     }
 
-    /* ---------- trees ---------- */
+    /* ---------- trees: layered, leafy canopies with branches ---------- */
     this.trees = [];
     const trnd = U.rng(808);
     const treeSpots = [
@@ -398,53 +475,138 @@
       [-40, 6], [42, 2], [-30, -62], [30, -66], [10, -70], [-10, -64],
       [-46, 26], [-22, 30], [48, 30], [22, 32], [-16, 20], [16, 22]
     ];
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x9A6E4B, roughness: 0.95 });
+    const trunkDark = new THREE.MeshStandardMaterial({ color: 0x86603F, roughness: 0.96 });
+    const leafMats = [0x5E9C46, 0x6FAE52, 0x4E8C3C, 0x7FBC60, 0x568F42].map(c =>
+      new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, flatShading: false }));
+    const blossomMats = [0xEFAFC2, 0xE79FB4, 0xF5C7D4].map(c =>
+      new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
     treeSpots.forEach((p, i) => {
       const x = p[0] + (trnd() - 0.5) * 4, z = p[1] + (trnd() - 0.5) * 4;
       const y = U.terrainH(x, z);
       const g = new THREE.Group();
       g.position.set(x, y, z);
-      const s = 0.8 + trnd() * 0.7;
-      const trunkH = 2.6 * s;
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.16 * s, 0.26 * s, trunkH, 7),
-        new THREE.MeshStandardMaterial({ color: 0x9A6E4B, roughness: 0.95 })
-      );
+      const s = 0.85 + trnd() * 0.6;
+      const blossom = i % 5 === 2;
+      const trunkH = 2.5 * s;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * s, 0.28 * s, trunkH, 8), trunkMat);
       trunk.position.y = trunkH / 2;
       trunk.castShadow = true;
       g.add(trunk);
-      const canopyCols = [0x8FBF74, 0xA6CF87, 0x7DAE68, 0xB7D69A];
-      for (let c = 0; c < 3; c++) {
-        const cr = (1.15 + trnd() * 0.55) * s;
-        const canopy = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(cr, 1),
-          new THREE.MeshStandardMaterial({
-            color: canopyCols[(i + c) % canopyCols.length], roughness: 0.95, flatShading: true
-          })
-        );
+      // two small branches reaching into the canopy
+      for (let b = 0; b < 2; b++) {
+        const a = trnd() * Math.PI * 2;
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.09 * s, 1.1 * s, 6), trunkDark);
+        br.position.set(Math.cos(a) * 0.36 * s, trunkH * 0.82, Math.sin(a) * 0.36 * s);
+        br.rotation.z = Math.cos(a) * 0.62;
+        br.rotation.x = -Math.sin(a) * 0.62;
+        g.add(br);
+      }
+      const mats = blossom ? blossomMats : leafMats;
+      const blobs = 5;
+      for (let c = 0; c < blobs; c++) {
+        const cr = (0.95 + trnd() * 0.5) * s;
+        const a = (c / blobs) * Math.PI * 2 + i;
+        const rad = c === 0 ? 0 : 0.72 * s;
+        const canopy = new THREE.Mesh(new THREE.SphereGeometry(cr, 12, 10), mats[(i + c) % mats.length]);
         canopy.position.set(
-          Math.cos(c * 2.1 + i) * 0.75 * s,
-          trunkH + 0.35 * s + c * 0.55 * s,
-          Math.sin(c * 2.1 + i) * 0.75 * s
+          Math.cos(a) * rad,
+          trunkH + (c === 0 ? 0.55 : 0.15 + trnd() * 0.7) * s,
+          Math.sin(a) * rad
         );
+        canopy.scale.set(1, 0.86, 1);
         canopy.castShadow = true;
         g.add(canopy);
       }
+      // a few bright leaves catching the light on top
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.42 * s, 8, 6), mats[1]);
+      glint.position.set(0.35 * s, trunkH + 1.15 * s, 0.2 * s);
+      glint.scale.set(1, 0.5, 1);
+      g.add(glint);
       scene.add(g);
       self.trees.push(g);
     });
 
-    /* ---------- stepping stone path ---------- */
-    const pathMat = new THREE.MeshStandardMaterial({ color: 0xEFE0CB, roughness: 0.92 });
-    for (let i = 0; i < 14; i++) {
-      const z = -10 - i * 2.4;
-      const x = Math.sin(i * 0.7) * 1.1;
+    /* ---------- small wooden benches under the trees ---------- */
+    [[-12, 8, 0.5], [13.6, -1.5, -0.7]].forEach(bp => {
+      const b = new THREE.Group();
+      b.position.set(bp[0], U.terrainH(bp[0], bp[1]), bp[1]);
+      b.rotation.y = bp[2];
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.10, 0.46), trunkMat);
+      seat.position.y = 0.46;
+      seat.castShadow = true;
+      b.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.08), trunkDark);
+      back.position.set(0, 0.70, -0.20);
+      b.add(back);
+      [-1, 1].forEach(sx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.46, 0.40), trunkDark);
+        leg.position.set(sx * 0.60, 0.23, 0);
+        b.add(leg);
+      });
+      scene.add(b);
+    });
+
+    /* ---------- stepping stones: an irregular, mossy path ---------- */
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0xE6D4B6, roughness: 0.95 });
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x9BBE79, roughness: 1 });
+    for (let i = 0; i < 18; i++) {
+      const z = 1.5 - i * 2.05;
+      const x = Math.sin(i * 0.55) * 1.35;
       const y = U.terrainH(x, z);
-      const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.1, 9), pathMat);
-      stone.position.set(x, y + 0.04, z);
-      stone.rotation.y = i * 0.7;
-      stone.receiveShadow = true;
-      scene.add(stone);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.30 + (i % 3) * 0.045, 0.36 + (i % 3) * 0.05, 0.07, 9), pathMat);
+      st.position.set(x, y + 0.012, z);
+      st.rotation.y = i * 0.7;
+      st.scale.z = 0.80;
+      st.receiveShadow = true;
+      scene.add(st);
+      // a small pebble or a tuft of moss at the edge, so the path looks walked
+      if (i % 2 === 0) {
+        const peb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 6, 5), pathMat);
+        peb.scale.set(1.2, 0.4, 0.9);
+        peb.position.set(x + 0.45 * (i % 4 === 0 ? 1 : -1), y + 0.02, z + 0.3);
+        scene.add(peb);
+      } else {
+        const moss = new THREE.Mesh(new THREE.SphereGeometry(0.18, 7, 5), mossMat);
+        moss.scale.set(1.4, 0.24, 1.0);
+        moss.position.set(x - 0.42, y + 0.02, z - 0.30);
+        scene.add(moss);
+      }
     }
+
+    /* ---------- warm little lanterns along the path ---------- */
+    this.lanternLamps = [];
+    const glowTex = U.glowTex();
+    [-1, 1].forEach((sx, si) => {
+      for (let i = 0; i < 3; i++) {
+        const z = 1.0 - i * 9.5 - si * 4.4;
+        const x = sx * (2.9 + (i % 2) * 0.7);
+        const y = U.terrainH(x, z);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.15, 7), trunkDark);
+        post.position.set(x, y + 0.575, z);
+        post.castShadow = true;
+        scene.add(post);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.16, 8), trunkMat);
+        cap.position.set(x, y + 1.26, z);
+        scene.add(cap);
+        const lampMat = new THREE.MeshStandardMaterial({
+          color: 0xFFF3D2, emissive: 0xFFC97E, emissiveIntensity: 0.55, roughness: 0.55
+        });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), lampMat);
+        lamp.position.set(x, y + 1.10, z);
+        scene.add(lamp);
+        self.lanternLamps.push(lampMat);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xFFD79A, transparent: true, opacity: 0.34, depthWrite: false,
+          blending: THREE.AdditiveBlending, fog: false
+        }));
+        halo.scale.set(1.5, 1.5, 1);
+        halo.position.set(x, y + 1.10, z);
+        halo.userData.base = 0.34;
+        scene.add(halo);
+        self.lanternLamps[self.lanternLamps.length - 1].userData.halo = halo;
+      }
+    });
 
     /* ---------- sanctuary pavilion ---------- */
     const pav = new THREE.Group();
@@ -926,6 +1088,14 @@
     this.fireflies.material.opacity = e.fireflies * 0.95;
     this.rainbowMats.forEach((m, i) => { m.opacity = e.rainbow * (0.8 - i * 0.04); });
     if (this.cloudSprites) this.cloudSprites.forEach(s => { s.material.opacity = e.cloud; });
+    /* the little lanterns wake up as the light goes down */
+    if (this.lanternLamps) {
+      const dusk = this.timeName === 'night' ? 1 : this.timeName === 'sunset' ? 0.5 : 0.08;
+      this.lanternLamps.forEach(m => {
+        m.emissiveIntensity = 0.20 + dusk * 1.45;
+        if (m.userData && m.userData.halo) m.userData.halo.material.opacity = 0.10 + dusk * 0.55;
+      });
+    }
     this.petals.forEach(s => { s.material.opacity = e.petals * 0.6 * (1 - (this.snowAmt || 0)) * (1 - (this.rainAmt || 0)); });
     if (this.sunSprite.material.opacity !== undefined) {
       this.sunSprite.material.opacity = this.timeName === 'night' ? 0.9 : 0.95;
@@ -1072,7 +1242,7 @@
 
     // dogs
     for (let i = 0; i < this.agents.length; i++) {
-      this.agents[i].update(dt, t, { camera });
+      this.agents[i].update(dt, t, { camera, guardian: this.guardian });
     }
     // the guardian walks beside the chosen companion, and hearts rise from a stroke
     if (this.fx) this.fx.update(dt, t);

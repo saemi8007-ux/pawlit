@@ -163,6 +163,7 @@
       this.mode = this.configured ? 'cloud' : 'local';
       this.kakaoEnabled = cfg.KAKAO_LOGIN_ENABLED === true || cfg.KAKAO_LOGIN_ENABLED === 'true';
       this.userToken = this._identity();
+      this.inviteId = this._captureInvite();
       this.session = readLS(LS.session, null);
       this._seenNotes = new Set(readLS(LS.notes, []) || []);
       if (this.configured) {
@@ -210,7 +211,25 @@
       };
       const mode = String(this.cfg.OWNER_MODE || 'header');
       if (mode !== 'auth') h['x-pawlit-user'] = this.userToken;
+      /* an invitation link carries its own key, so an invite-only place can be
+         read by the person it was sent to (see supabase-visibility.sql) */
+      const inv = this.inviteId;
+      if (inv) h['x-pawlit-invite'] = inv;
       return Object.assign(h, extra || {});
+    },
+
+    /* ?invite=<memorial id> · #invite=<memorial id> */
+    _captureInvite() {
+      try {
+        const q = new URLSearchParams(location.search || '');
+        let id = q.get('invite');
+        if (!id && location.hash) {
+          const h = String(location.hash).replace(/^#/, '');
+          const hp = new URLSearchParams(h);
+          id = hp.get('invite') || (h.indexOf('invite=') === 0 ? decodeURIComponent(h.slice(7)) : null);
+        }
+        return id ? String(id).trim() : null;
+      } catch (e) { return null; }
     },
 
     _qs(query) {
@@ -325,6 +344,9 @@
         stats: {},
         pawTotal: null
       };
+      if (out.memorials.length) {
+        this.visibilityColumn = Object.prototype.hasOwnProperty.call(out.memorials[0], 'visibility');
+      }
       (Array.isArray(stats) ? stats : []).forEach(s => { if (s && s.memorial_id) out.stats[s.memorial_id] = s; });
       const total = Array.isArray(paws) && paws[0] ? Number(paws[0].total_paws) : null;
       out.pawTotal = Number.isFinite(total) ? total : null;
@@ -385,6 +407,12 @@
         outfit: d.outfit || 'none',
         is_demo: false
       };
+      /* the sharing choice (public · invite · private). The column arrives with
+         supabase-visibility.sql; the client also sends is_public, which has
+         existed since the first schema, so older databases still work. */
+      const vis = d.visibility === 'private' || d.visibility === 'invite' ? d.visibility : 'public';
+      if (this.visibilityColumn !== false) row.visibility = vis;
+      row.is_public = vis === 'public';
       /* user_token is stamped by the database (a hash of this browser's
          token, never the token itself) — see supabase-schema.sql */
       return row;
@@ -399,25 +427,43 @@
       const id = dog.remoteId || this.newId();
       /* the row id is fixed here, so a retry can never create a second memorial */
       dog.remoteId = id;
-      try {
+      const send = async (body) => {
         if (o.create === false) {
           await this.rest('memorials', {
             method: 'PATCH',
             query: { id: 'eq.' + id },
-            body: row,
+            body: body,
             prefer: 'return=minimal'
           });
         } else {
           await this.rest('memorials', {
             method: 'POST',
-            body: Object.assign({ id: id }, row),
+            body: Object.assign({ id: id }, body),
             prefer: 'return=minimal'
           });
         }
+      };
+      try {
+        await send(row);
       } catch (e) {
         this.lastError = e;
-        this._queue({ kind: 'memorial', id: id, dog: row, remoteId: o.create === false ? id : null });
-        return null;
+        /* a database that has not run supabase-visibility.sql yet: save without
+           the new column rather than losing the memorial */
+        if (row.visibility !== undefined && /visibility/i.test(String(e && e.message || ''))) {
+          this.visibilityColumn = false;
+          const retry = Object.assign({}, row);
+          delete retry.visibility;
+          try {
+            await send(retry);
+          } catch (e2) {
+            this.lastError = e2;
+            this._queue({ kind: 'memorial', id: id, dog: retry, remoteId: o.create === false ? id : null });
+            return null;
+          }
+        } else {
+          this._queue({ kind: 'memorial', id: id, dog: row, remoteId: o.create === false ? id : null });
+          return null;
+        }
       }
       dog.cloud = true;
       if (o.photoDataUrl) {
@@ -1085,6 +1131,10 @@
         urnName: row.urn_engraving || row.pet_name || '',
         treeLevel: Number(row.tree_level) || 0,
         outfit: row.outfit || 'none',
+        visibility: row.visibility === 'private' || row.visibility === 'invite'
+          ? row.visibility
+          : (row.is_public === false ? 'private' : 'public'),
+        isPublic: row.is_public !== false,
         createdAt: row.created_at || null,
         candleCount: stats && stats.candles != null ? Number(stats.candles) : (row.candle_count != null ? Number(row.candle_count) : 0),
         noteCount: stats && stats.notes != null ? Number(stats.notes) : 0,

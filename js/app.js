@@ -520,6 +520,13 @@
     ph.alt = dog.name;
     $('#easelName').textContent = dog.name;
     $('#easelMeta').textContent = anniversaryText(dog, r, false);
+    const quote = $('#easelQuote');
+    if (quote) {
+      const h = habitOf(dog);
+      const line = h ? '“' + h + '”' : wishLine(dog);
+      quote.textContent = line || '';
+      quote.hidden = !line;
+    }
     if (!state.easel) state.easel = loadEasel();
     $('#easelCount').textContent = t('easel.count', { n: easelCountFor(dog) });
     const btn = $('#easelLightBtn'), tx = $('#easelLightTx'), th = $('#easelThanks');
@@ -639,7 +646,10 @@
       setTimeout(() => { if (!candleState.open) veil.hidden = true; }, 900);
     }
     document.body.classList.remove('candle-mode');
-    if (candleState.prevTime && candleState.prevTime !== state.time) applyTime(candleState.prevTime, false);
+    if (candleState.prevTime && candleState.prevTime !== state.time) {
+      /* back to the visitor's own hour — not the one from before the candle */
+      applyTime(timeManual ? candleState.prevTime : localTimeName(), false);
+    }
   }
 
   function updateCandleMusic() {
@@ -787,7 +797,7 @@
       id: d.id, name: d.name, species: d.species, breed: d.breed, fur: d.fur, shade: d.shade,
       date: d.date, letter: d.letter, photo: d.photo, seed: d.seed, pos: d.pos, energy: d.energy,
       memorial: d.memorial, guardian: d.guardian, habit: d.habit, birth: d.birth,
-      traits: (d.traits || []).slice(),
+      traits: (d.traits || []).slice(), visibility: d.visibility || 'public',
       remoteId: d.remoteId || null, userToken: d.userToken || null
     }));
     /* a memorial that lives in the database is read from there, never copied
@@ -1068,10 +1078,13 @@
     const byRemote = new Map();
     state.dogs.forEach(d => { if (d.remoteId) byRemote.set(d.remoteId, d); });
     const fresh = [];
+    const hidden = new Set();
     community.memorials.forEach(row => {
       if (!row || !row.id) return;
       const dog = RH.Cloud.toDog(row, photosBy[row.id] || [], (community.stats || {})[row.id], state.lang);
       if (!dog) return;
+      /* who may see this place: everyone, an invited guest, or only the guardian */
+      if (!canSeeDog(dog)) { hidden.add(row.id); return; }
       const local = byRemote.get(row.id);
       if (local) {
         const keepId = local.id, keepPos = local.pos;
@@ -1082,6 +1095,10 @@
         fresh.push(dog);
       }
     });
+    if (hidden.size) {
+      /* a place that became private (or invite-only) leaves this hill */
+      state.dogs = state.dogs.filter(d => !(d.remoteId && hidden.has(d.remoteId)));
+    }
     if (fresh.length) state.dogs = fresh.concat(state.dogs);
     state.community = community;
     /* real data first: samples are hidden until the visitor asks for them */
@@ -1518,7 +1535,8 @@
       mergeCloudPaws(community);
     }
 
-    applyTime(state.time, true);
+    applyTime(localTimeName(), true);
+    startTimeFollow();
     applyI18n();
     greetAccount();
     handleCheckoutReturn();
@@ -1526,6 +1544,10 @@
     seedMailbox();
     applyFestive(null, { silent: true, instant: true });
     applyWeatherMode(state.wxMode, { silent: true, instant: true });
+    /* the weather keeps following the sky, quietly, a few times an hour */
+    setInterval(() => {
+      if (state.wxMode === 'actual' && document.visibilityState !== 'hidden') refreshActualWeather({ force: true });
+    }, 20 * 60 * 1000);
     state.easel = loadEasel();
     updateEaselChip();
 
@@ -1690,7 +1712,7 @@
 
   function applyTime(name, instant) {
     state.time = name;
-    document.body.classList.remove('theme-morning', 'theme-sunset', 'theme-night');
+    document.body.classList.remove('theme-morning', 'theme-day', 'theme-sunset', 'theme-night');
     document.body.classList.add('theme-' + name);
     $$('#timeSeg button').forEach(b => b.classList.toggle('is-active', b.dataset.time === name));
     if (meadow) meadow.setTime(name, instant);
@@ -1698,12 +1720,36 @@
     savePrefs();
   }
 
+  /* ---------- the hill keeps the visitor's own time ----------
+     morning · day · sunset · night follow the device clock, so there is
+     nothing to switch by hand. Noon in Seoul is noon on the hill. */
+  function localTimeName(d) {
+    const now = d || new Date();
+    const h = now.getHours() + now.getMinutes() / 60;
+    if (h >= 5 && h < 9) return 'morning';
+    if (h >= 9 && h < 16.5) return 'day';
+    if (h >= 16.5 && h < 19.5) return 'sunset';
+    return 'night';
+  }
+
+  let timeManual = false;
+  function followLocalTime() {
+    if (timeManual) return;
+    const want = localTimeName();
+    if (want !== state.time) applyTime(want);
+  }
+
+  function startTimeFollow() {
+    followLocalTime();
+    setTimeout(followLocalTime, 1200);
+    setInterval(followLocalTime, 60000);
+  }
+
   /* ---------- UI wiring ---------- */
   function setupUI() {
     $$('#langSeg button').forEach(b => b.addEventListener('click', () => {
       state.lang = b.dataset.lang; savePrefs(); applyI18n();
     }));
-    $$('#timeSeg button').forEach(b => b.addEventListener('click', () => applyTime(b.dataset.time)));
 
     /* v10 — the optional account */
     const btnAccount = $('#btnAccount');
@@ -3377,6 +3423,7 @@
       miniSlot.style.opacity = mini ? '1' : '0';
     }
     renderDecorControls(id);
+    renderVisibilityPanel(dog);
     renderNicheWall();
   }
 
@@ -3601,7 +3648,7 @@
   }
 
   /* ---------- register ---------- */
-  let regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [] };
+  let regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [], visibility: 'public' };
 
   function openRegister() {
     openModalEl($('#mRegister'));
@@ -3613,11 +3660,12 @@
     $('#photoPreview').hidden = true;
     $('#uploadEmpty').style.display = '';
     $('#photoInput').value = '';
-    regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [] };
+    regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [], visibility: 'public' };
     renderSpeciesChips();
     renderBreedChips();
     renderGuardianChips();
     renderMemorialChips();
+    renderVisibilityChips();
     renderSwatches();
     renderTraitChips('#traitRow', regState.traits, toggleRegTrait);
     initPreview();
@@ -3674,6 +3722,33 @@
       });
       wrap.appendChild(btn);
     });
+  }
+
+  function renderVisibilityChips() {
+    const wrap = $('#visibilityRow');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    [['public', '🌍'], ['invite', '💌'], ['private', '🔒']].forEach(([v, ico]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.vis = v;
+      btn.setAttribute('aria-pressed', regState.visibility === v ? 'true' : 'false');
+      if (regState.visibility === v) btn.classList.add('is-active');
+      btn.textContent = ico + ' ' + t('vis.' + v);
+      btn.addEventListener('click', () => {
+        regState.visibility = v;
+        $$('#visibilityRow button').forEach(x => {
+          const on = x.dataset.vis === v;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const hint = $('#visHint');
+        if (hint) hint.textContent = t('vis.hint.' + v);
+      });
+      wrap.appendChild(btn);
+    });
+    const hint = $('#visHint');
+    if (hint) hint.textContent = t('vis.hint.' + regState.visibility);
   }
 
   function renderBreedChips() {
@@ -3860,7 +3935,7 @@
       habit: ($('#regHabit').value || '').trim(), birth: ($('#regBirth').value || ''),
       traits: regState.traits.slice(),
       photo: regState.photo, custom: true, demo: false, cloud: false, pos, energy: 0.9, seed: Math.random() * 100,
-      guardian: regState.guardian, memorial: regState.memorial,
+      guardian: regState.guardian, memorial: regState.memorial, visibility: regState.visibility,
       outfit: outfitFor(id), zone: sp.zone
     };
     state.dogs.push(dog);
@@ -4221,6 +4296,66 @@
     if (!dog || !dog.custom) return false;
     if (!dog.cloud) return true;
     return !!(RH.Cloud && RH.Cloud.isMine && RH.Cloud.isMine(dog));
+  }
+
+  /* ---------- who may see a place ----------
+     public  → everyone on the hill
+     invite  → the guardian, or someone holding the invitation link
+     private → the guardian only (this device, or the signed-in account) */
+  const VIS_VALUES = ['public', 'invite', 'private'];
+
+  function visibilityOf(dog) {
+    if (!dog) return 'public';
+    if (dog.visibility === 'private' || dog.visibility === 'invite') return dog.visibility;
+    if (dog.isPublic === false) return 'private';
+    return 'public';
+  }
+
+  function invitedToDog(dog) {
+    const inv = state.inviteId;
+    if (!inv || !dog) return false;
+    return dog.id === inv || dog.remoteId === inv;
+  }
+
+  function canSeeDog(dog) {
+    if (!dog) return false;
+    const v = visibilityOf(dog);
+    if (v === 'public') return true;
+    if (isOwnerOf(dog)) return true;
+    if (v === 'invite' && invitedToDog(dog)) return true;
+    return false;
+  }
+
+  function setDogVisibility(dog, v) {
+    if (!dog) return 'public';
+    if (VIS_VALUES.indexOf(v) < 0) v = 'public';
+    dog.visibility = v;
+    if (dog.custom) saveDogs();
+    cloudSaveDog(dog, { visibility: v, is_public: v === 'public' });
+    if (state.nicheId === dog.id) renderVisibilityPanel(dog);
+    toast(t('vis.changed', { v: t('vis.' + v) }));
+    return v;
+  }
+
+  function renderVisibilityPanel(dog) {
+    const group = $('#visGroup'), row = $('#visRow'), note = $('#visNote');
+    if (!group || !row) return;
+    const owner = isOwnerOf(dog);
+    group.hidden = !owner;
+    if (!owner) return;
+    const cur = visibilityOf(dog);
+    row.innerHTML = '';
+    [['public', '🌍'], ['invite', '💌'], ['private', '🔒']].forEach(([v, ico]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'style-chip' + (cur === v ? ' is-active' : '');
+      b.dataset.vis = v;
+      b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
+      b.textContent = ico + ' ' + t('vis.' + v);
+      b.addEventListener('click', () => setDogVisibility(dog, v));
+      row.appendChild(b);
+    });
+    if (note) note.textContent = t('vis.hint.' + cur);
   }
 
   function relayLitToday(id, owner) {
@@ -5484,7 +5619,12 @@
       readNickname: () => state.nickname,
       pass: () => state.pass,
       setPaused: (v) => { state.paused = !!v; },
-      setTime: (name) => { applyTime(name, true); return state.time; },
+      setTime: (name) => { timeManual = true; applyTime(name, true); return state.time; },
+      setAutoTime: () => { timeManual = false; followLocalTime(); return state.time; },
+      localTime: () => ({ name: localTimeName(), hour: new Date().getHours(), theme: 'theme-' + state.time }),
+      visibility: (id) => { const d = dogById(id); return d ? { value: visibilityOf(d), owner: isOwnerOf(d), canSee: canSeeDog(d) } : null; },
+      setVisibility: (id, v) => { const d = dogById(id); return d ? setDogVisibility(d, v) : null; },
+      canSee: (id) => canSeeDog(dogById(id)),
       isPaused: () => !!state.paused,
       urnName: (id) => {
         const N = sanctuary.niches.find(n => n.dogId === id);

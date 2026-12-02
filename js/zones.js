@@ -146,23 +146,25 @@
 
   function makeTunnel() {
     const g = new THREE.Group();
-    const cols = ['#F0B454', '#8FCDE6', '#F0B454', '#8FCDE6', '#F0B454'];
-    const seg = 0.78;
+    /* a pet-sized tunnel in soft sages and cream — it used to be a giant
+       yellow-and-blue barrel that pulled the eye away from the companions */
+    const cols = ['#CBD9B5', '#F1E3CB', '#C2D3AC', '#F1E3CB', '#CBD9B5'];
+    const seg = 0.50;
     cols.forEach((c, i) => {
       const tube = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.02, 1.02, seg + 0.01, 22, 1, true),
-        new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.62, side: THREE.DoubleSide })
+        new THREE.CylinderGeometry(0.62, 0.62, seg + 0.01, 22, 1, true),
+        new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.8, side: THREE.DoubleSide })
       );
       tube.rotation.z = Math.PI / 2;
       tube.position.x = (i - (cols.length - 1) / 2) * seg;
-      tube.position.y = 1.0;
+      tube.position.y = 0.64;
       g.add(tube);
     });
     // end rims
     [-1, 1].forEach(sx => {
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.06, 8, 30), MAT('#E8E0CE', { roughness: 0.7 }));
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.63, 0.045, 8, 30), MAT('#E8E0CE', { roughness: 0.8 }));
       rim.rotation.y = Math.PI / 2;
-      rim.position.set(sx * (cols.length * seg) / 2, 1.0, 0);
+      rim.position.set(sx * (cols.length * seg) / 2, 0.64, 0);
       g.add(rim);
     });
     g.rotation.y = 0.42;
@@ -711,20 +713,29 @@
         br.rotation.z = sx * 0.9;
         g.add(br);
       });
-      const blossomCols = ['#F9CAD5', '#FBD9E1', '#F7B9C8', '#FFF0F2'];
+      /* a flowering memory tree: mostly leaf with a few soft blossoms, so the
+         hill stays green and each planted tree still reads as theirs */
+      const blossomCols = ['#EFB4C6', '#F6CBD8', '#E7A6BA'];
+      const leafCols = ['#5E9C46', '#6FAE52', '#4E8C3C'];
       const canopyG = new THREE.Group();
-      canopyG.position.y = 2.85;
+      canopyG.position.y = 2.80;
       g.add(canopyG);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const cr = 0.62 + (i % 3) * 0.16;
-        const c = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 1), MAT(blossomCols[i % blossomCols.length], { roughness: 0.95, flatShading: true }));
-        c.position.set(Math.cos(a) * 0.55, Math.sin(i * 1.7) * 0.35, Math.sin(a) * 0.55);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const cr = (0.56 + (i % 3) * 0.13);
+        const blossom = i % 3 === 1;
+        const c = new THREE.Mesh(
+          new THREE.SphereGeometry(cr, 12, 10),
+          MAT(blossom ? blossomCols[i % blossomCols.length] : leafCols[i % leafCols.length], { roughness: 0.92 })
+        );
+        c.position.set(Math.cos(a) * 0.52, (i === 0 ? 0.5 : Math.sin(i * 1.7) * 0.32), Math.sin(a) * 0.52);
+        c.scale.set(1, 0.9, 1);
         c.castShadow = true;
         canopyG.add(c);
       }
-      const top = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), MAT(blossomCols[2], { roughness: 0.95, flatShading: true }));
-      top.position.y = 0.72;
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.50, 12, 10), MAT(blossomCols[1], { roughness: 0.92 }));
+      top.position.y = 0.78;
+      top.castShadow = true;
       canopyG.add(top);
       // plaque with the companion's name
       const canvas = U.plaqueCanvas(pet.name, RH.I18N.ko['tree.sign'],
