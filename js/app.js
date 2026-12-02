@@ -1477,6 +1477,10 @@
     // the shared memorials come before the samples
     if (community) mergeCommunityDogs(community);
 
+    /* a guardian who just followed a sign-in link came back for their own
+       companions — the welcome screen would only stand in the way */
+    if (RH.Cloud && RH.Cloud.authReturn === 'signed-in') document.body.classList.remove('is-intro');
+
     // saved outfits, pawprints, wall, rest corner, album
     state.outfits = U.load(U.KEYS.outfits, {}) || {};
     state.paws = loadPaws();
