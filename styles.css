@@ -1699,7 +1699,7 @@ body.candle-mode .door-prompt, body.candle-mode .easel-panel {
 
 /* ─────────── one warm line under the hill menu ─────────── */
 .hill-note {
-  position: absolute; z-index: 26; top: 124px; left: 24px;
+  position: absolute; z-index: 26; top: 148px; left: 24px;
   display: flex; align-items: center; gap: 9px; max-width: min(620px, calc(100vw - 48px));
   padding: 8px 10px 8px 13px; border-radius: 999px;
   background: rgba(255, 250, 242, 0.84); border: 1px solid rgba(255, 255, 255, 0.72);
