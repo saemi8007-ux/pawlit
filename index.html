@@ -707,6 +707,22 @@
         </article>
       </div>
 
+      <section class="license-box" id="licenseBox" hidden>
+        <div class="license-copy">
+          <h3 data-i18n="lic.title">Already subscribed?</h3>
+          <p data-i18n="lic.sub">Enter the license key from your Pawlit Plus receipt email — it starts with PAWLIT.</p>
+        </div>
+        <form id="licenseForm" novalidate>
+          <label class="sr-only" for="licenseKey" data-i18n="lic.label">License key</label>
+          <div class="license-row">
+            <input type="text" id="licenseKey" name="licenseKey" autocomplete="off" spellcheck="false"
+                   placeholder="PAWLIT-XXXX-XXXX-XXXX" data-i18n-ph="lic.placeholder">
+            <button class="tier-btn primary" id="licenseSubmit" type="submit" data-i18n="lic.activate">Activate</button>
+          </div>
+          <p class="license-status" id="licenseStatus" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
       <section class="pass-refund">
         <h3 data-i18n="pass.refund">환불·해지 규정</h3>
         <ul>

@@ -1720,6 +1720,8 @@
     // pass
     $$('#mPass [data-tier]').forEach(b => b.addEventListener('click', () => chooseTier(b.dataset.tier)));
     $('#btnCopyInvite').addEventListener('click', copyInvite);
+    const licenseForm = $('#licenseForm');
+    if (licenseForm) licenseForm.addEventListener('submit', submitLicense);
     $('#btnNicheReply') && $('#btnNicheReply').addEventListener('click', () => openReply(state.nicheId));
     $('#replyToMemorial') && $('#replyToMemorial').addEventListener('click', () => {
       const id = $('#mReply').dataset.dog || state.nicheId;
@@ -3644,14 +3646,23 @@
       st.hidden = !active;
       if (active) {
         const renew = fmtShortDay(passRenewISO());
-        let line = t('pass.active', { plan: passPlanName(), date: renew });
-        if (state.pass.canceled) line += ' · ' + t('pass.canceled', { date: renew });
+        let line = state.pass.license
+          ? t('lic.active')
+          : t('pass.active', { plan: passPlanName(), date: renew });
+        if (!state.pass.license && state.pass.canceled) line += ' · ' + t('pass.canceled', { date: renew });
         const stText = $('#passStatusText');
         if (stText) stText.textContent = line;
       }
     }
+    /* cancelling a subscription belongs on the receipt / the Polar portal,
+       so the local cancel button is only for the Korean preview pass */
     const cancelBtn = $('#btnCancelPass');
-    if (cancelBtn) cancelBtn.hidden = !active || !!state.pass.canceled;
+    if (cancelBtn) cancelBtn.hidden = !active || !!state.pass.canceled || !!state.pass.license;
+
+    /* the key box exists only where a paid product does, and disappears once
+       a pass is open on this browser */
+    const licBox = $('#licenseBox');
+    if (licBox) licBox.hidden = !RH.licenseAvailable() || active;
 
     $$('#mPass [data-tier]').forEach(b => {
       const tier = b.dataset.tier;
@@ -3708,6 +3719,115 @@
   function customInquiry() {
     if (openCheckout('custom')) return;
     toast(t('pass.customToast'));
+  }
+
+  /* ---------- a license key the buyer already has ----------
+     Polar emails a PAWLIT-… key with every Pawlit Plus receipt. Entering it
+     here validates the key with Polar's public customer-portal endpoint and
+     opens the pass on this browser. The box only exists on an overseas
+     connection, because only that market has a product to sell. */
+  function licenseStatus(stateName, text) {
+    const el = $('#licenseStatus');
+    if (!el) return;
+    el.dataset.state = stateName || '';
+    el.textContent = text || '';
+  }
+
+  function licensePost(url, body) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : null;
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctl ? ctl.signal : undefined
+    }).then(res => {
+      if (timer) clearTimeout(timer);
+      return res.text().then(text => {
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    }).catch(err => {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function checkLicenseKey(key) {
+    const cfg = RH.LICENSE || {};
+    const api = cfg.api || {};
+    return licensePost(api.validate, {
+      key: key, organization_id: cfg.organizationId
+    }).then(res => {
+      if (res.status === 404) return { ok: false, message: t('lic.invalid') };
+      if (!res.ok) return { ok: false, message: t('lic.server') };
+      const data = res.data || {};
+      if (data.status !== 'granted') return { ok: false, message: t('lic.invalid') };
+      /* one organization can hold other products' keys (Reportly, portraits):
+         only the Pawlit Plus benefit opens this pass */
+      if (cfg.benefitId && data.benefit_id && data.benefit_id !== cfg.benefitId) {
+        return { ok: false, message: t('lic.other') };
+      }
+      if (data.expires_at && Date.parse(data.expires_at) <= Date.now()) {
+        return { ok: false, message: t('lic.expired', { date: fmtShortDay(data.expires_at) }) };
+      }
+      return licensePost(api.activate, {
+        key: key, organization_id: cfg.organizationId, label: 'Pawlit web'
+      }).then(act => {
+        if (act.status === 400) return { ok: false, message: t('lic.limited') };
+        return {
+          ok: true,
+          data: data,
+          activationId: act.ok && act.data && act.data.id ? act.data.id : ''
+        };
+      });
+    }).catch(() => ({ ok: false, message: t('lic.offline') }));
+  }
+
+  function submitLicense(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!RH.licenseAvailable()) return;
+    const input = $('#licenseKey');
+    const btn = $('#licenseSubmit');
+    const key = input ? String(input.value || '').trim().toUpperCase() : '';
+    if (!key) {
+      licenseStatus('error', t('lic.empty'));
+      if (input) input.focus();
+      return;
+    }
+    licenseStatus('checking', t('lic.checking'));
+    if (btn) btn.disabled = true;
+    checkLicenseKey(key).then(res => {
+      if (btn) btn.disabled = false;
+      if (!res.ok) {
+        licenseStatus('error', res.message);
+        if (input) input.focus();
+        return;
+      }
+      const d = res.data || {};
+      state.pass = {
+        tier: 'steady', plan: 'monthly',
+        since: new Date().toISOString(),
+        renew: d.expires_at || null,
+        canceled: false,
+        license: {
+          key: key,
+          displayKey: d.display_key || key,
+          benefitId: d.benefit_id || '',
+          customerId: d.customer_id || '',
+          activationId: res.activationId || '',
+          validatedAt: new Date().toISOString()
+        }
+      };
+      U.save(U.KEYS.pass, state.pass);
+      if (input) input.value = '';
+      licenseStatus('ok', t('lic.ok'));
+      renderPass();
+      toast(t('lic.ok'));
+      if (state.activeId) fillMemorial(state.activeId);
+      if ($('#mAlbum').classList.contains('open')) renderAlbum();
+    });
   }
 
   /* legacy entry point — older notes and the v2 suite call this 'keepsake' */

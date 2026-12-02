@@ -203,6 +203,21 @@ RH.I18N = {
     'pass.order': 'Order the 3D portrait',
     'pass.redirect': 'Opening the secure checkout in a new tab…',
     'pass.thanks': 'Thank you — your payment went through. Your receipt is on its way by email. If your pass has not opened within a day, write to hello@pawlit.app and we will set it up.',
+    'lic.title': 'Already subscribed?',
+    'lic.sub': 'Enter the license key from your Pawlit Plus receipt email — it starts with PAWLIT.',
+    'lic.label': 'License key',
+    'lic.placeholder': 'PAWLIT-XXXX-XXXX-XXXX',
+    'lic.activate': 'Activate',
+    'lic.checking': 'Checking your key…',
+    'lic.empty': 'Paste the license key from your receipt first.',
+    'lic.invalid': 'That key was not found, or it is no longer active. Check the receipt email, or write to hello@pawlit.app.',
+    'lic.expired': 'That key expired on {date}.',
+    'lic.other': 'That key belongs to another product, not Pawlit Plus.',
+    'lic.limited': 'This key is already active on the maximum number of devices. Turn it off on an old device first, or write to hello@pawlit.app.',
+    'lic.server': 'The license server did not answer properly. Please try again in a moment.',
+    'lic.offline': 'Could not reach the license server. Check your connection and try again.',
+    'lic.ok': 'Pawlit Plus is active on this device. Thank you.',
+    'lic.active': 'Pawlit Plus · active on this device',
     'pass.support': 'Contact',
     'cloud.offline': 'The shared hill could not be reached — this device is holding your changes.',
     'pass.copy': 'Copy invite link',
@@ -816,6 +831,21 @@ RH.I18N = {
     'pass.order': '실사 3D 주문하기',
     'pass.redirect': '결제 창을 새 탭에서 열었어요.',
     'pass.thanks': '고마워요 — 결제가 완료됐어요. 영수증은 이메일로 가요. 하루가 지나도 패스가 열리지 않으면 hello@pawlit.app으로 알려주세요.',
+    'lic.title': '이미 구독 중이신가요?',
+    'lic.sub': 'Pawlit Plus 영수증 메일에 있는 라이선스 키(PAWLIT-…)를 입력해 주세요.',
+    'lic.label': '라이선스 키',
+    'lic.placeholder': 'PAWLIT-XXXX-XXXX-XXXX',
+    'lic.activate': '활성화',
+    'lic.checking': '키를 확인하고 있어요…',
+    'lic.empty': '영수증에 있는 라이선스 키를 먼저 붙여 넣어 주세요.',
+    'lic.invalid': '키를 찾을 수 없거나 더 이상 유효하지 않아요. 영수증 메일을 확인하시고, 계속 안 되면 hello@pawlit.app으로 알려 주세요.',
+    'lic.expired': '이 키는 {date}에 만료되었어요.',
+    'lic.other': '이 키는 Pawlit Plus가 아닌 다른 상품의 키예요.',
+    'lic.limited': '이 키는 이미 최대 기기 수에서 사용 중이에요. 예전 기기에서 해제하시거나 hello@pawlit.app으로 알려 주세요.',
+    'lic.server': '라이선스 서버가 잠시 응답하지 않았어요. 조금 뒤에 다시 시도해 주세요.',
+    'lic.offline': '라이선스 서버에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요.',
+    'lic.ok': '이 기기에서 Pawlit Plus가 켜졌어요. 고마워요.',
+    'lic.active': 'Pawlit Plus · 이 기기에서 사용 중',
     'pass.support': '문의',
     'cloud.offline': '공유 언덕에 잠시 닿지 못했어요 — 적어둔 마음은 이 기기에 먼저 쌓아 둘게요.',
     'pass.copy': '초대 링크 복사',
@@ -1771,6 +1801,30 @@ RH.CHECKOUT = {
 RH.checkoutUrl = function (kind) {
   if (RH.pricingRegion() !== 'intl') return '';
   return RH.CHECKOUT[kind] || '';
+};
+
+/* ------------------------------------------------------------
+   License keys — a buyer who already pays for Pawlit Plus can open
+   the pass on another browser by entering the key Polar emails with
+   the receipt. Only the overseas market has a paid product, so the
+   box never appears on a Korean connection.
+
+   One "Pawlit Plus access" benefit is granted by both subscription
+   products (monthly and yearly), and Polar's public customer-portal
+   endpoints check the key without any server of ours in between.
+   ------------------------------------------------------------ */
+RH.LICENSE = {
+  organizationId: '3703f1e6-a7ff-4b73-b2a1-d24f030803bf',
+  benefitId: 'e9b699b0-08e2-4410-bc03-625a49cedb7e',
+  api: {
+    validate: 'https://api.polar.sh/v1/customer-portal/license-keys/validate',
+    activate: 'https://api.polar.sh/v1/customer-portal/license-keys/activate'
+  }
+};
+
+/* true only where a paid product exists and the benefit is wired up */
+RH.licenseAvailable = function () {
+  return RH.pricingRegion() === 'intl' && !!(RH.LICENSE && RH.LICENSE.benefitId);
 };
 
 /* fictional shelter notices — clearly labelled as examples in the UI.
