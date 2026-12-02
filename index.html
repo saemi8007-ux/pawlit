@@ -24,6 +24,19 @@
 <link rel="apple-touch-icon" href="assets/pawlit-icon-192.png" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="stylesheet" href="styles.css" />
+<script>
+/* set the reading language before the first paint: an overseas visitor should
+   never see a Korean intro while the 3D app is still waking up */
+(function () {
+  var lang = 'ko';
+  try {
+    var p = JSON.parse(localStorage.getItem('rh.prefs.v1') || 'null');
+    var nav = String(navigator.language || 'en').toLowerCase();
+    lang = (p && (p.lang === 'ko' || p.lang === 'en')) ? p.lang : (nav.indexOf('ko') === 0 ? 'ko' : 'en');
+  } catch (e) {}
+  document.documentElement.lang = lang;
+})();
+</script>
 </head>
 <body class="theme-sunset is-intro">
 
@@ -292,15 +305,15 @@
     <div class="intro-bg" aria-hidden="true"></div>
     <div class="intro-veil" aria-hidden="true"></div>
     <div class="intro-card">
-      <p class="kicker" data-i18n="intro.kicker">먼저 달려간 아이들을 위한 언덕</p>
-      <h1 data-i18n="intro.title">포우릿</h1>
+      <p class="kicker" data-i18n="intro.kicker"><span lang="ko">먼저 달려간 아이들을 위한 자리</span><span lang="en">a quiet place for the ones who ran ahead</span></p>
+      <h1 data-i18n="intro.title"><span lang="ko">포우릿</span><span lang="en">Pawlit</span></h1>
       <p class="intro-brand-en" data-i18n="brand.en">Pawlit</p>
-      <p class="lead" data-i18n="intro.body">다리 너머의 언덕은 언제나 노을빛이에요. 걸어 들어가 곁에 앉아보고, 꽃 한 송이를 두고 오세요.</p>
+      <p class="lead" data-i18n="intro.body"><span lang="ko">다리 너머, 포우릿은 작은 불빛을 켜 두었어요. 걸어 들어가 곁에 앉아보고, 꽃 한 송이를 두고 오세요.</span><span lang="en">Beyond the bridge, Pawlit keeps a small light on. Walk in, sit with them, and leave a flower.</span></p>
       <button class="btn-enter" id="btnEnter">
-        <span data-i18n="intro.enter">걸어 들어가기</span>
+        <span data-i18n="intro.enter"><span lang="ko">걸어 들어가기</span><span lang="en">Walk in</span></span>
         <span class="btn-enter-ico" aria-hidden="true">→</span>
       </button>
-      <p class="intro-note" id="introNote" data-i18n="intro.loading">언덕을 깨우는 중…</p>
+      <p class="intro-note" id="introNote" data-i18n="intro.loading"><span lang="ko">포우릿을 깨우는 중…</span><span lang="en">Waking Pawlit…</span></p>
     </div>
   </div>
 
