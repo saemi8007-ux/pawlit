@@ -101,8 +101,8 @@
     this.hallSlot = {};
     this.hallSign = null;
 
-    scene.fog = new THREE.Fog(0xF3E2CB, 17, 58);
-    scene.background = new THREE.Color(0xF3E2CB);
+    scene.fog = new THREE.Fog(0xEBD4B6, 18, 115);
+    scene.background = new THREE.Color(0xF1DDC2);
 
     /* ---------- textures ---------- */
     const marble = U.marbleTex();
@@ -242,10 +242,37 @@
     this.shaft = shaft;
 
     /* ---------- walls ---------- */
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.h), M.wall);
-    back.position.set(0, ROOM.h / 2, ROOM.wallZ);
-    back.receiveShadow = true;
-    scene.add(back);
+    /* the back of the vestibule is now a wide archway into the corridor of
+       places — the columbarium itself runs away behind it (v13) */
+    const ARCH = { w: 5.0, h: 4.5 };
+    const sideW = (ROOM.w - ARCH.w) / 2;
+    [-1, 1].forEach(sx => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(sideW, ROOM.h, 0.6), M.wall);
+      p.position.set(sx * (ARCH.w / 2 + sideW / 2), ROOM.h / 2, ROOM.wallZ - 0.3);
+      p.receiveShadow = true;
+      scene.add(p);
+    });
+    const header = new THREE.Mesh(new THREE.BoxGeometry(ARCH.w, ROOM.h - ARCH.h, 0.6), M.wall);
+    header.position.set(0, ARCH.h + (ROOM.h - ARCH.h) / 2, ROOM.wallZ - 0.3);
+    scene.add(header);
+    /* warm wooden trim around the arch, and a soft light from the corridor */
+    const trimMat = M.woodLight;
+    [-1, 1].forEach(sx => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.26, ARCH.h + 0.2, 0.82), trimMat);
+      post.position.set(sx * (ARCH.w / 2 + 0.02), ARCH.h / 2, ROOM.wallZ - 0.24);
+      scene.add(post);
+    });
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(ARCH.w + 0.52, 0.30, 0.82), trimMat);
+    lintel.position.set(0, ARCH.h + 0.06, ROOM.wallZ - 0.24);
+    scene.add(lintel);
+    const archGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: U.glowTex(), color: 0xFFDCAC, transparent: true, opacity: 0.10, depthWrite: false,
+      blending: THREE.AdditiveBlending, fog: true
+    }));
+    archGlow.scale.set(7, 5, 1);
+    archGlow.position.set(0, 3.0, ROOM.wallZ - 2.2);
+    scene.add(archGlow);
+    this.arch = ARCH;
 
     [-1, 1].forEach(sx => {
       const side = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.d, ROOM.h), M.wall);
@@ -297,14 +324,16 @@
     this.wallZ = ROOM.wallZ;
     this.slotIndex = 0;
 
-    /* the hall's name, hung above the places */
+    /* the hall's name, hung above the archway into the corridor */
     this.hallSign = this.makeHallSign();
     scene.add(this.hallSign.mesh);
 
-    /* twelve compartments, like a real columbarium — the ones that hold a
-       companion are filled by its niche, the others wait quietly */
+    /* v13 — the columbarium corridor: a thousand places per hall, five tiers
+       high on either wall, running ten bays (A~J) away from the vestibule */
+    this.cellMesh = {};
     this.compartments = [];
-    this.buildCompartments();
+    this.buildCorridor();
+    this.buildCellGrid();
 
     /* ---------- central altar ---------- */
     const altar = new THREE.Group();
@@ -457,8 +486,8 @@
       scene.add(wallGlow);
     });
 
-    this.env = { exposure: 1.0, shaft: 0.075, lamp: 14, key: 1.85, hemi: 0.86, fog: new THREE.Color('#F3E2CB') };
-    this.target = { exposure: 1.0, shaft: 0.075, lamp: 14, key: 1.85, hemi: 0.86, fog: new THREE.Color('#F3E2CB') };
+    this.env = { exposure: 1.0, shaft: 0.075, lamp: 14, key: 1.85, hemi: 0.86, fog: new THREE.Color('#F1DDC2') };
+    this.target = { exposure: 1.0, shaft: 0.075, lamp: 14, key: 1.85, hemi: 0.86, fog: new THREE.Color('#F1DDC2') };
   };
 
   /* ---------- builders for urns, candles, flowers, treats ---------- */
@@ -1217,53 +1246,452 @@
     return t;
   };
 
-  RH.Sanctuary.prototype.buildCompartments = function () {
-    const scene = this.scene;
-    const recessMat = new THREE.MeshStandardMaterial({ color: 0xE7D2B4, roughness: 1 });
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0xD8BC96, roughness: 0.85 });
-    this.compartmentMats = { recess: recessMat, frame: frameMat };
-    for (let i = 0; i < RH.SLOTS_PER_HALL; i++) {
-      const pose = this.slotPose(i);
-      const g = new THREE.Group();
-      g.position.set(pose.x, pose.y, pose.z);
-      const recess = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.4), recessMat);
-      recess.position.set(0, 0.02, -0.06);
-      g.add(recess);
-      [-1, 1].forEach(sx => {
-        const side = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.56, 0.16), frameMat);
-        side.position.set(sx * 1.2, 0.02, 0.04);
-        g.add(side);
-      });
-      [1, -1].forEach(sy => {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.09, 0.16), frameMat);
-        bar.position.set(0, sy * 1.28 + 0.02, 0.04);
-        g.add(bar);
-      });
-      const plate = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.72, 0.27),
-        new THREE.MeshBasicMaterial({ map: this.numberPlateTex(String(i + 1).padStart(2, '0')), transparent: true })
-      );
-      plate.position.set(0, -1.12, 0.09);
-      g.add(plate);
-      g.userData.slot = i;
-      scene.add(g);
-      this.compartments.push(g);
+  /* a frame with an opening, extruded — one geometry for 1,000 places */
+  function frameRingGeo(w, h, border, depth) {
+    const W = w + border * 2, H = h + border * 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(-W / 2, -H / 2);
+    shape.lineTo(W / 2, -H / 2);
+    shape.lineTo(W / 2, H / 2);
+    shape.lineTo(-W / 2, H / 2);
+    shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-w / 2, -h / 2);
+    hole.lineTo(-w / 2, h / 2);
+    hole.lineTo(w / 2, h / 2);
+    hole.lineTo(w / 2, -h / 2);
+    hole.closePath();
+    shape.holes.push(hole);
+    const gr = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false, curveSegments: 1 });
+    gr.translate(0, 0, -depth / 2 + 0.015);
+    return gr;
+  }
+
+  /* an open-fronted hollow, seen from inside — the hollow of one place */
+  function openBoxGeo(w, h, d) {
+    const hw = w / 2, hh = h / 2;
+    const quads = [];
+    const add = (p) => quads.push({ p: p, uv: [0, 0, 1, 0, 1, 1, 0, 1] });
+    add([[-hw, -hh, -d], [hw, -hh, -d], [hw, hh, -d], [-hw, hh, -d]]);          // back
+    add([[-hw, -hh, 0], [-hw, -hh, -d], [-hw, hh, -d], [-hw, hh, 0]]);          // left
+    add([[hw, -hh, -d], [hw, -hh, 0], [hw, hh, 0], [hw, hh, -d]]);              // right
+    add([[-hw, -hh, 0], [hw, -hh, 0], [hw, -hh, -d], [-hw, -hh, -d]]);          // floor
+    add([[-hw, hh, -d], [hw, hh, -d], [hw, hh, 0], [-hw, hh, 0]]);              // ceiling
+    return mergeQuads(quads);
+  }
+
+  /* many flat quads (number plates, bay letters) in one draw call */
+  function mergeQuads(quads) {
+    const pos = [], uv = [], idx = [];
+    let n = 0;
+    quads.forEach(q => {
+      const p = q.p, t = q.uv;
+      for (let k = 0; k < 4; k++) pos.push(p[k][0], p[k][1], p[k][2]);
+      for (let k = 0; k < 8; k++) uv.push(t[k]);
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      n += 4;
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  /* ============================================================
+     v13 — the corridor of places
+     A columbarium in earnest: ten bays (A~J) running away from the
+     vestibule, five tiers of places on either wall, 1,000 in a hall.
+     ============================================================ */
+  RH.Sanctuary.prototype.buildCorridor = function () {
+    const scene = this.scene, M = this.M;
+    const C = RH.COLUMBARIUM;
+    const z0 = C.z0, zEnd = C.endZ, len = z0 - zEnd, midZ = (z0 + zEnd) / 2;
+    const W = C.wallX * 2;
+
+    /* floor — the same marble, stretched down the corridor */
+    const floorMat = M.floor.clone();
+    floorMat.roughness = 0.72;
+    floorMat.color.set(0xE9D7BB);
+    floorMat.map = M.floor.map.clone();
+    floorMat.map.wrapS = floorMat.map.wrapT = THREE.RepeatWrapping;
+    floorMat.map.repeat.set(1.4, 26);
+    floorMat.map.needsUpdate = true;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.5, len), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, 0.004, midZ);
+    scene.add(floor);
+    this.corridorFloor = floor;
+
+    /* the walls the places are set into */
+    const wallMat = M.wall.clone();
+    wallMat.map = M.wall.map.clone();
+    wallMat.map.wrapS = wallMat.map.wrapT = THREE.RepeatWrapping;
+    wallMat.map.repeat.set(len / 7, 1.1);
+    wallMat.map.needsUpdate = true;
+    this.corridorWallMat = wallMat;
+    [-1, 1].forEach(sx => {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(len, C.height), wallMat);
+      w.rotation.y = -sx * Math.PI / 2;
+      w.position.set(sx * (C.wallX + 0.30), C.height / 2, midZ);
+      scene.add(w);
+      const wain = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.50, len), M.wood);
+      wain.position.set(sx * (C.wallX + 0.02), 0.25, midZ);
+      scene.add(wain);
+      const corn = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, len), M.woodLight);
+      corn.position.set(sx * (C.wallX + 0.02), C.height - 0.15, midZ);
+      scene.add(corn);
+    });
+
+    /* ceiling with a warm recessed light running its length */
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0xFFF6E6, roughness: 1 });
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.7, len), ceilMat);
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(0, C.height, midZ);
+    scene.add(ceil);
+    /* one recessed lamp over every bay, instead of a blazing line of light */
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0xFFF4DA, emissive: 0xFFD79A, emissiveIntensity: 0.55, roughness: 0.7
+    });
+    const dummyL = new THREE.Object3D();
+    const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.66, 0.05, 1.25), lampMat, C.bays);
+    const lampRim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.82, 0.06, 1.42), M.woodLight, C.bays);
+    for (let b = 0; b < C.bays; b++) {
+      dummyL.position.set(0, C.height - 0.035, C.z0 - (b + 0.5) * C.bayLen);
+      dummyL.updateMatrix();
+      lamps.setMatrixAt(b, dummyL.matrix);
+      dummyL.position.y = C.height - 0.02;
+      dummyL.updateMatrix();
+      lampRim.setMatrixAt(b, dummyL.matrix);
     }
-    /* the two visible rows sit in front of a soft wooden backdrop */
-    const backdrop = new THREE.Mesh(
-      new THREE.PlaneGeometry(19.4, 7.4),
-      new THREE.MeshStandardMaterial({ color: 0xEAD6B8, roughness: 1 })
+    lamps.instanceMatrix.needsUpdate = true;
+    lampRim.instanceMatrix.needsUpdate = true;
+    scene.add(lampRim);
+    scene.add(lamps);
+
+    /* pillars between the bays, with a wooden cap over each */
+    const pilGeo = new THREE.BoxGeometry(0.32, C.height, 0.40);
+    const capGeo = new THREE.BoxGeometry(0.42, 0.13, 0.50);
+    const pilMat = new THREE.MeshStandardMaterial({ color: 0xF1DFC2, roughness: 0.9 });
+    const pilN = (C.bays + 1) * 2;
+    const pillars = new THREE.InstancedMesh(pilGeo, pilMat, pilN);
+    const caps = new THREE.InstancedMesh(capGeo, M.woodLight, pilN);
+    const dummy = new THREE.Object3D();
+    let pi = 0;
+    for (let b = 0; b <= C.bays; b++) {
+      const z = z0 - b * C.bayLen;
+      [-1, 1].forEach(sx => {
+        dummy.position.set(sx * (C.wallX + 0.03), C.height / 2, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        pillars.setMatrixAt(pi, dummy.matrix);
+        dummy.position.set(sx * (C.wallX + 0.03), C.height - 0.30, z);
+        dummy.updateMatrix();
+        caps.setMatrixAt(pi, dummy.matrix);
+        pi++;
+      });
+    }
+    pillars.instanceMatrix.needsUpdate = true;
+    caps.instanceMatrix.needsUpdate = true;
+    scene.add(pillars);
+    scene.add(caps);
+
+    /* the bay letters, A~J, on the pillar head of every bay */
+    const AS = 512, AC = AS / C.bays;    // one square cell per bay
+    const atlas = U.canvas(AS, AS), ax = atlas.getContext('2d');
+    ax.clearRect(0, 0, AS, AS);
+    ax.textAlign = 'center';
+    ax.textBaseline = 'middle';
+    for (let b = 0; b < C.bays; b++) {
+      const oy = b * AC;
+      const g2 = ax.createLinearGradient(0, oy, 0, oy + AC);
+      g2.addColorStop(0, '#F9E9CD');
+      g2.addColorStop(1, '#E7CBA1');
+      ax.fillStyle = g2;
+      ax.beginPath();
+      if (ax.roundRect) ax.roundRect(3, oy + 3, AC - 6, AC - 6, 8); else ax.rect(3, oy + 3, AC - 6, AC - 6);
+      ax.fill();
+      ax.strokeStyle = 'rgba(176,136,86,0.6)';
+      ax.lineWidth = 1.5;
+      ax.stroke();
+      ax.fillStyle = '#7C5C3A';
+      ax.font = '700 32px Pretendard, sans-serif';
+      ax.fillText(String.fromCharCode(65 + b), AC / 2, oy + AC / 2 + 1);
+    }
+    const bayTex = new THREE.CanvasTexture(atlas);
+    bayTex.colorSpace = THREE.SRGBColorSpace;
+    bayTex.anisotropy = 4;
+    const bayQuads = [];
+    for (let b = 0; b < C.bays; b++) {
+      const z = z0 - b * C.bayLen + 0.215;
+      const v1 = 1 - b / C.bays - 0.006, v0 = 1 - (b + 1) / C.bays + 0.006;
+      [-1, 1].forEach(sx => {
+        const x = sx * 1.62;
+        const w = 0.46, h = 0.46, y = 3.74;
+        bayQuads.push({
+          p: [[x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]],
+          uv: [0.01, v0, 0.99, v0, 0.99, v1, 0.01, v1]
+        });
+      });
+    }
+    const bayMesh = new THREE.Mesh(
+      mergeQuads(bayQuads),
+      new THREE.MeshBasicMaterial({ map: bayTex, transparent: true, side: THREE.DoubleSide })
     );
-    backdrop.position.set(0, 4.5, ROOM.wallZ - 0.14);
-    scene.add(backdrop);
-    this.compartmentBackdrop = backdrop;
+    scene.add(bayMesh);
+
+    /* the quiet end of the corridor */
+    const endWall = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.7, C.height), wallMat);
+    endWall.position.set(0, C.height / 2, zEnd - 0.03);
+    scene.add(endWall);
+    const endArch = new THREE.Mesh(
+      new THREE.ShapeGeometry(archShape(2.6, 3.2), 20),
+      new THREE.MeshBasicMaterial({ color: 0xFFEDCD, fog: true })
+    );
+    endArch.position.set(0, 0.85, zEnd + 0.01);
+    scene.add(endArch);
+    const endBench = new THREE.Group();
+    endBench.position.set(0, 0, zEnd + 1.5);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 0.8), M.wood);
+    seat.position.y = 0.5;
+    endBench.add(seat);
+    const cush = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.7), M.linen);
+    cush.position.y = 0.63;
+    endBench.add(cush);
+    [-0.95, 0.95].forEach(x => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 0.66), M.wood);
+      leg.position.set(x, 0.24, 0);
+      endBench.add(leg);
+    });
+    scene.add(endBench);
+
+    /* a little warm light the length of the corridor */
+    this.corridorLights = [];
+    [0.16, 0.5, 0.84].forEach(f => {
+      const L = new THREE.PointLight(0xFFD9A6, 7, 30, 2);
+      L.position.set(0, C.height - 0.55, z0 - len * f);
+      scene.add(L);
+      this.corridorLights.push(L);
+    });
+    for (let b = 0; b < C.bays; b++) {
+      const z = z0 - (b + 0.5) * C.bayLen;
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: U.glowTex(), color: 0xFFE0B4, transparent: true, opacity: 0.05, depthWrite: false,
+        blending: THREE.AdditiveBlending, fog: true
+      }));
+      glow.scale.set(3.6, 2.4, 1);
+      glow.position.set(0, C.height - 0.55, z);
+      scene.add(glow);
+    }
+  };
+
+  /* the number on every little plate: bay by bay, ten by ten */
+  RH.Sanctuary.prototype.bayNumberAtlas = function () {
+    /* the plate is a long, thin label, so its atlas cell has the same shape */
+    const CW = 128, CH = 36, W = CW * 10, H = CH * 10;
+    const c = U.canvas(W, H), x = c.getContext('2d');
+    x.clearRect(0, 0, W, H);
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    for (let n = 1; n <= 100; n++) {
+      const col = (n - 1) % 10, row = Math.floor((n - 1) / 10);
+      const ox = col * CW, oy = row * CH;
+      x.fillStyle = 'rgba(251,242,226,0.97)';
+      x.beginPath();
+      if (x.roundRect) x.roundRect(ox + 3, oy + 2, CW - 6, CH - 4, 5); else x.rect(ox + 3, oy + 2, CW - 6, CH - 4);
+      x.fill();
+      x.strokeStyle = 'rgba(174,136,90,0.45)';
+      x.lineWidth = 1;
+      x.stroke();
+      x.fillStyle = '#8A6844';
+      x.font = '600 23px Pretendard, sans-serif';
+      x.fillText(String(n).padStart(3, '0'), ox + CW / 2, oy + CH / 2 + 1);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+
+  /* ============================================================
+     v13 — the thousand places, every one of them instanced
+     ============================================================ */
+  RH.Sanctuary.prototype.buildCellGrid = function () {
+    const scene = this.scene;
+    const C = RH.COLUMBARIUM, N = RH.SLOTS_PER_HALL;
+    const dummy = new THREE.Object3D();
+
+    const mk = (geo, mat) => {
+      const m = new THREE.InstancedMesh(geo, mat, N);
+      m.frustumCulled = false;
+      m.castShadow = false;
+      m.receiveShadow = false;
+      scene.add(m);
+      return m;
+    };
+
+    /* the hollow of each place */
+    const recessGeo = openBoxGeo(C.cellW - 0.01, C.cellH - 0.01, 0.27);
+    const recessMat = new THREE.MeshStandardMaterial({ color: 0xE2C8A6, roughness: 1 });
+    const recess = mk(recessGeo, recessMat);
+
+    /* its frame */
+    const frameGeo = frameRingGeo(C.cellW, C.cellH, 0.032, 0.05);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xE9D0AA, roughness: 0.6, metalness: 0.06 });
+    const frame = mk(frameGeo, frameMat);
+
+    /* the glass door */
+    const glassGeo = new THREE.PlaneGeometry(C.cellW - 0.02, C.cellH - 0.02);
+    glassGeo.translate(0, 0, 0.045);
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xFFF6E6, transparent: true, opacity: 0.035, roughness: 0.08, metalness: 0.0,
+      depthWrite: false
+    });
+    const glass = mk(glassGeo, glassMat);
+
+    /* a small waiting urn, and a lit candle, in the places still empty */
+    const urnPts = [[0, 0], [0.042, 0], [0.055, 0.022], [0.050, 0.085], [0.030, 0.120], [0.036, 0.140], [0.034, 0.152], [0, 0.155]]
+      .map(p => new THREE.Vector2(p[0], p[1]));
+    const urnGeo = new THREE.LatheGeometry(urnPts, 10);
+    urnGeo.translate(-0.165, -0.238, -0.03);
+    const urnMat = new THREE.MeshStandardMaterial({ color: 0xF6EAD6, roughness: 0.42, metalness: 0.06 });
+    const urn = mk(urnGeo, urnMat);
+
+    const candleGeo = new THREE.CylinderGeometry(0.024, 0.026, 0.07, 8);
+    candleGeo.translate(0.17, -0.203, -0.03);
+    const candleMat = new THREE.MeshStandardMaterial({ color: 0xFFF6E4, roughness: 0.6, emissive: 0x3A2A16, emissiveIntensity: 0.2 });
+    const candle = mk(candleGeo, candleMat);
+
+    const flameGeo = new THREE.SphereGeometry(0.014, 6, 5);
+    flameGeo.scale(0.8, 1.7, 0.8);
+    flameGeo.translate(0.17, -0.150, -0.03);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xFFD79A, transparent: true, opacity: 0.9, fog: false });
+    const flame = mk(flameGeo, flameMat);
+
+    for (let i = 0; i < N; i++) {
+      const c = RH.cellOf(i);
+      dummy.position.set(c.x, c.y, c.z);
+      dummy.rotation.set(0, c.rotY, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      recess.setMatrixAt(i, dummy.matrix);
+      frame.setMatrixAt(i, dummy.matrix);
+      glass.setMatrixAt(i, dummy.matrix);
+      urn.setMatrixAt(i, dummy.matrix);
+      candle.setMatrixAt(i, dummy.matrix);
+      flame.setMatrixAt(i, dummy.matrix);
+    }
+    [recess, frame, glass, urn, candle, flame].forEach(m => {
+      m.instanceMatrix.needsUpdate = true;
+      m.computeBoundingSphere();
+    });
+
+    [recess, frame, glass].forEach(m => { m.userData.cellGrid = true; });
+    this.cellMesh = { recess: recess, frame: frame, glass: glass, urn: urn, candle: candle, flame: flame };
+    this.cellBaseMat = urn.instanceMatrix.array.slice();
+    this.compartmentMats = { recess: recessMat, frame: frameMat, glass: glassMat };
+
+    /* the number plate under every place — one merged mesh per bay */
+    this.plateMeshes = [];
+    for (let bay = 0; bay < C.bays; bay++) {
+      const tex = this.bayNumberAtlas(bay);
+      const quads = [];
+      for (let k = 0; k < C.perBay; k++) {
+        const c = RH.cellOf(bay * C.perBay + k);
+        const col = (c.num - 1) % 10, row = Math.floor((c.num - 1) / 10);
+        const u0 = col / 10 + 0.006, u1 = (col + 1) / 10 - 0.006;
+        const v1 = 1 - row / 10 - 0.006, v0 = 1 - (row + 1) / 10 + 0.006;
+        const w = 0.30, h = 0.082;
+        const y = c.y - (C.cellH / 2 + 0.044);
+        const xp = c.side < 0 ? c.x + 0.058 : c.x - 0.058;
+        const p = c.side < 0
+          ? [[xp, y - h / 2, c.z + w / 2], [xp, y - h / 2, c.z - w / 2], [xp, y + h / 2, c.z - w / 2], [xp, y + h / 2, c.z + w / 2]]
+          : [[xp, y - h / 2, c.z - w / 2], [xp, y - h / 2, c.z + w / 2], [xp, y + h / 2, c.z + w / 2], [xp, y + h / 2, c.z - w / 2]];
+        quads.push({ p: p, uv: [u0, v0, u1, v0, u1, v1, u0, v1] });
+      }
+      const mesh = new THREE.Mesh(
+        mergeQuads(quads),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+      );
+      scene.add(mesh);
+      this.plateMeshes.push(mesh);
+    }
+
+    /* which places hold a companion, hall by hall */
+    this.hallSeat = {};
+    RH.HALLS.forEach(h => { this.hallSeat[h.id] = new Array(N).fill(null); });
+  };
+
+  /* hide the waiting urn and candle of the places that hold a companion */
+  RH.Sanctuary.prototype.markSeats = function (hallId) {
+    if (!this.cellMesh || !this.cellBaseMat) return;
+    const seats = this.hallSeat[hallId] || [];
+    const arrs = [this.cellMesh.urn, this.cellMesh.candle, this.cellMesh.flame];
+    const base = this.cellBaseMat;
+    arrs.forEach(m => {
+      const a = m.instanceMatrix.array;
+      for (let i = 0; i < RH.SLOTS_PER_HALL; i++) {
+        const off = i * 16;
+        if (seats[i]) {
+          for (let k = 0; k < 16; k++) a[off + k] = 0;
+        } else {
+          for (let k = 0; k < 16; k++) a[off + k] = base[off + k];
+        }
+      }
+      m.instanceMatrix.needsUpdate = true;
+    });
+  };
+
+  /* a warm ring that says “this is the place” for a few seconds */
+  RH.Sanctuary.prototype.highlightSeat = function (idx) {
+    const C = RH.COLUMBARIUM;
+    if (!this.seatHalo) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(
+        frameRingGeo(C.cellW + 0.12, C.cellH + 0.12, 0.025, 0.03),
+        new THREE.MeshBasicMaterial({ color: 0xFFC983, transparent: true, opacity: 0.85, fog: false })
+      );
+      g.add(ring);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: U.glowTex(), color: 0xFFD9A0, transparent: true, opacity: 0.34, depthWrite: false,
+        blending: THREE.AdditiveBlending, fog: false
+      }));
+      halo.scale.set(1.15, 1.15, 1);
+      g.add(halo);
+      this.seatHalo = g;
+      this.scene.add(g);
+    }
+    const c = RH.cellOf(idx);
+    this.seatHalo.position.set(c.x, c.y, c.z);
+    this.seatHalo.rotation.set(0, c.rotY, 0);
+    this.seatHalo.visible = true;
+    this.seatHaloAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  };
+
+  /* a companion's place: a warm, spread-out seat found from its name */
+  RH.Sanctuary.prototype.takeSeat = function (hallId, id) {
+    const seats = this.hallSeat[hallId] || (this.hallSeat[hallId] = new Array(RH.SLOTS_PER_HALL).fill(null));
+    const s = String(id || '');
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    let idx = h % RH.SLOTS_PER_HALL;
+    let step = 1 + (h % 997);
+    while (seats[idx]) idx = (idx + step) % RH.SLOTS_PER_HALL;
+    seats[idx] = id;
+    return idx;
+  };
+
+  RH.Sanctuary.prototype.seatOf = function (dogId) {
+    const N = this.niches.find(n => n.dogId === dogId);
+    return N ? N.index : -1;
   };
 
   /* ============================================================
      v11 — the halls of the columbarium
      ============================================================ */
   RH.Sanctuary.prototype.makeHallSign = function () {
-    const W = 1024, H = 220;
+    const W = 1024, H = 264;
     const c = U.canvas(W, H), x = c.getContext('2d');
     x.clearRect(0, 0, W, H);
     /* a slim wooden plaque with a gold line, hung over the places */
@@ -1286,8 +1714,8 @@
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.42), mat);
-    mesh.position.set(0, 8.12, ROOM.wallZ + 0.08);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.9), mat);
+    mesh.position.set(0, 5.66, ROOM.wallZ + 0.32);
     const out = { mesh: mesh, canvas: c, ctx: x, tex: tex };
     this.paintHallSign(out, RH.HALLS[0]);
     return out;
@@ -1311,11 +1739,11 @@
     x.textBaseline = 'middle';
     const lang = (document.documentElement.lang === 'en') ? 'en' : 'ko';
     x.fillStyle = '#8A6A48';
-    x.font = '700 62px Pretendard, sans-serif';
-    x.fillText(lang === 'en' ? (hall.no.en + ' · ' + hall.en) : (hall.no.ko + ' · ' + hall.ko), W / 2, 92);
-    x.fillStyle = 'rgba(122, 94, 66, 0.78)';
+    x.font = '700 64px Pretendard, sans-serif';
+    x.fillText(lang === 'en' ? (hall.no.en + ' · ' + hall.en) : (hall.no.ko + ' · ' + hall.ko), W / 2, 108);
+    x.fillStyle = 'rgba(116, 88, 60, 0.86)';
     x.font = '500 34px Pretendard, sans-serif';
-    x.fillText(hall.line[lang], W / 2, 158);
+    x.fillText(hall.line[lang], W / 2, 186);
     sign.tex.needsUpdate = true;
   };
 
@@ -1339,11 +1767,13 @@
     }
     if (this.hemi) this.hemi.color.set(H.light);
     if (this.compartmentMats) {
-      this.compartmentMats.recess.color.set(H.wall);
-      this.compartmentMats.frame.color.set(H.accent);
+      if (this.compartmentMats.recess) this.compartmentMats.recess.color.set(H.wall);
+      if (this.compartmentMats.frame) this.compartmentMats.frame.color.set(H.accent);
     }
+    if (this.corridorWallMat) this.corridorWallMat.color.set(H.wall);
     if (this.compartmentBackdrop) this.compartmentBackdrop.material.color.set(H.wall);
     if (this.hallSign) this.paintHallSign(this.hallSign, H);
+    this.markSeats(hall);
     return hall;
   };
 
@@ -1351,114 +1781,84 @@
      Niche creation
      ============================================================ */
   RH.Sanctuary.prototype.slotPose = function (i) {
-    const cols = 6;
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x = -7.5 + col * 3.0;
-    const y = row === 0 ? 2.25 : 5.75;
-    return { x, y, z: ROOM.wallZ };
+    return RH.cellOf(i);
   };
 
+  /* a place that holds a companion: a small warm room in the wall, with the
+     portrait, the urn and a light — and a name plate under it */
   RH.Sanctuary.prototype.addNiche = function (dog) {
     const hall = RH.hallOf(dog);
-    const used = this.hallSlot[hall] || 0;
-    const idx = used % RH.SLOTS_PER_HALL;
-    this.hallSlot[hall] = used + 1;
-    this.slotIndex++;
-    const pose = this.slotPose(idx);
+    const idx = this.takeSeat(hall, dog.id);
+    const pose = RH.cellOf(idx);
+    const C = RH.COLUMBARIUM;
+
     const g = new THREE.Group();
     g.position.set(pose.x, pose.y, pose.z);
+    g.rotation.y = pose.rotY;
     g.userData.nicheId = dog.id;
     this.scene.add(g);
-
-    const N = { dogId: dog.id, dog, hall: hall, group: g, center: new THREE.Vector3(pose.x, pose.y, pose.z + 0.5), index: idx, offerings: {} };
     g.visible = hall === this.hallId;
 
-    // recess (warm interior)
-    const bpCanvas = U.canvas(256, 256);
+    const N = {
+      dogId: dog.id, dog: dog, hall: hall, group: g, index: idx,
+      center: new THREE.Vector3(pose.x - pose.side * 0.10, pose.y, pose.z),
+      offerings: {}
+    };
+
+    /* a warm interior, brightest around the portrait */
+    const bpCanvas = U.canvas(128, 128);
     const bpCtx = bpCanvas.getContext('2d');
-    const bpg = bpCtx.createRadialGradient(128, 120, 10, 128, 130, 190);
-    bpg.addColorStop(0, '#FFF8EA');
-    bpg.addColorStop(0.55, '#F1DFC4');
-    bpg.addColorStop(1, '#D9BC97');
-    bpCtx.fillStyle = bpg; bpCtx.fillRect(0, 0, 256, 256);
+    const bpg = bpCtx.createRadialGradient(64, 54, 4, 64, 66, 98);
+    bpg.addColorStop(0, '#FFF9EC');
+    bpg.addColorStop(0.6, '#F4E3C9');
+    bpg.addColorStop(1, '#DCC1A1');
+    bpCtx.fillStyle = bpg;
+    bpCtx.fillRect(0, 0, 128, 128);
     const backPanel = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.34, 2.44),
-      new THREE.MeshStandardMaterial({ map: U.tex(bpCanvas), color: 0xffffff, roughness: 1 })
+      new THREE.PlaneGeometry(C.cellW - 0.06, C.cellH - 0.06),
+      new THREE.MeshStandardMaterial({ map: U.tex(bpCanvas), roughness: 1 })
     );
-    backPanel.position.set(0, 0.02, 0.02);
+    backPanel.position.set(0, 0, -0.20);
     g.add(backPanel);
 
-    const recessMat = new THREE.MeshStandardMaterial({ color: 0xD3B58E, roughness: 1 });
-    [-1, 1].forEach(sx => {
-      const w = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.44, 1.04), recessMat);
-      w.position.set(sx * 1.17, 0.02, 0.52);
-      g.add(w);
-    });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.10, 1.04), recessMat);
-    top.position.set(0, 1.24, 0.52);
-    g.add(top);
-
-    // frame — the niche carcass keeps its warm plaster tone
-    const structMat = new THREE.MeshStandardMaterial({ color: 0xF0DCBC, roughness: 0.74 });
-    const mkBar = (w, h, x, y, d) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d || 0.17), structMat);
-      b.position.set(x, y, 0.52);
-      b.castShadow = true;
-      g.add(b);
-    };
-    mkBar(2.62, 0.19, 0, 1.35);
-    mkBar(0.19, 2.66, -1.215, 0.02);
-    mkBar(0.19, 2.66, 1.215, 0.02);
-    // shelf
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.10, 1.06), structMat);
-    shelf.position.set(0, -1.25, 0.52);
-    shelf.receiveShadow = true;
-    g.add(shelf);
-    N.shelf = shelf;
-    mkBar(2.62, 0.17, 0, -1.36, 0.19);
-
-    // urn — held in its own group so its finish can be swapped
+    /* the urn, holding the companion's name */
     const urnHolder = new THREE.Group();
-    urnHolder.position.set(-0.82, -1.20, 0.24);
+    urnHolder.position.set(-0.165, -0.238, -0.02);
     g.add(urnHolder);
     N.urnHolder = urnHolder;
-    const urn0 = this.makeUrn(1.18, 'cream', dog.name);
-    urnHolder.add(urn0);
+    N.urnScale = 0.30;
+    urnHolder.add(this.makeUrn(N.urnScale, 'cream', dog.name));
     N.urnStyle = 'cream';
 
-    // photo frames — one for the companion, one for the family, one small memory frame
+    /* frames — the portrait, a family photo, one small memory */
     const frameMat = new THREE.MeshStandardMaterial({
       color: FRAME_STYLES.wood.color, roughness: FRAME_STYLES.wood.rough, metalness: FRAME_STYLES.wood.metal
     });
-    frameMat.map = this.frameGrainTex();
     N.frameMat = frameMat;
     N.frameStyle = 'wood';
 
-    const makeFrame = (w, h, x, z, opts) => {
+    const makeFrame = (w, h, x, y, z, opts) => {
       const o = opts || {};
       const fg = new THREE.Group();
-      fg.position.set(x, -1.195 + h / 2, z);
+      fg.position.set(x, y, z);
       if (o.rotY) fg.rotation.y = o.rotY;
       if (o.lean) fg.rotation.x = o.lean;
       g.add(fg);
-      const border = new THREE.Mesh(new THREE.BoxGeometry(w + 0.13, h + 0.13, 0.05), frameMat);
-      border.castShadow = true;
+      const border = new THREE.Mesh(new THREE.BoxGeometry(w + 0.046, h + 0.046, 0.02), frameMat);
+      border.position.z = -0.022;
       fg.add(border);
-      const mat = new THREE.MeshStandardMaterial({ map: o.placeholder || U.pawPlaceholder(dog.name, dog.fur), roughness: 0.8 });
+      const mat = new THREE.MeshStandardMaterial({
+        map: o.placeholder || U.pawPlaceholder(dog.name, dog.fur), roughness: 0.8,
+        emissive: 0x2A1C0E, emissiveIntensity: 0.10
+      });
       const inner = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-      inner.position.z = 0.03;
+      inner.position.z = 0.012;
       fg.add(inner);
-      if (!o.noStand) {
-        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.04, Math.min(0.2, h * 0.3), 0.04), new THREE.MeshStandardMaterial({ color: 0xB08E68, roughness: 0.7 }));
-        stand.position.set(0, -h / 2 - 0.04, -0.03);
-        fg.add(stand);
-      }
       return { group: fg, mesh: inner };
     };
-    const dogFrame = makeFrame(0.84, 1.04, -0.02, 0.14);
-    const famFrame = makeFrame(0.46, 0.60, 0.76, 0.17);
-    const miniFrame = makeFrame(0.26, 0.34, 0.97, 0.72, { lean: -0.16, rotY: -0.32, noStand: true, placeholder: this.miniPlaceholder(dog) });
+    const dogFrame = makeFrame(0.27, 0.33, 0.075, 0.005, -0.085, { lean: -0.04 });
+    const famFrame = makeFrame(0.10, 0.125, 0.212, -0.150, -0.105, { rotY: -0.10 });
+    const miniFrame = makeFrame(0.072, 0.092, -0.208, 0.120, -0.105, { rotY: 0.10 });
     N.frameMesh = dogFrame.mesh;
     N.frameGroup = dogFrame.group;
     N.familyMesh = famFrame.mesh;
@@ -1466,71 +1866,53 @@
     N.miniMesh = miniFrame.mesh;
     N.miniGroup = miniFrame.group;
 
-    /* a little picture light over the portrait, so the photo is the first thing seen */
+    /* the picture light over the portrait */
     const picLampMat = new THREE.MeshStandardMaterial({
-      color: 0xFFF3D4, emissive: 0xFFC276, emissiveIntensity: 1.25, roughness: 0.45
+      color: 0xFFF3D4, emissive: 0xFFC276, emissiveIntensity: 1.2, roughness: 0.45
     });
-    const picBar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.04, 0.04), picLampMat);
-    picBar.position.set(-0.02, -0.06, 0.30);
+    const picBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.014, 0.014), picLampMat);
+    picBar.position.set(0.075, 0.180, -0.03);
     g.add(picBar);
     const picGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: U.glowTex(), color: 0xFFDCA8, transparent: true, opacity: 0.34, depthWrite: false,
+      map: U.glowTex(), color: 0xFFDCA8, transparent: true, opacity: 0.30, depthWrite: false,
       blending: THREE.AdditiveBlending, fog: false
     }));
-    picGlow.scale.set(1.5, 1.5, 1);
-    picGlow.position.set(-0.02, -0.16, 0.34);
+    picGlow.scale.set(0.52, 0.52, 1);
+    picGlow.position.set(0.075, 0.10, 0.01);
     g.add(picGlow);
     N.picGlow = picGlow;
 
-    // nameplate
-    const plateCanvas = U.canvas(512, 128);
+    /* the name plate, under the portrait */
+    const plateCanvas = U.canvas(256, 64);
     const pc = plateCanvas.getContext('2d');
-    pc.fillStyle = '#F4E4CB'; pc.fillRect(0, 0, 512, 128);
-    pc.strokeStyle = 'rgba(180,140,90,0.55)'; pc.lineWidth = 4; pc.strokeRect(6, 6, 500, 116);
+    pc.fillStyle = '#F4E4CB';
+    pc.fillRect(0, 0, 256, 64);
+    pc.strokeStyle = 'rgba(180,140,90,0.55)';
+    pc.lineWidth = 3;
+    pc.strokeRect(3, 3, 250, 58);
     pc.fillStyle = '#6B4E34';
-    pc.font = '700 56px Pretendard, sans-serif';
-    pc.textAlign = 'center'; pc.textBaseline = 'middle';
-    pc.fillText((dog.name || '').slice(0, 14), 256, 68);
+    pc.font = '700 32px Pretendard, sans-serif';
+    pc.textAlign = 'center';
+    pc.textBaseline = 'middle';
+    pc.fillText((dog.name || '').slice(0, 12), 128, 34);
     const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.62, 0.155),
+      new THREE.PlaneGeometry(0.26, 0.065),
       new THREE.MeshStandardMaterial({ map: U.tex(plateCanvas), roughness: 0.55 })
     );
-    plate.position.set(0, -1.55, 0.58);
+    plate.position.set(0.075, -0.212, -0.02);
     g.add(plate);
 
-    // hanging lantern inside the niche
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 6), new THREE.MeshStandardMaterial({ color: 0x8A6B4A, roughness: 0.9 }));
-    cord.position.set(0, 1.0, 0.42);
-    g.add(cord);
-    const lampBall = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), new THREE.MeshStandardMaterial({
-      color: 0xFFF6DC, emissive: 0xFFC978, emissiveIntensity: 1.5, roughness: 0.6
-    }));
-    lampBall.position.set(0, 0.79, 0.42);
-    g.add(lampBall);
-    const lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: U.glowTex(), color: 0xFFD49A, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
-    }));
-    lampHalo.scale.set(1.15, 1.15, 1);
-    lampHalo.position.copy(lampBall.position);
-    g.add(lampHalo);
-
-    // soft halo above the niche
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: U.glowTex(), color: 0xFFD9A0, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
-    }));
-    halo.scale.set(3.0, 3.0, 1);
-    halo.position.set(0, 1.1, 0.7);
-    g.add(halo);
-
-    // keepsakes container (the shelf surface holds every placed item)
+    /* keepsakes rest at the front of the little room */
     const decor = new THREE.Group();
-    decor.position.set(0, -1.195, 0);
+    decor.position.set(0.02, -0.242, -0.155);
+    decor.scale.setScalar(0.16);
     g.add(decor);
     N.decorGroup = decor;
     N.offeringGroup = decor;
 
-    N.center.set(pose.x, pose.y - 0.12, pose.z + 0.62);
+    N.center.set(pose.x - pose.side * 0.10, pose.y, pose.z);
     this.niches.push(N);
+    if (hall === this.hallId) this.markSeats(hall);
     return N;
   };
 
@@ -1630,7 +2012,7 @@
     const holder = N.urnHolder;
     this.clearGroup(holder);
     const nm = N.dog && N.dog.name ? N.dog.name : (N.dogId || '');
-    holder.add(this.makeUrn(1.18, key, nm));
+    holder.add(this.makeUrn(N.urnScale || 1.18, key, nm));
     N.urnStyle = key;
   };
 
@@ -1646,7 +2028,7 @@
       urn.userData.namePlate.material.dispose();
       urn.userData.namePlate.geometry.dispose();
     }
-    const plate = this.makeUrnNamePlate(name, 1.18);
+    const plate = this.makeUrnNamePlate(name, N.urnScale || 1.18);
     if (plate) { urn.add(plate); urn.userData.namePlate = plate; }
     urn.userData.name = name || '';
   };
@@ -1667,11 +2049,54 @@
     const N = this.niches.find(n => n.dogId === dogId);
     if (!N) return null;
     const c = N.center;
-    const ox = Math.max(-8.2, Math.min(8.2, c.x + 0.6));
+    const side = c.x < 0 ? 1 : -1;          // step out into the corridor
     return {
-      pos: new THREE.Vector3(ox, c.y - 0.02, c.z + 2.75),
-      look: new THREE.Vector3(ox, c.y - 0.20, c.z)
+      pos: new THREE.Vector3(c.x + side * 1.28, clamp(c.y - 0.52, 1.32, 2.35), c.z),
+      look: new THREE.Vector3(c.x, c.y - 0.02, c.z)
     };
+  };
+
+  /* a standing spot in the corridor, a few steps before a place */
+  RH.Sanctuary.prototype.approachPose = function (dogId) {
+    const N = this.niches.find(n => n.dogId === dogId);
+    if (!N) return null;
+    const C = RH.COLUMBARIUM;
+    const z = Math.min(N.center.z + 5.4, C.z0 - 0.6);
+    return { pos: new THREE.Vector3(0, 1.62, z), look: new THREE.Vector3(N.center.x, N.center.y, N.center.z) };
+  };
+
+  /* where the visitor may walk: the vestibule, and the corridor inside it */
+  RH.Sanctuary.prototype.limitWalk = function (v) {
+    const C = RH.COLUMBARIUM;
+    const mouthZ = C.z0 + 0.45;
+    if (v.z < mouthZ) {
+      if (Math.abs(v.x) > 1.5) v.z = mouthZ;      // the wall beside the archway
+      else v.x = clamp(v.x, -C.walkHalf, C.walkHalf);
+    } else {
+      v.x = clamp(v.x, -8.6, 8.6);
+    }
+    v.z = clamp(v.z, C.endZ + 1.15, 11.8);
+    return v;
+  };
+
+  RH.Sanctuary.prototype.bayAt = function (z) {
+    const C = RH.COLUMBARIUM;
+    if (z > C.z0 + 0.4) return -1;
+    const b = Math.floor((C.z0 - z) / C.bayLen);
+    return Math.max(0, Math.min(C.bays - 1, b));
+  };
+
+  /* the mouth of one bay, looking down the corridor */
+  RH.Sanctuary.prototype.bayPose = function (b) {
+    const C = RH.COLUMBARIUM;
+    const bay = Math.max(0, Math.min(C.bays - 1, b | 0));
+    const z = Math.min(C.z0 - bay * C.bayLen + 3.15, C.z0 + 1.0);
+    return { pos: new THREE.Vector3(0, 1.62, z), look: new THREE.Vector3(0, 1.55, z - 6) };
+  };
+
+  /* the doorway into the hall — where a visitor arrives */
+  RH.Sanctuary.prototype.entryPose = function () {
+    return { pos: new THREE.Vector3(0, 1.66, 1.9), look: new THREE.Vector3(0, 2.1, RH.COLUMBARIUM.z0) };
   };
 
   /* ============================================================
@@ -1915,6 +2340,16 @@
     this.key.intensity = e.key;
     this.fill1.intensity = e.lamp;
     this.fill2.intensity = e.lamp;
+    if (this.corridorLights) this.corridorLights.forEach(L => { L.intensity = e.lamp * 0.8; });
+    if (this.cellMesh && this.cellMesh.flame) {
+      this.cellMesh.flame.material.opacity = 0.78 + Math.sin(t * 4.2) * 0.12;
+    }
+    if (this.seatHalo && this.seatHalo.visible) {
+      const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      const age = (now - (this.seatHaloAt || 0)) / 1000;
+      if (age > 5) this.seatHalo.visible = false;
+      else this.seatHalo.children[0].material.opacity = 0.55 + Math.sin(t * 3.6) * 0.3;
+    }
     this.shaft.material.uniforms.uOpacity.value = e.shaft * 2.0 + Math.sin(t * 0.6) * 0.012;
 
     // candle flicker

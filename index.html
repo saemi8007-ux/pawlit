@@ -290,6 +290,24 @@
     <div class="hb-list" id="hallList"></div>
   </nav>
 
+  <!-- ───────── the bays of the corridor, and finding one's place (v13) ───────── -->
+  <nav class="col-bar" id="colBar" aria-label="열 이동">
+    <span class="cb-label" data-i18n="col.label">열</span>
+    <div class="cb-list" id="colList"></div>
+    <button class="cb-find" id="btnFindSeat" type="button">
+      <span aria-hidden="true">🔍</span>
+      <span class="cb-find-tx" data-i18n="col.find">자리 찾기</span>
+    </button>
+  </nav>
+  <div class="seat-finder" id="seatFinder" hidden>
+    <div class="sf-row">
+      <input id="seatQuery" type="search" autocomplete="off" data-i18n-ph="col.placeholder" placeholder="이름 또는 자리 (예: A-013)" />
+      <button id="seatGo" type="button" data-i18n="col.go">찾기</button>
+      <button id="seatClose" type="button" class="sf-x" aria-label="닫기">✕</button>
+    </div>
+    <div class="sf-list" id="seatList"></div>
+  </div>
+
   <!-- ───────── bottom dock ───────── -->
   <div class="dock" id="dock">
     <button class="dock-btn primary" id="btnPlace">

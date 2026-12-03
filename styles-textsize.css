@@ -476,6 +476,14 @@ html.text-normal .pf-progress { font-size: 11.8px; }
 @media (max-width: 780px) { html.text-normal .share-head p { font-size: 12.4px; } }
 @media (max-width: 780px) { html.text-normal .sp-text { font-size: 14.2px; } }
 @media (max-width: 780px) { html.text-normal .sp-react-btn { font-size: 11.2px; } }
+html.text-normal .cb-label { font-size: 11.8px; }
+html.text-normal .col-chip { font-size: 14.2px; }
+html.text-normal .cb-find { font-size: 13px; }
+html.text-normal .sf-item b { font-size: 14.8px; }
+html.text-normal .sf-item span { font-size: 12.4px; }
+html.text-normal .sf-empty { font-size: 13px; }
+@media (max-width: 720px) { html.text-normal .col-chip { font-size: 12.4px; } }
+@media (max-width: 720px) { html.text-normal .cb-find { font-size: 11.8px; } }
 
 /* ---------- text-large ---------- */
 html.text-large input, html.text-large textarea, html.text-large select { font-size: 18.8px; }
@@ -947,6 +955,14 @@ html.text-large .pf-progress { font-size: 13.4px; }
 @media (max-width: 780px) { html.text-large .share-head p { font-size: 14.1px; } }
 @media (max-width: 780px) { html.text-large .sp-text { font-size: 16.1px; } }
 @media (max-width: 780px) { html.text-large .sp-react-btn { font-size: 12.7px; } }
+html.text-large .cb-label { font-size: 13.4px; }
+html.text-large .col-chip { font-size: 16.1px; }
+html.text-large .cb-find { font-size: 14.7px; }
+html.text-large .sf-item b { font-size: 16.8px; }
+html.text-large .sf-item span { font-size: 14.1px; }
+html.text-large .sf-empty { font-size: 14.7px; }
+@media (max-width: 720px) { html.text-large .col-chip { font-size: 14.1px; } }
+@media (max-width: 720px) { html.text-large .cb-find { font-size: 13.4px; } }
 
 /* ---------- text-xlarge ---------- */
 html.text-xlarge input, html.text-xlarge textarea, html.text-xlarge select { font-size: 21.3px; }
@@ -1418,3 +1434,11 @@ html.text-xlarge .pf-progress { font-size: 15.2px; }
 @media (max-width: 780px) { html.text-xlarge .share-head p { font-size: 16px; } }
 @media (max-width: 780px) { html.text-xlarge .sp-text { font-size: 18.2px; } }
 @media (max-width: 780px) { html.text-xlarge .sp-react-btn { font-size: 14.4px; } }
+html.text-xlarge .cb-label { font-size: 15.2px; }
+html.text-xlarge .col-chip { font-size: 18.2px; }
+html.text-xlarge .cb-find { font-size: 16.7px; }
+html.text-xlarge .sf-item b { font-size: 19px; }
+html.text-xlarge .sf-item span { font-size: 16px; }
+html.text-xlarge .sf-empty { font-size: 16.7px; }
+@media (max-width: 720px) { html.text-xlarge .col-chip { font-size: 16px; } }
+@media (max-width: 720px) { html.text-xlarge .cb-find { font-size: 15.2px; } }

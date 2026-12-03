@@ -74,7 +74,9 @@
     account: { view: 'form', email: '', error: '', busy: false, claimed: 0, after: null },
     /* v11 — how large the reader wants the words */
     textSize: 'normal',
-    hall: 'hall1'
+    hall: 'hall1',
+    /* v13 — which bay of the corridor the visitor is standing in */
+    bay: -1
   };
 
   let renderer, camera, meadow, sanctuary, raycaster, clock;
@@ -2154,6 +2156,27 @@
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
+    /* ---------- v13 — the bay bar and the place finder ---------- */
+    const findBtn = $('#btnFindSeat');
+    if (findBtn) findBtn.addEventListener('click', () => {
+      const box = $('#seatFinder');
+      if (box && box.classList.contains('is-on')) closeSeatFinder();
+      else openSeatFinder();
+    });
+    const seatQuery = $('#seatQuery');
+    if (seatQuery) {
+      seatQuery.addEventListener('input', () => renderSeatResults(seatQuery.value));
+      seatQuery.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const first = $('#seatList .sf-item');
+          if (first) first.click();
+        }
+      });
+    }
+    const seatCloseBtn = $('#seatClose');
+    if (seatCloseBtn) seatCloseBtn.addEventListener('click', closeSeatFinder);
+
     // touch pad
     $$('#dpad button').forEach(b => {
       const dir = b.dataset.move;
@@ -2195,6 +2218,7 @@
     const open = RH.HALLS.find(h => hallSpaceLeft(h.id) > 0);
     return open ? open.id : RH.HALLS[0].id;
   }
+  function capText(n) { return Number(n).toLocaleString('en-US'); }
   function renderHallBar() {
     const list = $('#hallList');
     if (!list || !sanctuary) return;
@@ -2207,7 +2231,7 @@
       btn.dataset.hall = h.id;
       btn.className = 'hall-chip' + (state.hall === h.id ? ' is-active' : '') +
         (n >= RH.SLOTS_PER_HALL ? ' is-full' : '');
-      btn.title = RH.hallName(h.id, state.lang) + ' · ' + n + '/' + RH.SLOTS_PER_HALL;
+      btn.title = RH.hallName(h.id, state.lang) + ' · ' + capText(n) + '/' + capText(RH.SLOTS_PER_HALL);
       btn.setAttribute('aria-pressed', state.hall === h.id ? 'true' : 'false');
       const num = document.createElement('b');
       num.textContent = h.no[lang];
@@ -2215,12 +2239,163 @@
       nm.textContent = h[lang];
       const cnt = document.createElement('span');
       cnt.className = 'hc-count';
-      cnt.textContent = n + '/' + RH.SLOTS_PER_HALL;
+      cnt.textContent = capText(n) + '/' + capText(RH.SLOTS_PER_HALL);
       btn.appendChild(num); btn.appendChild(nm); btn.appendChild(cnt);
       btn.addEventListener('click', () => applyHall(h.id));
       list.appendChild(btn);
     });
+    renderColBar();
   }
+
+  /* ---------- v13 — the bays of the corridor ---------- */
+  function renderColBar() {
+    const list = $('#colList');
+    if (!list) return;
+    const C = RH.COLUMBARIUM;
+    if (list.children.length !== C.bays) {
+      list.innerHTML = '';
+      for (let b = 0; b < C.bays; b++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.bay = String(b);
+        btn.className = 'col-chip';
+        btn.textContent = String.fromCharCode(65 + b);
+        btn.title = String.fromCharCode(65 + b) + (state.lang === 'en' ? ' bay' : '열');
+        btn.addEventListener('click', () => jumpToBay(b));
+        list.appendChild(btn);
+      }
+    }
+    markBayChip(state.bay);
+  }
+
+  function markBayChip(b) {
+    const list = $('#colList');
+    if (!list) return;
+    Array.prototype.forEach.call(list.children, el => {
+      el.classList.toggle('is-active', Number(el.dataset.bay) === b);
+    });
+  }
+
+  function jumpToBay(b) {
+    if (!sanctuary) return;
+    closeNiche(true);
+    const pose = sanctuary.bayPose(b);
+    camera.position.copy(pose.pos);
+    const d = new THREE.Vector3().subVectors(pose.look, pose.pos);
+    view.yaw = Math.atan2(-d.x, -d.z);
+    view.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+    camera.rotation.set(view.pitch, view.yaw, 0);
+    focusAnim.active = false;
+    hidePetCard();
+    state.bay = b;
+    markBayChip(b);
+    toast(t('col.arrive', { bay: String.fromCharCode(65 + b) }));
+  }
+
+  /* an empty place, tapped in the corridor */
+  function pickSeat(idx) {
+    const seats = sanctuary.hallSeat[sanctuary.hallId] || [];
+    const dogId = seats[idx];
+    if (dogId && dogById(dogId)) { focusNiche(dogId); return; }
+    if (state.nicheId) closeNiche(true);
+    sanctuary.highlightSeat(idx);
+    toast(t('seat.empty', { seat: RH.seatLabel(idx, state.lang) }));
+  }
+
+  function goToSeat(idx) {
+    if (!sanctuary) return;
+    const c = RH.cellOf(idx);
+    closeNiche(true);
+    const px = c.side < 0 ? 0.62 : -0.62;
+    camera.position.set(px, 1.62, c.z + 0.1);
+    const d = new THREE.Vector3(c.x - px, c.y - 1.62, -0.1);
+    view.yaw = Math.atan2(-d.x, -d.z);
+    view.pitch = Math.asin(clamp(d.y / d.length(), -1, 1));
+    camera.rotation.set(view.pitch, view.yaw, 0);
+    focusAnim.active = false;
+    state.bay = c.bay;
+    markBayChip(c.bay);
+    sanctuary.highlightSeat(idx);
+  }
+
+  /* ---------- v13 — find a place by name or by its number ---------- */
+  function seatMatches(q) {
+    const s = (q || '').trim();
+    const out = [];
+    if (!s) return out;
+    const m = s.match(/^([a-jA-J])\s*[-–]?\s*(\d{1,3})$/);
+    if (m) {
+      const bay = m[1].toUpperCase().charCodeAt(0) - 65;
+      const num = parseInt(m[2], 10);
+      if (num >= 1 && num <= 100) {
+        const idx = bay * 100 + (num - 1);
+        const owner = (sanctuary.hallSeat[sanctuary.hallId] || [])[idx];
+        out.push({ idx: idx, dogId: owner || null, name: owner ? (dogById(owner) || {}).name : null, mine: true });
+      }
+    }
+    const low = s.toLowerCase();
+    sanctuary.niches.forEach(n => {
+      if (out.length >= 8) return;
+      if (!n.dog) return;
+      const names = [n.dog.name, n.dog.nameKo].filter(Boolean).map(x => String(x).toLowerCase());
+      if (!names.some(x => x.indexOf(low) >= 0)) return;
+      if (out.some(r => r.dogId === n.dogId)) return;
+      out.push({ idx: n.index, dogId: n.dogId, name: n.dog.name, nameKo: n.dog.nameKo, hall: n.hall });
+    });
+    return out;
+  }
+
+  function renderSeatResults(q) {
+    const list = $('#seatList');
+    if (!list) return;
+    list.innerHTML = '';
+    const rows = seatMatches(q);
+    if (!rows.length) {
+      const p = document.createElement('p');
+      p.className = 'sf-empty';
+      p.textContent = q ? t('col.none') : '';
+      list.appendChild(p);
+      return;
+    }
+    rows.forEach(r => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sf-item';
+      const nm = document.createElement('b');
+      const shown = state.lang === 'ko' ? (r.nameKo || r.name) : (r.name || r.nameKo);
+      nm.textContent = shown || t('seat.empty', { seat: RH.seatLabel(r.idx, state.lang) });
+      const seat = document.createElement('span');
+      const hallId = r.hall || sanctuary.hallId;
+      seat.textContent = RH.hallName(hallId, state.lang) + ' · ' + RH.seatLabel(r.idx, state.lang);
+      b.appendChild(nm);
+      b.appendChild(seat);
+      b.addEventListener('click', () => {
+        if (hallId !== sanctuary.hallId) applyHall(hallId, { silent: true, toast: false });
+        if (r.dogId) focusNiche(r.dogId);
+        else goToSeat(r.idx);
+        closeSeatFinder();
+      });
+      list.appendChild(b);
+    });
+  }
+
+  function openSeatFinder() {
+    const box = $('#seatFinder');
+    if (!box) return;
+    box.hidden = false;
+    requestAnimationFrame(() => box.classList.add('is-on'));
+    const inp = $('#seatQuery');
+    if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 60); }
+    renderSeatResults('');
+  }
+
+  function closeSeatFinder() {
+    const box = $('#seatFinder');
+    if (!box) return;
+    box.classList.remove('is-on');
+    setTimeout(() => { if (!box.classList.contains('is-on')) box.hidden = true; }, 220);
+  }
+
   function applyHall(hallId, opts) {
     if (!sanctuary) return;
     const o = opts || {};
@@ -2231,6 +2406,19 @@
     if (state.nicheId) {
       const N = sanctuary.niches.find(n => n.dogId === state.nicheId);
       if (!N || N.hall !== id) closeNiche(true);
+    }
+    if (!o.silent) {
+      /* a new hall opens from its own doorway, facing the corridor */
+      closeSeatFinder();
+      const e = sanctuary.entryPose();
+      camera.position.copy(e.pos);
+      const d = new THREE.Vector3().subVectors(e.look, e.pos);
+      view.yaw = Math.atan2(-d.x, -d.z);
+      view.pitch = Math.asin(clamp(d.y / d.length(), -1, 1));
+      camera.rotation.set(view.pitch, view.yaw, 0);
+      focusAnim.active = false;
+      state.bay = -1;
+      markBayChip(-1);
     }
     if (!o.silent && o.toast !== false) toast(t('hall.open', { name: RH.hallName(id, state.lang) }));
   }
@@ -2250,6 +2438,8 @@
       if (dp) { dp.classList.remove('is-visible'); dp.hidden = true; }
       applyHall(state.hall, { silent: true });
       renderHallBar();
+      state.bay = -1;
+      markBayChip(-1);
       /* a phone's narrower frame steps a little closer to the places */
       camera.position.set(0, 1.66, window.innerWidth < 720 ? 8.7 : 10.6);
       view.yaw = 0; view.pitch = -0.02;
@@ -2428,13 +2618,17 @@
       move.addScaledVector(right, side);
       if (move.lengthSq() > 0) {
         if (state.nicheId) closeNiche();
-        move.normalize().multiplyScalar(speed * 0.6 * dt);
-        camera.position.x = clamp(camera.position.x + move.x, -8.6, 8.6);
-        camera.position.z = clamp(camera.position.z + move.z, -8.2, 11.8);
-        view.walkPhase += dt * 7;
+        move.normalize().multiplyScalar(speed * 0.8 * dt);
+        camera.position.x += move.x;
+        camera.position.z += move.z;
+        sanctuary.limitWalk(camera.position);
+        view.walkPhase += dt * 7.4;
       }
       camera.position.y = 1.66 + Math.sin(view.walkPhase) * 0.012;
       view.pos.copy(camera.position);
+      /* which bay of the corridor am I standing in? */
+      const bayNow = sanctuary.bayAt(camera.position.z);
+      if (bayNow !== state.bay) { state.bay = bayNow; markBayChip(bayNow); }
     }
     camera.rotation.set(view.pitch, view.yaw, 0);
   }
@@ -2447,6 +2641,11 @@
     const scene = state.space === 'meadow' ? meadow.scene : sanctuary.scene;
     const hits = raycaster.intersectObjects(scene.children, true);
     for (const h of hits) {
+      /* one of the thousand places — an instance of the corridor grid */
+      if (h.object && h.object.userData && h.object.userData.cellGrid && h.instanceId != null) {
+        pickSeat(h.instanceId);
+        return;
+      }
       let o = h.object;
       while (o) {
         if (o.userData && o.userData.easel) { openEasel(); return; }
@@ -3679,7 +3878,20 @@
     if (N.hall && N.hall !== sanctuary.hallId) applyHall(N.hall, { silent: true, toast: false });
     state.nicheId = dogId;
     const pose = sanctuary.focusPose(dogId);
-    if (pose) focusCameraOn(pose.pos, pose.look);
+    if (pose) {
+      /* a place far down the corridor: step to its bay first, then walk up */
+      if (camera.position.distanceTo(pose.pos) > 13) {
+        const ap = sanctuary.approachPose(dogId);
+        if (ap) {
+          camera.position.copy(ap.pos);
+          const d0 = new THREE.Vector3().subVectors(ap.look, ap.pos);
+          view.yaw = Math.atan2(-d0.x, -d0.z);
+          view.pitch = -0.02;
+          camera.rotation.set(view.pitch, view.yaw, 0);
+        }
+      }
+      focusCameraOn(pose.pos, pose.look);
+    }
     const panel = $('#nichePanel');
     panel.classList.add('is-open');
     document.body.classList.add('panel-open');
@@ -3695,9 +3907,11 @@
     panel.setAttribute('aria-hidden', 'true');
     focusAnim.active = false;
     if (!silent) {
-      // step back from the niche
-      const p = new THREE.Vector3(camera.position.x, 1.66, Math.min(10.4, camera.position.z + 2.4));
-      focusCameraOn(p, new THREE.Vector3(camera.position.x, 2.2, -8));
+      // step back into the corridor and turn to walk on
+      const px = clamp(camera.position.x, -1.0, 1.0);
+      const p = new THREE.Vector3(px, 1.62, camera.position.z);
+      sanctuary.limitWalk(p);
+      focusCameraOn(p, new THREE.Vector3(px, 1.55, p.z - 6));
     }
   }
 
@@ -3727,9 +3941,8 @@
     }
     renderNicheTraits(dog);
     $('#nicheLetter').textContent = letterOf(dog) || '—';
-    const idx = N ? N.index + 1 : 1;
-    const total = Math.max(1, sanctuary.hallCount(N ? N.hall : state.hall));
-    const indexEl = $('#nicheIndex'); if (indexEl) indexEl.textContent = idx + ' / ' + total;
+    const indexEl = $('#nicheIndex');
+    if (indexEl) indexEl.textContent = N ? RH.seatLabel(N.index, state.lang) : '—';
     const notesEl = $('#nicheNotes');
     if (notesEl) {
       const notes = (gb.notes || []).slice().sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 3);

@@ -41,6 +41,15 @@ RH.I18N = {
     'relay.warmth': '{n} guardians have been with this place today',
     'hall.label': 'Hall',
     'hall.open': 'Moved to {name}.',
+    'col.label': 'Bay',
+    'col.find': 'Find a place',
+    'col.placeholder': 'Name or place (e.g. A-013)',
+    'col.go': 'Find',
+    'col.arrive': 'Bay {bay} of the corridor.',
+    'col.none': 'No place matches that yet.',
+    'col.seat': '{seat}',
+    'seat.empty': '{seat} · still empty — “Place my baby” brings them here',
+    'seat.hint': 'Walk up to {seat} — a quiet place is waiting here.',
     'hall.full': 'Every place here is taken',
     'hall.left': '{n} places left',
     'reg.hall': 'Which hall shall they rest in',
@@ -813,6 +822,15 @@ RH.I18N = {
     'relay.warmth': '오늘 {n}명의 보호자가 이 자리에 함께 머물렀어요',
     'hall.label': '추모관',
     'hall.open': '{name}(으)로 이동했어요.',
+    'col.label': '열',
+    'col.find': '자리 찾기',
+    'col.placeholder': '이름 또는 자리 (예: A-013)',
+    'col.go': '찾기',
+    'col.arrive': '{bay}열, 복도 끝까지 이어져요.',
+    'col.none': '아직 맞는 자리가 없어요.',
+    'col.seat': '{seat}',
+    'seat.empty': '{seat} · 비어 있는 자리예요. ‘내 아이 등록’으로 모실 수 있어요',
+    'seat.hint': '{seat} 앞으로 안내했어요. 여기 조용한 자리가 기다리고 있어요.',
     'hall.full': '자리가 가득 찼어요',
     'hall.left': '{n}자리 남았어요',
     'reg.hall': '어느 관에 모실까요',
@@ -1755,10 +1773,62 @@ RH.SAMPLE_TRAITS = {
 };
 
 /* ============================================================
-   v11 — 여러 관: the sanctuary is laid out like a real columbarium.
-   Each hall keeps twelve places, its own calm light, and a name.
+   v13 — 여러 관: the sanctuary is a real columbarium corridor.
+   Each hall keeps 1,000 places in ten bays (A~J), five tiers high,
+   ten places along the corridor on each of the two walls, its own
+   calm light, and a name.
    ============================================================ */
-RH.SLOTS_PER_HALL = 12;
+RH.SLOTS_PER_HALL = 1000;
+RH.COLUMBARIUM = {
+  bays: 10,            // A열 ~ J열 — one bay of the corridor each
+  tiers: 5,            // five rows of places, floor to cornice
+  perRow: 10,          // places along the corridor in one bay, per wall
+  perWall: 50,         // tiers × perRow
+  perBay: 100,         // both walls of one bay
+  cellW: 0.60, cellH: 0.52, cellD: 0.30,
+  pitchX: 0.66,        // along the corridor
+  pitchY: 0.62,        // up the wall
+  bayLen: 6.6,         // perRow × pitchX
+  wallX: 2.05,         // the face of the places, either side of the centre line
+  baseY: 1.02,         // centre of the lowest tier
+  z0: -10.9,           // the near edge of A열 (the vestibule doorway)
+  height: 4.45,
+  walkHalf: 1.45       // the visitor never steps inside the places
+};
+RH.COLUMBARIUM.length = RH.COLUMBARIUM.bays * RH.COLUMBARIUM.bayLen;
+RH.COLUMBARIUM.endZ = RH.COLUMBARIUM.z0 - RH.COLUMBARIUM.length;
+RH.cellOf = function (index) {
+  const C = RH.COLUMBARIUM;
+  const total = C.bays * C.perBay;
+  let i = Math.floor(Number(index) || 0) % total;
+  if (i < 0) i += total;
+  const bay = Math.floor(i / C.perBay);
+  const within = i % C.perBay;
+  const side = within < C.perWall ? -1 : 1;      // -1 left wall, +1 right wall
+  const k = within % C.perWall;
+  const tier = Math.floor(k / C.perRow);
+  const pos = k % C.perRow;
+  const num = (side < 0 ? 0 : C.perWall) + tier * C.perRow + pos + 1; // 1 ~ 100 in the bay
+  return {
+    index: i, bay: bay, letter: String.fromCharCode(65 + bay),
+    side: side, tier: tier, pos: pos, num: num,
+    x: side * C.wallX,
+    y: C.baseY + tier * C.pitchY,
+    z: C.z0 - bay * C.bayLen - (pos + 0.5) * C.pitchX,
+    rotY: side < 0 ? Math.PI / 2 : -Math.PI / 2
+  };
+};
+RH.seatLabel = function (index, lang) {
+  const c = RH.cellOf(index);
+  const num = String(c.num).padStart(3, '0');
+  return lang === 'en'
+    ? ('Bay ' + c.letter + ' · ' + num)
+    : (c.letter + '\uc5f4 ' + num + '\ubc88');
+};
+RH.seatShort = function (index) {
+  const c = RH.cellOf(index);
+  return c.letter + '-' + String(c.num).padStart(3, '0');
+};
 RH.HALLS = [
   {
     id: 'hall1', ko: '햇살마루관', en: 'Sunlit Floor', no: { ko: '1관', en: 'Hall 1' },
