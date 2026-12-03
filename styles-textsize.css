@@ -159,6 +159,7 @@ html.text-normal .pass-note { font-size: 12.4px; }
 @media (max-width: 780px) { html.text-normal .seg.lang button { font-size: 11.2px; } }
 @media (max-width: 780px) { html.text-normal .dock-btn { font-size: 13px; } }
 @media (max-width: 780px) { html.text-normal .dock-btn.ghost { font-size: 12.4px; } }
+@media (max-width: 780px) { html.text-normal .dock-btn.ghost .dock-ico { font-size: 16.5px; } }
 @media (max-width: 780px) { html.text-normal .dock-link { font-size: 11.8px; } }
 @media (max-width: 780px) { html.text-normal .dpad button { font-size: 11.8px; } }
 @media (max-width: 780px) { html.text-normal .door-prompt { font-size: 13px; } }
@@ -629,6 +630,7 @@ html.text-large .pass-note { font-size: 14.1px; }
 @media (max-width: 780px) { html.text-large .seg.lang button { font-size: 12.7px; } }
 @media (max-width: 780px) { html.text-large .dock-btn { font-size: 14.7px; } }
 @media (max-width: 780px) { html.text-large .dock-btn.ghost { font-size: 14.1px; } }
+@media (max-width: 780px) { html.text-large .dock-btn.ghost .dock-ico { font-size: 18.8px; } }
 @media (max-width: 780px) { html.text-large .dock-link { font-size: 13.4px; } }
 @media (max-width: 780px) { html.text-large .dpad button { font-size: 13.4px; } }
 @media (max-width: 780px) { html.text-large .door-prompt { font-size: 14.7px; } }
@@ -1099,6 +1101,7 @@ html.text-xlarge .pass-note { font-size: 16px; }
 @media (max-width: 780px) { html.text-xlarge .seg.lang button { font-size: 14.4px; } }
 @media (max-width: 780px) { html.text-xlarge .dock-btn { font-size: 16.7px; } }
 @media (max-width: 780px) { html.text-xlarge .dock-btn.ghost { font-size: 16px; } }
+@media (max-width: 780px) { html.text-xlarge .dock-btn.ghost .dock-ico { font-size: 21.3px; } }
 @media (max-width: 780px) { html.text-xlarge .dock-link { font-size: 15.2px; } }
 @media (max-width: 780px) { html.text-xlarge .dpad button { font-size: 15.2px; } }
 @media (max-width: 780px) { html.text-xlarge .door-prompt { font-size: 16.7px; } }
