@@ -1031,7 +1031,9 @@
       sun: new THREE.Color(), hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), fog: new THREE.Color()
     };
 
-    /* ---------- dog handling ---------- */
+    /* ---------- dog handling ----------
+       the companions a guardian placed, and a small band of hill friends
+       who simply live here — resting, ambling, dozing in the sun ---------- */
     this.world = {
       scene,
       agents: this.agents,
@@ -1039,6 +1041,48 @@
       area: 15,
       center: new THREE.Vector2(0, -5)
     };
+    this.ambient = [];
+    this.addHillFriends();
+  };
+
+  /* ============================================================
+     v11 — the hill friends: a few small animals who are simply at
+     peace here. They are not memorials and carry no name plate; a
+     visitor can only watch them breathe, stretch and nap.
+     ============================================================ */
+  RH.Meadow.prototype.addHillFriends = function () {
+    const friends = [
+      { species: 'dog', breed: 'maltese', fur: '#F6E6CB', shade: '#E4CEA9', pos: [-7.0, -5.0], energy: 0.46, seed: 21 },
+      { species: 'cat', breed: 'koshort', fur: '#C9CBD2', shade: '#A9ACB6', pos: [8.4, -7.5], energy: 0.42, seed: 22 },
+      { species: 'rabbit', breed: 'lop', fur: '#FBF6EC', shade: '#E9DFD0', pos: [-5.0, -12.5], energy: 0.50, seed: 23 },
+      { species: 'hamster', breed: 'golden', fur: '#EBC089', shade: '#D3A268', pos: [3.6, -13.6], energy: 0.52, seed: 24 },
+      { species: 'dog', breed: 'retriever', fur: '#E8C07A', shade: '#CDA057', pos: [-11.0, -9.5], energy: 0.38, seed: 25 },
+      { species: 'cat', breed: 'persian', fur: '#E7B98E', shade: '#CE9C6E', pos: [10.5, -14.5], energy: 0.44, seed: 26 }
+    ];
+    const world = {
+      scene: this.scene,
+      agents: this.ambient,
+      terrainH: U.terrainH,
+      area: 13,
+      center: new THREE.Vector2(0, -6),
+      zoneKey: 'dog'
+    };
+    friends.forEach((f, i) => {
+      const built = RH.buildPet({ species: f.species, breed: f.breed, fur: f.fur, shade: f.shade, seed: f.seed });
+      const pseudo = {
+        id: 'hillfriend' + i, species: f.species, breed: f.breed,
+        fur: f.fur, shade: f.shade, pos: f.pos, energy: f.energy, seed: f.seed
+      };
+      const agent = new RH.PetAgent(pseudo, built, world);
+      agent.group.scale.setScalar(f.species === 'hamster' ? 1.06 : f.species === 'rabbit' ? 1.14 : 1.24);
+      /* no name, no badge, no memorial — a hand reaching for them only
+         finds grass, so a curious visitor never mistakes them for a place */
+      delete agent.group.userData.dogId;
+      delete agent.group.userData.petId;
+      agent.hillFriend = true;
+      if (f.lie) { agent.state = 'nap'; agent.timer = 40 + i * 7; }
+      this.ambient.push(agent);
+    });
   };
 
   RH.Meadow.prototype.setTime = function (name, instant) {
@@ -1243,6 +1287,10 @@
     // dogs
     for (let i = 0; i < this.agents.length; i++) {
       this.agents[i].update(dt, t, { camera, guardian: this.guardian });
+    }
+    // the hill friends, left to their own quiet rhythm
+    for (let i = 0; i < this.ambient.length; i++) {
+      this.ambient[i].update(dt, t, { camera, guardian: null });
     }
     // the guardian walks beside the chosen companion, and hearts rise from a stroke
     if (this.fx) this.fx.update(dt, t);

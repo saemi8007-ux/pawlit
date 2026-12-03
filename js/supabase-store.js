@@ -401,6 +401,7 @@
         tree_level: Math.max(0, Math.min(3, Number(d.treeLevel) || 0)),
         memorial_form: d.memorial || 'both',
         zone: d.zone || 'dog',
+        hall: (RH.hallKey ? RH.hallKey(d.hall) : (d.hall || 'hall1')),
         birth_on: d.birth || null,
         crossed_on: d.date || null,
         seed: Number(d.seed) || 7,
@@ -412,6 +413,7 @@
          existed since the first schema, so older databases still work. */
       const vis = d.visibility === 'private' || d.visibility === 'invite' ? d.visibility : 'public';
       if (this.visibilityColumn !== false) row.visibility = vis;
+      if (this.hallColumn === false) delete row.hall;
       row.is_public = vis === 'public';
       /* user_token is stamped by the database (a hash of this browser's
          token, never the token itself) — see supabase-schema.sql */
@@ -447,12 +449,22 @@
         await send(row);
       } catch (e) {
         this.lastError = e;
-        /* a database that has not run supabase-visibility.sql yet: save without
-           the new column rather than losing the memorial */
-        if (row.visibility !== undefined && /visibility/i.test(String(e && e.message || ''))) {
+        /* a database that has not run a later sql file yet: save without that
+           one column rather than losing the memorial */
+        const msg = String(e && e.message || '');
+        const retry = Object.assign({}, row);
+        let dropped = false;
+        if (retry.visibility !== undefined && /visibility/i.test(msg)) {
           this.visibilityColumn = false;
-          const retry = Object.assign({}, row);
           delete retry.visibility;
+          dropped = true;
+        }
+        if (retry.hall !== undefined && /hall/i.test(msg)) {
+          this.hallColumn = false;
+          delete retry.hall;
+          dropped = true;
+        }
+        if (dropped) {
           try {
             await send(retry);
           } catch (e2) {
@@ -1121,6 +1133,7 @@
         guardian: row.guardian_call || 'family',
         memorial: row.memorial_form || 'both',
         zone: zone,
+        hall: (RH.hallKey ? RH.hallKey(row.hall) : (row.hall || 'hall1')),
         seed: Number(row.seed) || 7,
         energy: 0.9,
         photo: portrait ? this.publicUrl(portrait.storage_path) : null,

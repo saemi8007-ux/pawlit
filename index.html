@@ -4,8 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#F6D8C3" />
-<title>포우릿 · Pawlit — 반려동물 3D 추모 공간</title>
-<meta name="description" content="포우릿은 무지개 다리를 건넌 아이들을 위한 3D 추모 공간이에요. 걸어 들어가 곁에 앉고, 꽃 한 송이를 두고 오세요." />
+<title>포우릿 · Pawlit — 반려가족 추모공간</title>
+<meta name="description" content="포우릿은 반려가족의 추모공간이에요. 무지개 다리를 건넌 아이들을 위해 작은 불빛을 켜 두었어요. 걸어 들어가 곁에 앉고, 꽃 한송이를 두고 오세요." />
 <meta name="keywords" content="반려동물 추모, 펫로스, 강아지 추모, 고양이 추모, 무지개 다리, 추모 공간, 포우릿, Pawlit" />
 <meta name="author" content="Pawlit" />
 <meta name="robots" content="index, follow" />
@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://pawlit.kr/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="포우릿 · Pawlit" />
-<meta property="og:title" content="포우릿 · Pawlit — 반려동물 3D 추모 공간" />
+<meta property="og:title" content="포우릿 · Pawlit — 반려가족 추모공간" />
 <meta property="og:description" content="무지개 다리 너머, 작은 불빛. 3D로 걸어 들어가 아이 곁에 앉아보세요." />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:locale:alternate" content="en_US" />
@@ -24,6 +24,7 @@
 <link rel="apple-touch-icon" href="assets/pawlit-icon-192.png" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="styles-textsize.css" />
 <script>
 /* set the reading language before the first paint: an overseas visitor should
    never see a Korean intro while the 3D app is still waking up */
@@ -35,6 +36,16 @@
     lang = (p && (p.lang === 'ko' || p.lang === 'en')) ? p.lang : (nav.indexOf('ko') === 0 ? 'ko' : 'en');
   } catch (e) {}
   document.documentElement.lang = lang;
+  /* and the size of the letters: a guardian who once asked for larger type
+     should not have to ask again on the next visit */
+  try {
+    var pr = JSON.parse(localStorage.getItem('rh.prefs.v1') || 'null');
+    var ts = pr && pr.textSize;
+    if (ts === 'large' || ts === 'xlarge' || ts === 'normal') document.documentElement.classList.add('text-' + ts);
+    else document.documentElement.classList.add('text-normal');
+  } catch (e) {
+    document.documentElement.classList.add('text-normal');
+  }
 })();
 </script>
 </head>
@@ -54,7 +65,7 @@
         </span>
         <span class="brand-text">
           <strong data-i18n="brand.name">포우릿</strong>
-          <em data-i18n="brand.tag">무지개 다리 너머, 작은 불빛</em>
+          <em data-i18n="brand.home">반려가족 추모공간</em>
         </span>
       </div>
 
@@ -72,6 +83,9 @@
     </nav>
 
     <div class="top-actions">
+      <button class="textsize-btn" id="textSizeBtn" type="button" aria-label="글씨 크기: 보통" title="글씨 크기">
+        <span class="tss-a" aria-hidden="true">가</span><span class="tss-plus" id="textSizePlus" aria-hidden="true"></span>
+      </button>
       <div class="seg lang" id="langSeg" role="group" aria-label="language">
         <button data-lang="ko" class="is-active">KO</button>
         <button data-lang="en">EN</button>
@@ -118,6 +132,10 @@
       <button class="tray-item" id="btnRest" title="마음 쉼터">
         <span class="ti-ico" aria-hidden="true">🍵</span>
         <span class="ti-tx" data-i18n="rest.title">마음 쉼터</span>
+      </button>
+      <button class="tray-item textsize-chip" id="textSizeChip" title="글씨 크기">
+        <span class="ti-ico tss-ico" aria-hidden="true">가</span>
+        <span class="ti-tx">글씨 크기 · <b id="textSizeChipLabel">보통</b></span>
       </button>
       <button class="tray-item festive-chip" id="festiveChip" aria-pressed="false" title="함께 빛나는 밤">
         <span class="ti-ico" aria-hidden="true">✨</span>
@@ -256,6 +274,12 @@
     <span data-i18n="hint.enterPrompt">E 또는 탭으로 들어가기</span>
   </button>
 
+  <!-- ───────── the halls of the columbarium (v11) ───────── -->
+  <nav class="hall-bar" id="hallBar" aria-label="추모관 선택">
+    <span class="hb-label" data-i18n="hall.label">추모관</span>
+    <div class="hb-list" id="hallList"></div>
+  </nav>
+
   <!-- ───────── bottom dock ───────── -->
   <div class="dock" id="dock">
     <button class="dock-btn primary" id="btnPlace">
@@ -310,10 +334,11 @@
     <div class="intro-bg" aria-hidden="true"></div>
     <div class="intro-veil" aria-hidden="true"></div>
     <div class="intro-card">
-      <p class="kicker" data-i18n="intro.kicker"><span lang="ko">먼저 달려간 아이들을 위한 자리</span><span lang="en">a quiet place for the ones who ran ahead</span></p>
+      <p class="kicker" data-i18n="intro.kicker"><span lang="ko">먼저 여행간 아이들을 위한 자리</span><span lang="en">a quiet place for the ones who travelled ahead</span></p>
       <h1 data-i18n="intro.title"><span lang="ko">포우릿</span><span lang="en">Pawlit</span></h1>
       <p class="intro-brand-en" data-i18n="brand.en">Pawlit</p>
-      <p class="lead" data-i18n="intro.body"><span lang="ko">다리 너머, 포우릿은 작은 불빛을 켜 두었어요. 걸어 들어가 곁에 앉아보고, 꽃 한 송이를 두고 오세요.</span><span lang="en">Beyond the bridge, Pawlit keeps a small light on. Walk in, sit with them, and leave a flower.</span></p>
+      <p class="intro-brand-ko" data-i18n="brand.home">반려가족 추모공간</p>
+      <p class="lead" data-i18n="intro.body"><span lang="ko">다리너머, 포우릿은 사랑하는 반려동물의 발자국으로 작은 불빛을 켜 두었어요. 걸어 들어가 곁에 앉아보고, 꽃 한송이를 두고 오세요.</span><span lang="en">Beyond the bridge, Pawlit has kept a small light burning with the pawprints of the companions we love. Walk in, sit beside them, and leave a flower.</span></p>
       <button class="btn-enter" id="btnEnter">
         <span data-i18n="intro.enter"><span lang="ko">걸어 들어가기</span><span lang="en">Walk in</span></span>
         <span class="btn-enter-ico" aria-hidden="true">→</span>
@@ -402,10 +427,12 @@
             </div>
             <div class="mr-bar" id="mrBar" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0"><i id="mrFill"></i></div>
             <p class="mr-shared" id="mrShared">함께 모은 발자국 0 / 1,000</p>
+            <p class="mr-warmth" id="mrWarmth" hidden></p>
             <p class="mr-donate" data-i18n="relay.donate">1,000발자국이 모이면 유기견 보호소에 사료 10kg 한 포가 전해져요.</p>
             <p class="mr-flower" id="mrFlower" hidden></p>
             <div class="mr-acts">
               <button type="button" class="mr-candle" id="btnRelayOpen">🕯️ <span id="mrCandleLabel">함께 기억할게요</span></button>
+              <button type="button" class="mr-pat" id="btnQuietPat" hidden>🫳 <span data-i18n="pat.button">조용한 토닥임</span></button>
               <button type="button" class="mr-invite" id="btnInviteOpen">💌 <span data-i18n="invite.button">지인 초대장 보내기</span></button>
             </div>
           </div>
@@ -617,6 +644,11 @@
               <div class="swatches" id="furRow"></div>
             </div>
             <div class="field">
+              <span data-i18n="reg.hall">어느 관에 모실까요</span>
+              <div class="hall-pick" id="hallPicker" role="group"></div>
+              <p class="hint-line" id="hallPickHint"></p>
+            </div>
+            <div class="field">
               <span data-i18n="reg.visibility">공개 범위</span>
               <div class="chips vis-chips" id="visibilityRow"></div>
               <p class="hint-line" id="visHint"></p>
@@ -814,11 +846,24 @@
         <div class="paws-bowl">
           <canvas id="bowlCanvas" width="440" height="250" aria-hidden="true"></canvas>
           <div class="paws-donate-wrap">
-            <p class="paws-donate" data-i18n="paws.donate">언덕이 1,000 발자국을 채우면 유료 수익의 10%를 유기견 보호소 사료로 기부해요.</p>
+            <p class="paws-donate" data-i18n="paws.donate">언덕이 1,000 발자국을 채우면 유기견 보호소 사료 10kg 한 포가 전해져요.</p>
             <p class="paws-donate-state" id="donateState"></p>
             <p class="paws-donate-hint" data-i18n="paws.donateHint">언덕이 번 것의 십분의 일을 다시 돌려놓는, 작고 조용한 약속이에요.</p>
           </div>
         </div>
+
+        <!-- 어디서 어떻게 쌓이는지 한눈에 -->
+        <section class="paws-rules" aria-labelledby="pawsHow">
+          <h3 id="pawsHow" data-i18n="paws.how">발자국은 이렇게 쌓여요</h3>
+          <ul>
+            <li><span class="pr-ico" aria-hidden="true">🌼</span><span class="pr-lb" data-i18n="paws.act.flower">꽃 한 송이</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">💧</span><span class="pr-lb" data-i18n="paws.act.water">기억의 나무에 물 주기</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">🤲</span><span class="pr-lb" data-i18n="paws.act.pet">곁에 앉아 쓰다듬기</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">✍️</span><span class="pr-lb" data-i18n="paws.act.note">안부·위로 한 줄 남기기</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">🕯️</span><span class="pr-lb" data-i18n="paws.act.guest">지인 촛불 켜기</span><em data-i18n="paws.ruleGuest">+1 · 기기마다 하루 한 번</em></li>
+          </ul>
+          <p class="paws-rules-note" data-i18n="paws.howNote">안부·꽃·물·쓰다듬기는 아이마다 하루 한 번씩, 네 걸음이면 +40까지 쌓여요. 지인의 촛불은 초대 링크로 들어온 분이 켜며, 이 아이의 발자국에 하나를 보태요.</p>
+        </section>
         <div class="paws-row">
           <div class="paws-today">
             <h3 data-i18n="paws.today">오늘</h3>
@@ -869,6 +914,7 @@
         <button type="submit" class="btn-primary" data-i18n="rest.post">여기 두고 가기</button>
       </form>
       <div class="rest-list" id="restList"></div>
+      <p class="rest-warmth" id="restWarmth"></p>
     </div>
   </div>
 
@@ -1047,6 +1093,7 @@
       <p class="ac-kicker" id="acKicker" data-i18n="account.kicker">선택 사항</p>
       <h2 id="acTitle" data-i18n="account.title">다른 기기에서도 이어서</h2>
       <p class="ac-sub" id="acSub" data-i18n="account.sub">로그인하지 않아도 모든 기능을 지금처럼 쓸 수 있어요.</p>
+      <p class="ac-gate" id="acGate" hidden></p>
 
       <form id="acForm" class="ac-form" novalidate>
         <label class="ac-field">

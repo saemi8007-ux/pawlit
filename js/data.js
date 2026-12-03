@@ -22,6 +22,31 @@ RH.I18N = {
     'brand.name': 'Pawlit',
     'brand.en': 'Pawlit',
     'brand.tag': 'a small light beyond the bridge',
+    'brand.home': 'a memorial home for pet families',
+    'type.normal': 'Normal',
+    'type.large': 'Large',
+    'type.xlarge': 'Extra large',
+    'type.aria': 'Text size: {size}',
+    'type.changed': 'Text size: {size}.',
+    'pat.rest': 'a quiet pat',
+    'pat.button': 'a quiet pat',
+    'pat.who': 'a guardian',
+    'pat.toast': 'Your quiet pat reached {name}.',
+    'pat.restToast': 'Your quiet pat is with them.',
+    'pat.already': 'You already sat beside this heart today.',
+    'pat.line1': 'It is all right to feel it again today. I am sitting here with you.',
+    'pat.line2': 'You can walk as slowly as you need. I will wait here.',
+    'pat.line3': 'The love you gave reached them — I know it did.',
+    'rest.warmth': '{n} guardians shared their hearts here today · {c} candles lit',
+    'relay.warmth': '{n} guardians have been with this place today',
+    'hall.label': 'Hall',
+    'hall.open': 'Moved to {name}.',
+    'hall.full': 'Every place here is taken',
+    'hall.left': '{n} places left',
+    'reg.hall': 'Which hall shall they rest in',
+    'reg.hallHint': '{name} · a quiet place is waiting.',
+    'gate.sub': 'Registering a memorial needs a sign-in, so it follows you to another device.',
+    'gate.note': 'Looking around, leaving flowers and lighting candles stay open to everyone. Sign in to register a companion.',
     'nav.meadow': 'Meadow',
     'nav.sanctuary': 'Sanctuary',
     'time.morning': 'Morning',
@@ -289,9 +314,9 @@ RH.I18N = {
     'common.flower': 'Flower',
     'common.treat': 'Treat',
     'common.msg': 'Word',
-    'intro.kicker': 'a quiet place for the ones who ran ahead',
+    'intro.kicker': 'a quiet place for the ones who travelled ahead',
     'intro.title': 'Pawlit',
-    'intro.body': 'Beyond the bridge, Pawlit keeps a small light on. Walk in, sit with them, and leave a flower.',
+    'intro.body': 'Beyond the bridge, Pawlit has kept a small light burning with the pawprints of the companions we love. Walk in, sit beside them, and leave a flower.',
     'intro.enter': 'Walk in',
     'intro.loading': 'Waking Pawlit…',
     'intro.dragHint': 'Best with sound off. Take your time.',
@@ -345,13 +370,18 @@ RH.I18N = {
     'paws.chip': 'pawprints',
     'paws.goal': '1,000 pawprints',
     'paws.title': 'Pawprints of love',
-    'paws.sub': 'Every step becomes food and warmth for a shelter dog.',
+    'paws.sub': 'Pawprints gather, and at 1,000 one 10 kg bag of food reaches a shelter.',
+    'paws.how': 'How a pawprint is gathered',
+    'paws.act.guest': "A friend's candle",
+    'paws.rule10': '+10 · once a day',
+    'paws.ruleGuest': '+1 · once a day per device',
+    'paws.howNote': "Today both a hello, a flower, a watering and a stroke add ten each — up to +40. A friend's candle, lit from an invitation link, adds one more to this companion.",
     'paws.today': 'Today',
     'paws.total': 'Pawprints together',
     'paws.gain': '+10 \ud83d\udc3e pawprints',
     'paws.capped': 'You have left every pawprint for today. See you tomorrow.',
     'paws.bowl': 'The food bowl',
-    'paws.donate': 'When Pawlit reaches 1,000 pawprints, 10% of paid revenue goes to a shelter\u2019s food.',
+    'paws.donate': 'When Pawlit reaches 1,000 pawprints, one 10 kg bag of food reaches a shelter — paid from a tenth of what Pawlit earns.',
     'paws.tab': 'Pawprints',
     'paws.donateState': '{have} of {goal} pawprints · {left} to go',
     'paws.donateDone': 'The goal is met — 10% goes to shelter food this month.',
@@ -702,6 +732,31 @@ RH.I18N = {
     'brand.name': '포우릿',
     'brand.en': 'Pawlit',
     'brand.tag': '무지개 다리 너머, 작은 불빛',
+    'brand.home': '반려가족 추모공간',
+    'type.normal': '보통',
+    'type.large': '크게',
+    'type.xlarge': '아주 크게',
+    'type.aria': '글씨 크기: {size}',
+    'type.changed': '글씨를 {size}로 바꿨어요.',
+    'pat.rest': '조용한 토닥임',
+    'pat.button': '조용한 토닥임',
+    'pat.who': '한 보호자',
+    'pat.toast': '{name} 곁에 조용한 토닥임을 두고 왔어요.',
+    'pat.restToast': '토닥임을 전했어요. 마음이 닿기를.',
+    'pat.already': '오늘은 이미 이 마음에 토닥임을 전했어요.',
+    'pat.line1': '오늘도 같은 마음이어도 괜찮아요. 옆에 앉아 있을게요.',
+    'pat.line2': '천천히 걸어도 괜찮아요. 여기서 기다릴게요.',
+    'pat.line3': '당신의 사랑이 아이에게 닿았어요. 저도 그 마음을 알아요.',
+    'rest.warmth': '오늘 이곳에서 {n}명의 보호자가 마음을 나눴어요 · 촛불 {c}개',
+    'relay.warmth': '오늘 {n}명의 보호자가 이 자리에 함께 머물렀어요',
+    'hall.label': '추모관',
+    'hall.open': '{name}(으)로 이동했어요.',
+    'hall.full': '자리가 가득 찼어요',
+    'hall.left': '{n}자리 남았어요',
+    'reg.hall': '어느 관에 모실까요',
+    'reg.hallHint': '{name} · 조용한 자리가 기다리고 있어요.',
+    'gate.sub': '등록한 아이를 다른 기기에서도 이어 보려면 로그인이 필요해요.',
+    'gate.note': '둘러보기·꽃·촛불은 로그인 없이도 그대로예요. 추모관을 등록하려면 먼저 로그인해 주세요.',
     'nav.meadow': '언덕',
     'nav.sanctuary': '추모당',
     'time.morning': '아침',
@@ -781,7 +836,7 @@ RH.I18N = {
     'relay.petLineOne': '이 아이의 발자국 {n}',
     'relay.shared': '함께 모은 발자국 {n} / {goal}',
     'relay.donate': '1,000발자국이 모이면 유기견 보호소에 사료 10kg 한 포가 전해져요.',
-    'relay.sub': '촛불 하나가 모여 유기견 사료 10kg이 됩니다.',
+    'relay.sub': '촛불 하나가 이 아이의 발자국이 되고, 모인 발자국이 사료가 됩니다.',
     'relay.open': '함께 기억할게요',
     'relay.ownerAction': '오늘의 안부 남기기',
     'relay.light': '촛불 켜고 발자국 남기기',
@@ -969,9 +1024,9 @@ RH.I18N = {
     'common.flower': '꽃',
     'common.treat': '간식',
     'common.msg': '한마디',
-    'intro.kicker': '먼저 달려간 아이들을 위한 자리',
+    'intro.kicker': '먼저 여행간 아이들을 위한 자리',
     'intro.title': '포우릿',
-    'intro.body': '다리 너머, 포우릿은 작은 불빛을 켜 두었어요. 걸어 들어가 곁에 앉아보고, 꽃 한 송이를 두고 오세요.',
+    'intro.body': '다리너머, 포우릿은 사랑하는 반려동물의 발자국으로 작은 불빛을 켜 두었어요. 걸어 들어가 곁에 앉아보고, 꽃 한송이를 두고 오세요.',
     'intro.enter': '걸어 들어가기',
     'intro.loading': '포우릿을 깨우는 중…',
     'intro.dragHint': '소리는 꺼져 있어요. 천천히 둘러보세요.',
@@ -1025,13 +1080,18 @@ RH.I18N = {
     'paws.chip': '발자국',
     'paws.goal': '1,000 발자국',
     'paws.title': '사랑의 발자국',
-    'paws.sub': '한 걸음 한 걸음이 유기견 보호소의 사료와 온기가 됩니다.',
+    'paws.sub': '한 걸음 한 걸음이 모여 1,000이 되면 유기견 보호소에 사료 10kg 한 포가 전해져요.',
+    'paws.how': '발자국은 이렇게 쌓여요',
+    'paws.act.guest': '지인 촛불 켜기',
+    'paws.rule10': '+10 · 하루 한 번',
+    'paws.ruleGuest': '+1 · 기기마다 하루 한 번',
+    'paws.howNote': '안부·꽃·물·쓰다듬기는 아이마다 하루 한 번씩, 네 걸음이면 +40까지 쌓여요. 지인의 촛불은 초대 링크로 들어온 분이 켜며, 이 아이의 발자국에 하나를 보태요.',
     'paws.today': '오늘',
     'paws.total': '함께 모은 발자국',
     'paws.gain': '+10 🐾 사랑의 발자국',
     'paws.capped': '오늘의 발자국은 모두 모았어요. 내일 또 만나요.',
     'paws.bowl': '사료 그릇',
-    'paws.donate': '포우릿에 1,000 발자국이 모이면 유료 수익의 10%를 유기견 보호소 사료로 기부해요.',
+    'paws.donate': '1,000 발자국이 모이면 유기견 보호소에 사료 10kg 한 포가 전해져요. 기금은 포우릿이 번 것의 십분의 일에서 나와요.',
     'paws.tab': '발자국',
     'paws.donateState': '{have} / {goal} 발자국 · {left}개 남았어요',
     'paws.donateDone': '목표를 채웠어요 — 이번 달 수익의 10%가 보호소 사료로 갑니다.',
@@ -1570,9 +1630,51 @@ RH.SAMPLE_TRAITS = {
   nuri: ['sun', 'velcro']
 };
 
+/* ============================================================
+   v11 — 여러 관: the sanctuary is laid out like a real columbarium.
+   Each hall keeps twelve places, its own calm light, and a name.
+   ============================================================ */
+RH.SLOTS_PER_HALL = 12;
+RH.HALLS = [
+  {
+    id: 'hall1', ko: '햇살마루관', en: 'Sunlit Floor', no: { ko: '1관', en: 'Hall 1' },
+    line: { ko: '아침 햇살이 가장 먼저 드는 마루', en: 'the floor where the morning sun arrives first' },
+    wall: '#FFF6E7', floor: '#FBF3E5', light: '#FFE7C2', accent: '#E7B37C'
+  },
+  {
+    id: 'hall2', ko: '별빛정원관', en: 'Starlit Garden', no: { ko: '2관', en: 'Hall 2' },
+    line: { ko: '밤에도 작은 별이 머무는 정원', en: 'a garden where a small star stays at night' },
+    wall: '#F1F0F7', floor: '#F4F2F7', light: '#E4E0F2', accent: '#A9A3C9'
+  },
+  {
+    id: 'hall3', ko: '무지개언덕관', en: 'Rainbow Hill', no: { ko: '3관', en: 'Hall 3' },
+    line: { ko: '무지개가 걸린 언덕을 닮은 방', en: 'a room that keeps the shape of the rainbow hill' },
+    wall: '#FFF3EC', floor: '#FCF2EA', light: '#FFDCC9', accent: '#E2A08E'
+  },
+  {
+    id: 'hall4', ko: '포근한숲관', en: 'Cozy Wood', no: { ko: '4관', en: 'Hall 4' },
+    line: { ko: '나무 그늘처럼 조용한 자리', en: 'a place as quiet as the shade of a tree' },
+    wall: '#F4F6EC', floor: '#F5F6EE', light: '#E6EBD3', accent: '#9FB27E'
+  }
+];
+RH.hallKey = function (key) {
+  return RH.HALLS.some(h => h.id === key) ? key : 'hall1';
+};
+RH.hallOf = function (d) { return RH.hallKey(d && d.hall); };
+RH.hallById = function (key) { return RH.HALLS.find(h => h.id === RH.hallKey(key)); };
+RH.hallName = function (key, lang) {
+  const h = RH.hallById(key);
+  return lang === 'en' ? (h.no.en + ' · ' + h.en) : (h.no.ko + ' · ' + h.ko);
+};
+RH.hallShort = function (key, lang) {
+  const h = RH.hallById(key);
+  return lang === 'en' ? h.no.en : h.no.ko;
+};
+
 RH.SAMPLE_DOGS = [
   {
     id: 'bori', name: 'Bori', nameKo: '보리', breed: 'jindo', styleIndex: 2,
+    hall: 'hall1',
     fur: '#F2D9B8', shade: '#E0BE93',
     date: '2024-03-12',
     nick: { en: 'the one who met every sunrise at the gate', ko: '매일 아침 문 앞에서 해를 맞던 아이' },
@@ -1584,6 +1686,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'mochi', name: 'Mochi', nameKo: '모찌', breed: 'maltese', styleIndex: 0,
+    hall: 'hall1',
     fur: '#FBF6EC', shade: '#EADFCD',
     date: '2023-11-02',
     nick: { en: 'a small cloud that followed me everywhere', ko: '어디든 따라오던 작은 구름' },
@@ -1595,6 +1698,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'coco', name: 'Coco', nameKo: '코코', breed: 'poodle', styleIndex: 1,
+    hall: 'hall1',
     fur: '#EBB183', shade: '#D4915F',
     date: '2025-01-19',
     nick: { en: 'tiny paws, enormous opinions', ko: '작은 발, 거대한 고집' },
@@ -1606,6 +1710,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'sunny', name: 'Sunny', nameKo: '써니', breed: 'retriever', styleIndex: 3,
+    hall: 'hall2',
     fur: '#E8C07A', shade: '#CFA158',
     date: '2022-08-30',
     nick: { en: 'the friend who never let anyone sit alone', ko: '누구도 혼자 앉아 있게 두지 않던 친구' },
@@ -1617,6 +1722,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'luna', name: 'Luna', nameKo: '루나', breed: 'terrier', styleIndex: 6,
+    hall: 'hall2',
     fur: '#C3C6CE', shade: '#A3A7B2',
     date: '2024-09-08',
     nick: { en: 'a quiet shadow with the softest ears', ko: '가장 부드러운 귀를 가진 조용한 그림자' },
@@ -1628,6 +1734,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'tofu', name: 'Tofu', nameKo: '두부', breed: 'beagle', styleIndex: 5,
+    hall: 'hall2',
     fur: '#F2D9B8', shade: '#C98A5A',
     date: '2025-04-21',
     nick: { en: 'a nose that knew every story in the neighbourhood', ko: '동네의 모든 이야기를 아는 코' },
@@ -1639,6 +1746,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'nabi', name: 'Nabi', nameKo: '나비', species: 'cat', breed: 'koshort', styleIndex: 8,
+    hall: 'hall3',
     fur: '#C3C6CE', shade: '#9FA3AE',
     date: '2023-06-04',
     photo: 'assets/pet-nabi.jpg',
@@ -1651,6 +1759,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'momo', name: 'Momo', nameKo: '모모', species: 'cat', breed: 'persian', styleIndex: 9,
+    hall: 'hall3',
     fur: '#FBF6EC', shade: '#EADFCD',
     date: '2024-12-11',
     photo: 'assets/pet-momo.jpg',
@@ -1663,6 +1772,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'bomi', name: 'Bomi', nameKo: '보미', species: 'rabbit', breed: 'lop', styleIndex: 10,
+    hall: 'hall3',
     fur: '#F2D9B8', shade: '#E0BE93',
     date: '2025-02-17',
     photo: 'assets/pet-bomi.jpg',
@@ -1675,6 +1785,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'dalkom', name: 'Dalkom', nameKo: '달콤', species: 'hamster', breed: 'golden', styleIndex: 11,
+    hall: 'hall4',
     fur: '#E8C07A', shade: '#CFA158',
     date: '2025-05-02',
     photo: 'assets/pet-dalkom.jpg',
@@ -1687,6 +1798,7 @@ RH.SAMPLE_DOGS = [
   },
   {
     id: 'nuri', name: 'Nuri', nameKo: '누리', species: 'bird', breed: 'budgie', styleIndex: 12,
+    hall: 'hall4',
     fur: '#C3C6CE', shade: '#A3A7B2',
     date: '2024-07-19',
     photo: 'assets/pet-nuri.jpg',

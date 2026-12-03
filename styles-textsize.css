@@ -1,0 +1,1273 @@
+/* ============================================================
+   Pawlit — readable type sizes (generated)
+   built by test/build_textsize.py from styles.css; do not edit by hand
+   html.text-normal  · 보통 (기본)
+   html.text-large   · 크게
+   html.text-xlarge  · 아주 크게
+   ============================================================ */
+
+/* ---------- text-normal ---------- */
+html.text-normal input, html.text-normal textarea, html.text-normal select { font-size: 16.5px; }
+html.text-normal .brand-mark { font-size: 22.4px; }
+html.text-normal .brand-text strong { font-size: 20.1px; }
+html.text-normal .brand-text em { font-size: 12.4px; }
+html.text-normal .space-tab { font-size: 14.8px; }
+html.text-normal .textsize-btn .tss-a { font-size: 17.7px; }
+html.text-normal .textsize-btn .tss-plus { font-size: 10.6px; }
+html.text-normal .textsize-btn[data-size="large"] .tss-a { font-size: 20.1px; }
+html.text-normal .textsize-btn[data-size="xlarge"] .tss-a { font-size: 22.4px; }
+@media (max-width: 720px) { html.text-normal .textsize-btn .tss-a { font-size: 16.5px; } }
+@media (max-width: 720px) { html.text-normal .textsize-btn[data-size="large"] .tss-a { font-size: 18.9px; } }
+@media (max-width: 720px) { html.text-normal .textsize-btn[data-size="xlarge"] .tss-a { font-size: 21.2px; } }
+html.text-normal .seg button { font-size: 16.5px; }
+html.text-normal .seg.lang button { font-size: 12.4px; }
+html.text-normal .rail-head { font-size: 13px; }
+html.text-normal .rail-close { font-size: 14.2px; }
+html.text-normal .rail-item .ri-name { font-size: 15.3px; }
+html.text-normal .rail-item .ri-meta { font-size: 12.4px; }
+html.text-normal .rail-item .ri-flower { font-size: 13px; }
+html.text-normal .panel-x { font-size: 14.2px; }
+html.text-normal .niche-name { font-size: 23.6px; }
+html.text-normal .niche-meta { font-size: 12.4px; }
+html.text-normal .niche-nav button { font-size: 15.3px; }
+html.text-normal .niche-nav span { font-size: 10.6px; }
+html.text-normal .photo-slot span { font-size: 10.5px; }
+html.text-normal .niche-letter h3, html.text-normal .deco-block > h3, html.text-normal .niche-notes-wrap h3 { font-size: 11.8px; }
+html.text-normal .niche-letter p { font-size: 14.2px; }
+html.text-normal .gb-form.compact input { font-size: 13.6px; }
+html.text-normal .gb-form.compact button { font-size: 12.4px; }
+html.text-normal .offer-grid button { font-size: 11.2px; }
+html.text-normal .offer-grid button span:first-child { font-size: 21.2px; }
+html.text-normal .offer-counts { font-size: 12.4px; }
+html.text-normal .deco-sub { font-size: 11.2px; }
+html.text-normal .deco-label { font-size: 11.8px; }
+html.text-normal .deco-label em { font-size: 10.6px; }
+html.text-normal .style-chip { font-size: 10.6px; }
+html.text-normal .chip-row button { font-size: 10.5px; }
+html.text-normal .decor-item { font-size: 10.5px; }
+html.text-normal .decor-item .di-ico { font-size: 18.9px; }
+html.text-normal .decor-item .di-mark { font-size: 10.5px; }
+html.text-normal .btn-mini { font-size: 10.6px; }
+html.text-normal .door-prompt { font-size: 14.8px; }
+html.text-normal .dp-key { font-size: 13px; }
+html.text-normal .dock-btn { font-size: 14.8px; }
+html.text-normal .dock-ico { font-size: 15.3px; }
+html.text-normal .dock-link { font-size: 13.6px; }
+html.text-normal .hintbar { font-size: 12.4px; }
+html.text-normal .hintbar kbd { font-size: 10.6px; }
+html.text-normal .dpad button { font-size: 13px; }
+html.text-normal .toast { font-size: 14.2px; }
+html.text-normal .intro-card .kicker { font-size: 13px; }
+html.text-normal .intro-card .lead { font-size: 17.1px; }
+html.text-normal .btn-enter { font-size: 15.9px; }
+html.text-normal .btn-enter-ico { font-size: 14.2px; }
+html.text-normal .intro-note { font-size: 12.4px; }
+html.text-normal .sheet-x { font-size: 14.2px; }
+html.text-normal .polaroid figcaption strong { font-size: 22.4px; }
+html.text-normal .polaroid figcaption small { font-size: 13px; }
+html.text-normal .mem-meta { font-size: 13.6px; }
+html.text-normal .mem-stats b { font-size: 23.6px; }
+html.text-normal .mem-stats span { font-size: 11.2px; }
+html.text-normal .mem-offers button { font-size: 11.2px; }
+html.text-normal .mem-offers button span:first-child { font-size: 22.4px; }
+html.text-normal .letter-card h3, html.text-normal .gb h3 { font-size: 11.8px; }
+html.text-normal .letter-card p { font-size: 16.5px; }
+html.text-normal .gb h3 em { font-size: 11.8px; }
+html.text-normal .gb-item .gb-who { font-size: 11.2px; }
+html.text-normal .gb-item p { font-size: 14.8px; }
+html.text-normal .gb-empty { font-size: 14.2px; }
+html.text-normal .gb-form input { font-size: 14.8px; }
+html.text-normal .gb-form button { font-size: 13.6px; }
+html.text-normal .btn-soft { font-size: 13.6px; }
+html.text-normal .btn-quiet { font-size: 13.6px; }
+html.text-normal .btn-primary { font-size: 14.2px; }
+html.text-normal .bt-ico { font-size: 18.9px; }
+html.text-normal .bt-body b { font-size: 13.6px; }
+html.text-normal .bt-body small { font-size: 11.2px; }
+html.text-normal .bt-go { font-size: 14.2px; }
+html.text-normal .ticket-eyebrow { font-size: 17.7px; }
+html.text-normal .ticket-head h2 { font-size: 24.8px; }
+html.text-normal .ticket-head p { font-size: 13.6px; }
+html.text-normal .ticket-loading { font-size: 13.6px; }
+html.text-normal .ticket-privacy { font-size: 11.2px; }
+@media (max-width: 780px) { html.text-normal .ticket-head h2 { font-size: 21.2px; } }
+@media (max-width: 780px) { html.text-normal .ticket-head p { font-size: 12.4px; } }
+@media (max-width: 780px) { html.text-normal .bt-body b { font-size: 13px; } }
+html.text-normal .mr-ico { font-size: 15.3px; }
+html.text-normal .mr-head b { font-size: 13px; }
+html.text-normal .mr-pet { font-size: 11.8px; }
+html.text-normal .mr-shared { font-size: 11.2px; }
+html.text-normal .mr-donate { font-size: 10.6px; }
+html.text-normal .mr-flower { font-size: 10.6px; }
+html.text-normal .mr-candle, html.text-normal .mr-invite, html.text-normal .mr-pat { font-size: 12.4px; }
+html.text-normal .mr-warmth { font-size: 12.4px; }
+html.text-normal .relay-kicker { font-size: 10.6px; }
+html.text-normal .sheet.relay-sheet h2 { font-size: 26px; }
+html.text-normal .relay-sub { font-size: 13.6px; }
+html.text-normal .relay-field > span { font-size: 10.6px; }
+html.text-normal .relay-field input { font-size: 14.8px; }
+html.text-normal #btnRelayLight { font-size: 14.2px; }
+html.text-normal .relay-today { font-size: 12.4px; }
+html.text-normal .relay-foot { font-size: 11.2px; }
+html.text-normal .relay-flower { font-size: 12.4px; }
+html.text-normal .terms-kicker { font-size: 10.6px; }
+html.text-normal .sheet.terms-sheet h2 { font-size: 24.8px; }
+html.text-normal .terms-sub { font-size: 13.6px; }
+html.text-normal .terms-block h3 { font-size: 14.2px; }
+html.text-normal .terms-block li { font-size: 13px; }
+html.text-normal .terms-keep { font-size: 12.4px; }
+html.text-normal .terms-contact { font-size: 12.4px; }
+html.text-normal .invite-eyebrow { font-size: 18.9px; }
+html.text-normal .invite-head h2 { font-size: 23.6px; }
+html.text-normal .invite-head p { font-size: 13px; }
+html.text-normal .invite-f > span { font-size: 10.6px; }
+html.text-normal .invite-row input { font-size: 13px; }
+html.text-normal .invite-row button { font-size: 12.4px; }
+html.text-normal .invite-label { font-size: 10.6px; }
+html.text-normal .invite-bubble { font-size: 14.2px; }
+html.text-normal .invite-flower { font-size: 12.4px; }
+html.text-normal .thanks-env { font-size: 30.7px; }
+html.text-normal .thanks-kicker { font-size: 10.6px; }
+html.text-normal .sheet.thanks-sheet h2 { font-size: 26px; }
+html.text-normal .thanks-body { font-size: 16.5px; }
+html.text-normal .thanks-gift b { font-size: 14.2px; }
+html.text-normal .thanks-gift span { font-size: 11.8px; }
+html.text-normal .thanks-note { font-size: 11.2px; }
+@media (max-width: 780px) { html.text-normal .mr-act b, html.text-normal .bt-body b { font-size: 12.4px; } }
+html.text-normal .reg-head h2 { font-size: 30.7px; }
+html.text-normal .reg-head p { font-size: 14.8px; }
+html.text-normal .upload-empty { font-size: 12.4px; }
+html.text-normal .up-ico { font-size: 26px; }
+html.text-normal .stage3d-label { font-size: 10.6px; }
+html.text-normal .field > span { font-size: 11.8px; }
+html.text-normal .field input[type=text], html.text-normal .field input[type=date], html.text-normal .field textarea { font-size: 15.3px; }
+html.text-normal .chips button { font-size: 12.4px; }
+html.text-normal .pass-eyebrow { font-size: 26px; }
+html.text-normal .pass-head h2 { font-size: 31.9px; }
+html.text-normal .pass-head p { font-size: 14.8px; }
+html.text-normal .tier-tag { font-size: 10.6px; }
+html.text-normal .tier h3 { font-size: 16.5px; }
+html.text-normal .tier .price b { font-size: 35.4px; }
+html.text-normal .tier .price small, html.text-normal .tier .price span { font-size: 12.4px; }
+html.text-normal .tier li { font-size: 13.6px; }
+html.text-normal .tier-btn { font-size: 13.6px; }
+html.text-normal .pass-note { font-size: 12.4px; }
+@media (max-width: 780px) { html.text-normal .brand-mark { font-size: 18.9px; } }
+@media (max-width: 780px) { html.text-normal .brand-text strong { font-size: 16.5px; } }
+@media (max-width: 780px) { html.text-normal .space-tab { font-size: 12.4px; } }
+@media (max-width: 780px) { html.text-normal .seg button { font-size: 14.2px; } }
+@media (max-width: 780px) { html.text-normal .seg.lang button { font-size: 11.2px; } }
+@media (max-width: 780px) { html.text-normal .dock-btn { font-size: 13px; } }
+@media (max-width: 780px) { html.text-normal .dock-btn.ghost { font-size: 12.4px; } }
+@media (max-width: 780px) { html.text-normal .dock-link { font-size: 11.8px; } }
+@media (max-width: 780px) { html.text-normal .dpad button { font-size: 11.8px; } }
+@media (max-width: 780px) { html.text-normal .door-prompt { font-size: 13px; } }
+@media (max-width: 780px) { html.text-normal .polaroid figcaption strong { font-size: 15.3px; } }
+@media (max-width: 780px) { html.text-normal .polaroid figcaption small { font-size: 10.6px; } }
+@media (max-width: 780px) { html.text-normal .mem-meta { font-size: 11.8px; } }
+@media (max-width: 780px) { html.text-normal .mem-stats b { font-size: 18.9px; } }
+@media (max-width: 780px) { html.text-normal .mem-stats span { font-size: 10.5px; } }
+@media (max-width: 780px) { html.text-normal .mem-offers button { font-size: 10.5px; } }
+@media (max-width: 780px) { html.text-normal .letter-card p { font-size: 14.8px; } }
+@media (max-width: 780px) { html.text-normal .reg-head h2 { font-size: 24.8px; } }
+@media (max-width: 780px) { html.text-normal .pass-head h2 { font-size: 24.8px; } }
+@media (max-width: 780px) { html.text-normal .intro-card h1 { font-size: 54.3px; } }
+@media (max-width: 780px) { html.text-normal .intro-card .lead { font-size: 14.8px; } }
+html.text-normal .reply-seal { font-size: 26px; }
+html.text-normal .reply-kicker { font-size: 11.2px; }
+html.text-normal .reply-paper p { font-size: 17.7px; }
+html.text-normal .reply-sign { font-size: 13.6px; }
+@media (max-width: 780px) { html.text-normal .reply-paper p { font-size: 14.8px; } }
+html.text-normal .zb-label { font-size: 11.2px; }
+html.text-normal .zone-chip { font-size: 12.4px; }
+html.text-normal .zone-chip .zc-ico { font-size: 15.3px; }
+html.text-normal .zone-bar.in-tray .zb-label { font-size: 10.5px; }
+html.text-normal .zone-bar.in-tray .zone-chip { font-size: 12.4px; }
+html.text-normal .zone-bar.in-tray .zone-chip .zc-ico { font-size: 14.2px; }
+html.text-normal .paw-chip { font-size: 12.4px; }
+html.text-normal .paw-chip .pc-ico { font-size: 14.2px; }
+html.text-normal .paw-chip b { font-size: 14.2px; }
+html.text-normal .paw-chip .pc-goal { font-size: 10.6px; }
+html.text-normal .icon-btn { font-size: 15.3px; }
+html.text-normal .outfit-chip { font-size: 10.5px; }
+html.text-normal .outfit-chip .oc-ico { font-size: 17.7px; }
+html.text-normal .mem-tab { font-size: 12.4px; }
+html.text-normal .wall-head { font-size: 11.8px; }
+html.text-normal .wall-head em { font-size: 11.2px; }
+html.text-normal .wall-who b { font-size: 11.8px; }
+html.text-normal .wall-who span { font-size: 10.6px; }
+html.text-normal .wall-item p { font-size: 14.8px; }
+html.text-normal .wall-reply { font-size: 13px; }
+html.text-normal .wall-reply b { font-size: 11.8px; }
+html.text-normal .wall-reply-btn { font-size: 11.2px; }
+html.text-normal .wall-reply-hint { font-size: 11.8px; }
+html.text-normal .wall-reply-hint button { font-size: 11.8px; }
+html.text-normal .urn-note { font-size: 10.6px; }
+html.text-normal .hint-line { font-size: 11.2px; }
+html.text-normal .vis-chips button { font-size: 11.8px; }
+html.text-normal .sp-emoji { font-size: 15.3px; }
+html.text-normal .paws-eyebrow { font-size: 28.3px; }
+html.text-normal .paws-head h2 { font-size: 29.5px; }
+html.text-normal .paws-head p { font-size: 14.2px; }
+html.text-normal .paws-count b { font-size: 35.4px; }
+html.text-normal .paws-count span { font-size: 11.2px; }
+html.text-normal .paws-goal em { font-size: 11.8px; }
+html.text-normal .paws-donate { font-size: 13.6px; }
+html.text-normal .paws-row h3 { font-size: 11.8px; }
+html.text-normal .paw-act { font-size: 13px; }
+html.text-normal .paw-act .pa-ico { font-size: 17.7px; }
+html.text-normal .paw-act .pa-mark { font-size: 11.2px; }
+html.text-normal .paws-rules h3 { font-size: 13px; }
+html.text-normal .paws-rules li { font-size: 14.2px; }
+html.text-normal .paws-rules .pr-ico { font-size: 16.5px; }
+html.text-normal .paws-rules em { font-size: 13px; }
+html.text-normal .paws-rules-note { font-size: 13px; }
+html.text-normal .name-cloud span { font-size: 11.2px; }
+html.text-normal .paws-flower { font-size: 11.8px; }
+html.text-normal .rest-candle { font-size: 28.3px; }
+html.text-normal .rest-head h2 { font-size: 28.3px; }
+html.text-normal .rest-head p { font-size: 13.6px; }
+html.text-normal .rest-form textarea { font-size: 14.8px; }
+html.text-normal .rest-form input { font-size: 13.6px; }
+html.text-normal .rest-form button { font-size: 13px; }
+html.text-normal .rest-who b { font-size: 11.8px; }
+html.text-normal .rest-who span { font-size: 10.6px; }
+html.text-normal .rest-item p { font-size: 14.8px; }
+html.text-normal .candle-btn { font-size: 11.8px; }
+html.text-normal .reply-btn { font-size: 11.8px; }
+html.text-normal .pat-btn { font-size: 11.8px; }
+html.text-normal .rest-warmth { font-size: 13px; }
+html.text-normal .rest-reply-form input { font-size: 13.6px; }
+html.text-normal .rest-reply-form button { font-size: 12.4px; }
+html.text-normal .album-eyebrow { font-size: 26px; }
+html.text-normal .album-head h2 { font-size: 28.3px; }
+html.text-normal .album-head p { font-size: 13px; }
+html.text-normal .album-add { font-size: 12.4px; }
+html.text-normal .album-f { font-size: 10.6px; }
+html.text-normal .album-f input { font-size: 13.6px; }
+html.text-normal .album-fields button { font-size: 13px; }
+html.text-normal .album-card time { font-size: 10.5px; }
+html.text-normal .album-card p { font-size: 13px; }
+html.text-normal .album-del { font-size: 11.8px; }
+html.text-normal .album-lock { font-size: 13px; }
+@media (max-width: 780px) { html.text-normal .zone-chip { font-size: 11.2px; } }
+@media (max-width: 780px) { html.text-normal .zone-chip .zc-ico { font-size: 14.2px; } }
+@media (max-width: 780px) { html.text-normal .icon-btn { font-size: 14.2px; } }
+@media (max-width: 780px) { html.text-normal .outfit-chip .oc-lb { font-size: 10.5px; } }
+@media (max-width: 420px) { html.text-normal .brand-text strong { font-size: 15.3px; } }
+@media (max-width: 420px) { html.text-normal .brand-mark { font-size: 17.7px; } }
+html.text-normal .petc-body b { font-size: 15.9px; }
+html.text-normal .petc-body p { font-size: 13.6px; }
+html.text-normal .petc-acts button { font-size: 11.8px; }
+html.text-normal .petc-x { font-size: 11.8px; }
+html.text-normal .pass-status { font-size: 13.6px; }
+html.text-normal .pass-status .ps-dot { font-size: 16.5px; }
+html.text-normal .pass-status button { font-size: 12.4px; }
+html.text-normal .pass-principles h3, html.text-normal .pass-refund h3 { font-size: 11.2px; }
+html.text-normal .pass-principles li, html.text-normal .pass-refund li { font-size: 13px; }
+html.text-normal .plan-switch button { font-size: 12.4px; }
+html.text-normal .tier.custom .price b { font-size: 26px; }
+html.text-normal .license-box h3 { font-size: 14.8px; }
+html.text-normal .license-copy p { font-size: 12.4px; }
+html.text-normal .license-row input { font-size: 14.2px; }
+html.text-normal .license-status { font-size: 12.4px; }
+html.text-normal .paws-donate-state { font-size: 13px; }
+html.text-normal .paws-donate-hint { font-size: 11.8px; }
+html.text-normal .adopt-intro { font-size: 13.6px; }
+html.text-normal .adopt-badge { font-size: 10.5px; }
+html.text-normal .adopt-face { font-size: 26px; }
+html.text-normal .adopt-card h4 { font-size: 16.5px; }
+html.text-normal .adopt-meta { font-size: 11.8px; }
+html.text-normal .adopt-note-line { font-size: 12.4px; }
+html.text-normal .adopt-traits span { font-size: 10.6px; }
+html.text-normal .adopt-more { font-size: 11.8px; }
+html.text-normal .adopt-detail p { font-size: 12.4px; }
+html.text-normal .adopt-detail b { font-size: 10.6px; }
+html.text-normal .adopt-how h3 { font-size: 11.2px; }
+html.text-normal .adopt-how ol { font-size: 13px; }
+html.text-normal .adopt-note { font-size: 11.8px; }
+html.text-normal .adopt-promise { font-size: 13px; }
+@media (max-width: 780px) { html.text-normal .petc-acts button { font-size: 10.6px; } }
+html.text-normal .season-chip .zc-ico, html.text-normal .candle-chip .zc-ico, html.text-normal .easel-chip .zc-ico { font-size: 14.2px; }
+html.text-normal .mem-habit .deco-label { font-size: 10.6px; }
+html.text-normal .mem-habit-line { font-size: 13.6px; }
+html.text-normal .mem-habit-edit { font-size: 10.6px; }
+html.text-normal .mem-habit-form input { font-size: 13px; }
+html.text-normal .mem-habit-form button { font-size: 11.2px; }
+html.text-normal .niche-habit { font-size: 12.4px; }
+html.text-normal .season-eyebrow { font-size: 26px; }
+html.text-normal .season-head h2 { font-size: 28.3px; }
+html.text-normal .season-head p { font-size: 13.6px; }
+html.text-normal .season-pick { font-size: 10.6px; }
+html.text-normal .season-opt .so-ico { font-size: 26px; }
+html.text-normal .season-opt b { font-size: 13.6px; }
+html.text-normal .season-opt .so-sub { font-size: 10.6px; }
+html.text-normal .season-today h3 { font-size: 14.2px; }
+html.text-normal .season-today h3 em { font-size: 11.8px; }
+html.text-normal .season-note b { font-size: 13.6px; }
+html.text-normal .season-note span { font-size: 11.2px; }
+html.text-normal .season-note em { font-size: 11.2px; }
+html.text-normal .season-next { font-size: 11.8px; }
+html.text-normal .wish-kicker { font-size: 10.5px; }
+html.text-normal .wish-body { font-size: 17.1px; }
+html.text-normal .wish-sign { font-size: 12.4px; }
+html.text-normal .wish-acts button { font-size: 11.8px; }
+html.text-normal .wish-x { font-size: 11.8px; }
+html.text-normal .easel-x { font-size: 13px; }
+html.text-normal .easel-kicker { font-size: 10.5px; }
+html.text-normal .easel-name { font-size: 21.2px; }
+html.text-normal .easel-meta { font-size: 12.4px; }
+html.text-normal .easel-line { font-size: 12.4px; }
+html.text-normal .easel-quote { font-size: 14.8px; }
+html.text-normal .easel-count { font-size: 13px; }
+html.text-normal .easel-light { font-size: 13px; }
+html.text-normal .easel-thanks { font-size: 12.4px; }
+html.text-normal .easel-next { font-size: 11.2px; }
+html.text-normal .easel-oneday { font-size: 10.6px; }
+html.text-normal .candle-kicker { font-size: 10.6px; }
+html.text-normal .candle-time { font-size: 23.6px; }
+html.text-normal .candle-line { font-size: 18.9px; }
+html.text-normal .candle-breath { font-size: 12.4px; }
+html.text-normal .candle-acts button { font-size: 12.4px; }
+html.text-normal .candle-hint { font-size: 11.2px; }
+@media (max-width: 780px) { html.text-normal .season-opt .so-ico { font-size: 21.2px; } }
+@media (max-width: 780px) { html.text-normal .season-head h2 { font-size: 23.6px; } }
+@media (max-width: 780px) { html.text-normal .wish-body { font-size: 14.2px; } }
+@media (max-width: 780px) { html.text-normal .easel-name { font-size: 18.9px; } }
+@media (max-width: 780px) { html.text-normal .candle-time { font-size: 20.1px; } }
+@media (max-width: 780px) { html.text-normal .candle-line { font-size: 16.5px; } }
+html.text-normal .intro-brand-en { font-size: 14.2px; }
+html.text-normal .intro-brand-ko { font-size: 14.8px; }
+html.text-normal .rf-counts { font-size: 11.8px; }
+html.text-normal .rf-toggle { font-size: 11.8px; }
+html.text-normal .rail-item .ri-demo { font-size: 11.2px; }
+html.text-normal .mem-demo { font-size: 12.4px; }
+html.text-normal .pass-support { font-size: 12.4px; }
+@media (max-width: 720px) { html.text-normal .rf-counts { font-size: 11.2px; } }
+@media (max-width: 720px) { html.text-normal .intro-brand-en { font-size: 12.4px; } }
+@media (max-width: 720px) { html.text-normal .intro-brand-ko { font-size: 13px; } }
+html.text-normal .hb-label { font-size: 11.8px; }
+html.text-normal .hall-chip b { font-size: 14.2px; }
+html.text-normal .hall-chip em { font-size: 13px; }
+html.text-normal .hall-chip .hc-count { font-size: 11.8px; }
+@media (max-width: 720px) { html.text-normal .hall-chip .hc-count { font-size: 10.6px; } }
+html.text-normal .hall-opt b { font-size: 14.2px; }
+html.text-normal .hall-opt em { font-size: 12.4px; }
+html.text-normal .hall-opt span { font-size: 11.8px; }
+html.text-normal .hill-note .hn-ico { font-size: 17.7px; }
+html.text-normal .hill-note .hn-tx { font-size: 13px; }
+html.text-normal .hill-note .hn-go, html.text-normal .hill-note .hn-quiet { font-size: 11.2px; }
+html.text-normal .festive-chip .zc-ico { font-size: 14.2px; }
+html.text-normal .mem-mailbox .mmb-ico { font-size: 18.9px; }
+html.text-normal .mem-mailbox .mmb-body b { font-size: 13.6px; }
+html.text-normal .mem-mailbox .mmb-body em { font-size: 11.2px; }
+html.text-normal .mem-mailbox .mmb-go { font-size: 17.7px; }
+html.text-normal .easel-mailbox { font-size: 12.4px; }
+html.text-normal .season-block h3 { font-size: 14.2px; }
+html.text-normal .season-block h3 em { font-size: 11.2px; }
+html.text-normal .season-block .sb-sub { font-size: 12.4px; }
+html.text-normal .wx-opt .so-ico { font-size: 17.7px; }
+html.text-normal .wx-opt b { font-size: 12.4px; }
+html.text-normal .wx-opt .so-sub { font-size: 10.6px; }
+html.text-normal .wx-live { font-size: 11.2px; }
+html.text-normal .festive-seg button { font-size: 11.8px; }
+html.text-normal .festive-count { font-size: 11.8px; }
+html.text-normal .mb-eyebrow { font-size: 16.5px; }
+html.text-normal .mb-head h2 { font-size: 26px; }
+html.text-normal .mb-to { font-size: 13px; }
+html.text-normal .mb-sub { font-size: 12.4px; }
+html.text-normal .mb-received h3, html.text-normal .mb-write h3 { font-size: 13.6px; }
+html.text-normal .mb-received h3 em, html.text-normal .mb-write h3 em { font-size: 11.2px; }
+html.text-normal .ml-stamp { font-size: 13px; }
+html.text-normal .ml-text { font-size: 13.6px; }
+html.text-normal .ml-from { font-size: 10.6px; }
+html.text-normal .ml-foot time { font-size: 10.6px; }
+html.text-normal .ml-save { font-size: 10.6px; }
+html.text-normal .mb-write-sub { font-size: 11.8px; }
+html.text-normal .mb-preset-label { font-size: 10.6px; }
+html.text-normal .mb-preset { font-size: 11.8px; }
+html.text-normal #mbInput { font-size: 13.6px; }
+html.text-normal .mb-count { font-size: 10.6px; }
+html.text-normal .mb-privacy { font-size: 10.6px; }
+html.text-normal .mb-foot { font-size: 11.8px; }
+@media (max-width: 780px) { html.text-normal .hill-note .hn-tx { font-size: 11.8px; } }
+@media (max-width: 780px) { html.text-normal .hill-note .hn-go, html.text-normal .hill-note .hn-quiet { font-size: 10.6px; } }
+@media (max-width: 780px) { html.text-normal .mb-head h2 { font-size: 21.2px; } }
+@media (max-width: 780px) { html.text-normal .mb-sub { font-size: 11.2px; } }
+@media (max-width: 780px) { html.text-normal .ml-text { font-size: 12.4px; } }
+html.text-normal .tool-toggle { font-size: 13px; }
+html.text-normal .tool-toggle .tt-ico { font-size: 16.5px; }
+html.text-normal .tray-head { font-size: 10.5px; }
+html.text-normal .tray-item { font-size: 13.6px; }
+html.text-normal .tray-item .ti-ico { font-size: 15.3px; }
+html.text-normal .dock-link { font-size: 13px; }
+html.text-normal .trait-chip { font-size: 12.4px; }
+html.text-normal .trait-chip.is-compact { font-size: 11.2px; }
+html.text-normal .trait-chip .tc-ico { font-size: 13px; }
+html.text-normal .trait-hint { font-size: 11.2px; }
+@media (max-width: 780px) { html.text-normal .topbar .paw-chip b { font-size: 13px; } }
+@media (max-width: 780px) { html.text-normal .zone-bar .zone-chip { font-size: 11.2px; } }
+html.text-normal .account-chip { font-size: 12.4px; }
+html.text-normal .account-chip .ac-ico { font-size: 14.2px; }
+html.text-normal .ac-kicker { font-size: 10.6px; }
+html.text-normal .sheet.account-sheet h2 { font-size: 26px; }
+html.text-normal .ac-sub { font-size: 13.6px; }
+html.text-normal .ac-field > span { font-size: 11.2px; }
+html.text-normal .ac-field input { font-size: 15.3px; }
+html.text-normal .ac-note { font-size: 11.8px; }
+html.text-normal .ac-or { font-size: 11.2px; }
+html.text-normal .ac-kakao { font-size: 14.8px; }
+html.text-normal .ac-kakao .ac-k-ico { font-size: 16.5px; }
+html.text-normal .ac-sent-ico { font-size: 22.4px; }
+html.text-normal .ac-sent-line { font-size: 14.8px; }
+html.text-normal .ac-sent-hint { font-size: 13px; }
+html.text-normal .ac-who { font-size: 14.8px; }
+html.text-normal .ac-error { font-size: 12.4px; }
+html.text-normal .ac-close-quiet { font-size: 12.4px; }
+@media (max-width: 780px) { html.text-normal .account-chip .ac-ico { font-size: 15.3px; } }
+@media (max-width: 780px) { html.text-normal .sheet.account-sheet h2 { font-size: 23.6px; } }
+@media (max-width: 780px) { html.text-normal .ac-sub { font-size: 13px; } }
+
+/* ---------- text-large ---------- */
+html.text-large input, html.text-large textarea, html.text-large select { font-size: 18.8px; }
+html.text-large .brand-mark { font-size: 25.5px; }
+html.text-large .brand-text strong { font-size: 22.8px; }
+html.text-large .brand-text em { font-size: 14.1px; }
+html.text-large .space-tab { font-size: 16.8px; }
+html.text-large .textsize-btn .tss-a { font-size: 20.1px; }
+html.text-large .textsize-btn .tss-plus { font-size: 12.1px; }
+html.text-large .textsize-btn[data-size="large"] .tss-a { font-size: 22.8px; }
+html.text-large .textsize-btn[data-size="xlarge"] .tss-a { font-size: 25.5px; }
+@media (max-width: 720px) { html.text-large .textsize-btn .tss-a { font-size: 18.8px; } }
+@media (max-width: 720px) { html.text-large .textsize-btn[data-size="large"] .tss-a { font-size: 21.4px; } }
+@media (max-width: 720px) { html.text-large .textsize-btn[data-size="xlarge"] .tss-a { font-size: 24.1px; } }
+html.text-large .seg button { font-size: 18.8px; }
+html.text-large .seg.lang button { font-size: 14.1px; }
+html.text-large .rail-head { font-size: 14.7px; }
+html.text-large .rail-close { font-size: 16.1px; }
+html.text-large .rail-item .ri-name { font-size: 17.4px; }
+html.text-large .rail-item .ri-meta { font-size: 14.1px; }
+html.text-large .rail-item .ri-flower { font-size: 14.7px; }
+html.text-large .panel-x { font-size: 16.1px; }
+html.text-large .niche-name { font-size: 26.8px; }
+html.text-large .niche-meta { font-size: 14.1px; }
+html.text-large .niche-nav button { font-size: 17.4px; }
+html.text-large .niche-nav span { font-size: 12.1px; }
+html.text-large .photo-slot span { font-size: 11.5px; }
+html.text-large .niche-letter h3, html.text-large .deco-block > h3, html.text-large .niche-notes-wrap h3 { font-size: 13.4px; }
+html.text-large .niche-letter p { font-size: 16.1px; }
+html.text-large .gb-form.compact input { font-size: 15.4px; }
+html.text-large .gb-form.compact button { font-size: 14.1px; }
+html.text-large .offer-grid button { font-size: 12.7px; }
+html.text-large .offer-grid button span:first-child { font-size: 24.1px; }
+html.text-large .offer-counts { font-size: 14.1px; }
+html.text-large .deco-sub { font-size: 12.7px; }
+html.text-large .deco-label { font-size: 13.4px; }
+html.text-large .deco-label em { font-size: 12.1px; }
+html.text-large .style-chip { font-size: 12.1px; }
+html.text-large .chip-row button { font-size: 11.5px; }
+html.text-large .decor-item { font-size: 11.5px; }
+html.text-large .decor-item .di-ico { font-size: 21.4px; }
+html.text-large .decor-item .di-mark { font-size: 11.5px; }
+html.text-large .btn-mini { font-size: 12.1px; }
+html.text-large .door-prompt { font-size: 16.8px; }
+html.text-large .dp-key { font-size: 14.7px; }
+html.text-large .dock-btn { font-size: 16.8px; }
+html.text-large .dock-ico { font-size: 17.4px; }
+html.text-large .dock-link { font-size: 15.4px; }
+html.text-large .hintbar { font-size: 14.1px; }
+html.text-large .hintbar kbd { font-size: 12.1px; }
+html.text-large .dpad button { font-size: 14.7px; }
+html.text-large .toast { font-size: 16.1px; }
+html.text-large .intro-card .kicker { font-size: 14.7px; }
+html.text-large .intro-card .lead { font-size: 19.4px; }
+html.text-large .btn-enter { font-size: 18.1px; }
+html.text-large .btn-enter-ico { font-size: 16.1px; }
+html.text-large .intro-note { font-size: 14.1px; }
+html.text-large .sheet-x { font-size: 16.1px; }
+html.text-large .polaroid figcaption strong { font-size: 25.5px; }
+html.text-large .polaroid figcaption small { font-size: 14.7px; }
+html.text-large .mem-meta { font-size: 15.4px; }
+html.text-large .mem-stats b { font-size: 26.8px; }
+html.text-large .mem-stats span { font-size: 12.7px; }
+html.text-large .mem-offers button { font-size: 12.7px; }
+html.text-large .mem-offers button span:first-child { font-size: 25.5px; }
+html.text-large .letter-card h3, html.text-large .gb h3 { font-size: 13.4px; }
+html.text-large .letter-card p { font-size: 18.8px; }
+html.text-large .gb h3 em { font-size: 13.4px; }
+html.text-large .gb-item .gb-who { font-size: 12.7px; }
+html.text-large .gb-item p { font-size: 16.8px; }
+html.text-large .gb-empty { font-size: 16.1px; }
+html.text-large .gb-form input { font-size: 16.8px; }
+html.text-large .gb-form button { font-size: 15.4px; }
+html.text-large .btn-soft { font-size: 15.4px; }
+html.text-large .btn-quiet { font-size: 15.4px; }
+html.text-large .btn-primary { font-size: 16.1px; }
+html.text-large .bt-ico { font-size: 21.4px; }
+html.text-large .bt-body b { font-size: 15.4px; }
+html.text-large .bt-body small { font-size: 12.7px; }
+html.text-large .bt-go { font-size: 16.1px; }
+html.text-large .ticket-eyebrow { font-size: 20.1px; }
+html.text-large .ticket-head h2 { font-size: 28.1px; }
+html.text-large .ticket-head p { font-size: 15.4px; }
+html.text-large .ticket-loading { font-size: 15.4px; }
+html.text-large .ticket-privacy { font-size: 12.7px; }
+@media (max-width: 780px) { html.text-large .ticket-head h2 { font-size: 24.1px; } }
+@media (max-width: 780px) { html.text-large .ticket-head p { font-size: 14.1px; } }
+@media (max-width: 780px) { html.text-large .bt-body b { font-size: 14.7px; } }
+html.text-large .mr-ico { font-size: 17.4px; }
+html.text-large .mr-head b { font-size: 14.7px; }
+html.text-large .mr-pet { font-size: 13.4px; }
+html.text-large .mr-shared { font-size: 12.7px; }
+html.text-large .mr-donate { font-size: 12.1px; }
+html.text-large .mr-flower { font-size: 12.1px; }
+html.text-large .mr-candle, html.text-large .mr-invite, html.text-large .mr-pat { font-size: 14.1px; }
+html.text-large .mr-warmth { font-size: 14.1px; }
+html.text-large .relay-kicker { font-size: 12.1px; }
+html.text-large .sheet.relay-sheet h2 { font-size: 29.5px; }
+html.text-large .relay-sub { font-size: 15.4px; }
+html.text-large .relay-field > span { font-size: 12.1px; }
+html.text-large .relay-field input { font-size: 16.8px; }
+html.text-large #btnRelayLight { font-size: 16.1px; }
+html.text-large .relay-today { font-size: 14.1px; }
+html.text-large .relay-foot { font-size: 12.7px; }
+html.text-large .relay-flower { font-size: 14.1px; }
+html.text-large .terms-kicker { font-size: 12.1px; }
+html.text-large .sheet.terms-sheet h2 { font-size: 28.1px; }
+html.text-large .terms-sub { font-size: 15.4px; }
+html.text-large .terms-block h3 { font-size: 16.1px; }
+html.text-large .terms-block li { font-size: 14.7px; }
+html.text-large .terms-keep { font-size: 14.1px; }
+html.text-large .terms-contact { font-size: 14.1px; }
+html.text-large .invite-eyebrow { font-size: 21.4px; }
+html.text-large .invite-head h2 { font-size: 26.8px; }
+html.text-large .invite-head p { font-size: 14.7px; }
+html.text-large .invite-f > span { font-size: 12.1px; }
+html.text-large .invite-row input { font-size: 14.7px; }
+html.text-large .invite-row button { font-size: 14.1px; }
+html.text-large .invite-label { font-size: 12.1px; }
+html.text-large .invite-bubble { font-size: 16.1px; }
+html.text-large .invite-flower { font-size: 14.1px; }
+html.text-large .thanks-env { font-size: 34.8px; }
+html.text-large .thanks-kicker { font-size: 12.1px; }
+html.text-large .sheet.thanks-sheet h2 { font-size: 29.5px; }
+html.text-large .thanks-body { font-size: 18.8px; }
+html.text-large .thanks-gift b { font-size: 16.1px; }
+html.text-large .thanks-gift span { font-size: 13.4px; }
+html.text-large .thanks-note { font-size: 12.7px; }
+@media (max-width: 780px) { html.text-large .mr-act b, html.text-large .bt-body b { font-size: 14.1px; } }
+html.text-large .reg-head h2 { font-size: 34.8px; }
+html.text-large .reg-head p { font-size: 16.8px; }
+html.text-large .upload-empty { font-size: 14.1px; }
+html.text-large .up-ico { font-size: 29.5px; }
+html.text-large .stage3d-label { font-size: 12.1px; }
+html.text-large .field > span { font-size: 13.4px; }
+html.text-large .field input[type=text], html.text-large .field input[type=date], html.text-large .field textarea { font-size: 17.4px; }
+html.text-large .chips button { font-size: 14.1px; }
+html.text-large .pass-eyebrow { font-size: 29.5px; }
+html.text-large .pass-head h2 { font-size: 36.2px; }
+html.text-large .pass-head p { font-size: 16.8px; }
+html.text-large .tier-tag { font-size: 12.1px; }
+html.text-large .tier h3 { font-size: 18.8px; }
+html.text-large .tier .price b { font-size: 40.2px; }
+html.text-large .tier .price small, html.text-large .tier .price span { font-size: 14.1px; }
+html.text-large .tier li { font-size: 15.4px; }
+html.text-large .tier-btn { font-size: 15.4px; }
+html.text-large .pass-note { font-size: 14.1px; }
+@media (max-width: 780px) { html.text-large .brand-mark { font-size: 21.4px; } }
+@media (max-width: 780px) { html.text-large .brand-text strong { font-size: 18.8px; } }
+@media (max-width: 780px) { html.text-large .space-tab { font-size: 14.1px; } }
+@media (max-width: 780px) { html.text-large .seg button { font-size: 16.1px; } }
+@media (max-width: 780px) { html.text-large .seg.lang button { font-size: 12.7px; } }
+@media (max-width: 780px) { html.text-large .dock-btn { font-size: 14.7px; } }
+@media (max-width: 780px) { html.text-large .dock-btn.ghost { font-size: 14.1px; } }
+@media (max-width: 780px) { html.text-large .dock-link { font-size: 13.4px; } }
+@media (max-width: 780px) { html.text-large .dpad button { font-size: 13.4px; } }
+@media (max-width: 780px) { html.text-large .door-prompt { font-size: 14.7px; } }
+@media (max-width: 780px) { html.text-large .polaroid figcaption strong { font-size: 17.4px; } }
+@media (max-width: 780px) { html.text-large .polaroid figcaption small { font-size: 12.1px; } }
+@media (max-width: 780px) { html.text-large .mem-meta { font-size: 13.4px; } }
+@media (max-width: 780px) { html.text-large .mem-stats b { font-size: 21.4px; } }
+@media (max-width: 780px) { html.text-large .mem-stats span { font-size: 11.5px; } }
+@media (max-width: 780px) { html.text-large .mem-offers button { font-size: 11.5px; } }
+@media (max-width: 780px) { html.text-large .letter-card p { font-size: 16.8px; } }
+@media (max-width: 780px) { html.text-large .reg-head h2 { font-size: 28.1px; } }
+@media (max-width: 780px) { html.text-large .pass-head h2 { font-size: 28.1px; } }
+@media (max-width: 780px) { html.text-large .intro-card h1 { font-size: 61.6px; } }
+@media (max-width: 780px) { html.text-large .intro-card .lead { font-size: 16.8px; } }
+html.text-large .reply-seal { font-size: 29.5px; }
+html.text-large .reply-kicker { font-size: 12.7px; }
+html.text-large .reply-paper p { font-size: 20.1px; }
+html.text-large .reply-sign { font-size: 15.4px; }
+@media (max-width: 780px) { html.text-large .reply-paper p { font-size: 16.8px; } }
+html.text-large .zb-label { font-size: 12.7px; }
+html.text-large .zone-chip { font-size: 14.1px; }
+html.text-large .zone-chip .zc-ico { font-size: 17.4px; }
+html.text-large .zone-bar.in-tray .zb-label { font-size: 11.5px; }
+html.text-large .zone-bar.in-tray .zone-chip { font-size: 14.1px; }
+html.text-large .zone-bar.in-tray .zone-chip .zc-ico { font-size: 16.1px; }
+html.text-large .paw-chip { font-size: 14.1px; }
+html.text-large .paw-chip .pc-ico { font-size: 16.1px; }
+html.text-large .paw-chip b { font-size: 16.1px; }
+html.text-large .paw-chip .pc-goal { font-size: 12.1px; }
+html.text-large .icon-btn { font-size: 17.4px; }
+html.text-large .outfit-chip { font-size: 11.5px; }
+html.text-large .outfit-chip .oc-ico { font-size: 20.1px; }
+html.text-large .mem-tab { font-size: 14.1px; }
+html.text-large .wall-head { font-size: 13.4px; }
+html.text-large .wall-head em { font-size: 12.7px; }
+html.text-large .wall-who b { font-size: 13.4px; }
+html.text-large .wall-who span { font-size: 12.1px; }
+html.text-large .wall-item p { font-size: 16.8px; }
+html.text-large .wall-reply { font-size: 14.7px; }
+html.text-large .wall-reply b { font-size: 13.4px; }
+html.text-large .wall-reply-btn { font-size: 12.7px; }
+html.text-large .wall-reply-hint { font-size: 13.4px; }
+html.text-large .wall-reply-hint button { font-size: 13.4px; }
+html.text-large .urn-note { font-size: 12.1px; }
+html.text-large .hint-line { font-size: 12.7px; }
+html.text-large .vis-chips button { font-size: 13.4px; }
+html.text-large .sp-emoji { font-size: 17.4px; }
+html.text-large .paws-eyebrow { font-size: 32.2px; }
+html.text-large .paws-head h2 { font-size: 33.5px; }
+html.text-large .paws-head p { font-size: 16.1px; }
+html.text-large .paws-count b { font-size: 40.2px; }
+html.text-large .paws-count span { font-size: 12.7px; }
+html.text-large .paws-goal em { font-size: 13.4px; }
+html.text-large .paws-donate { font-size: 15.4px; }
+html.text-large .paws-row h3 { font-size: 13.4px; }
+html.text-large .paw-act { font-size: 14.7px; }
+html.text-large .paw-act .pa-ico { font-size: 20.1px; }
+html.text-large .paw-act .pa-mark { font-size: 12.7px; }
+html.text-large .paws-rules h3 { font-size: 14.7px; }
+html.text-large .paws-rules li { font-size: 16.1px; }
+html.text-large .paws-rules .pr-ico { font-size: 18.8px; }
+html.text-large .paws-rules em { font-size: 14.7px; }
+html.text-large .paws-rules-note { font-size: 14.7px; }
+html.text-large .name-cloud span { font-size: 12.7px; }
+html.text-large .paws-flower { font-size: 13.4px; }
+html.text-large .rest-candle { font-size: 32.2px; }
+html.text-large .rest-head h2 { font-size: 32.2px; }
+html.text-large .rest-head p { font-size: 15.4px; }
+html.text-large .rest-form textarea { font-size: 16.8px; }
+html.text-large .rest-form input { font-size: 15.4px; }
+html.text-large .rest-form button { font-size: 14.7px; }
+html.text-large .rest-who b { font-size: 13.4px; }
+html.text-large .rest-who span { font-size: 12.1px; }
+html.text-large .rest-item p { font-size: 16.8px; }
+html.text-large .candle-btn { font-size: 13.4px; }
+html.text-large .reply-btn { font-size: 13.4px; }
+html.text-large .pat-btn { font-size: 13.4px; }
+html.text-large .rest-warmth { font-size: 14.7px; }
+html.text-large .rest-reply-form input { font-size: 15.4px; }
+html.text-large .rest-reply-form button { font-size: 14.1px; }
+html.text-large .album-eyebrow { font-size: 29.5px; }
+html.text-large .album-head h2 { font-size: 32.2px; }
+html.text-large .album-head p { font-size: 14.7px; }
+html.text-large .album-add { font-size: 14.1px; }
+html.text-large .album-f { font-size: 12.1px; }
+html.text-large .album-f input { font-size: 15.4px; }
+html.text-large .album-fields button { font-size: 14.7px; }
+html.text-large .album-card time { font-size: 11.5px; }
+html.text-large .album-card p { font-size: 14.7px; }
+html.text-large .album-del { font-size: 13.4px; }
+html.text-large .album-lock { font-size: 14.7px; }
+@media (max-width: 780px) { html.text-large .zone-chip { font-size: 12.7px; } }
+@media (max-width: 780px) { html.text-large .zone-chip .zc-ico { font-size: 16.1px; } }
+@media (max-width: 780px) { html.text-large .icon-btn { font-size: 16.1px; } }
+@media (max-width: 780px) { html.text-large .outfit-chip .oc-lb { font-size: 11.5px; } }
+@media (max-width: 420px) { html.text-large .brand-text strong { font-size: 17.4px; } }
+@media (max-width: 420px) { html.text-large .brand-mark { font-size: 20.1px; } }
+html.text-large .petc-body b { font-size: 18.1px; }
+html.text-large .petc-body p { font-size: 15.4px; }
+html.text-large .petc-acts button { font-size: 13.4px; }
+html.text-large .petc-x { font-size: 13.4px; }
+html.text-large .pass-status { font-size: 15.4px; }
+html.text-large .pass-status .ps-dot { font-size: 18.8px; }
+html.text-large .pass-status button { font-size: 14.1px; }
+html.text-large .pass-principles h3, html.text-large .pass-refund h3 { font-size: 12.7px; }
+html.text-large .pass-principles li, html.text-large .pass-refund li { font-size: 14.7px; }
+html.text-large .plan-switch button { font-size: 14.1px; }
+html.text-large .tier.custom .price b { font-size: 29.5px; }
+html.text-large .license-box h3 { font-size: 16.8px; }
+html.text-large .license-copy p { font-size: 14.1px; }
+html.text-large .license-row input { font-size: 16.1px; }
+html.text-large .license-status { font-size: 14.1px; }
+html.text-large .paws-donate-state { font-size: 14.7px; }
+html.text-large .paws-donate-hint { font-size: 13.4px; }
+html.text-large .adopt-intro { font-size: 15.4px; }
+html.text-large .adopt-badge { font-size: 11.5px; }
+html.text-large .adopt-face { font-size: 29.5px; }
+html.text-large .adopt-card h4 { font-size: 18.8px; }
+html.text-large .adopt-meta { font-size: 13.4px; }
+html.text-large .adopt-note-line { font-size: 14.1px; }
+html.text-large .adopt-traits span { font-size: 12.1px; }
+html.text-large .adopt-more { font-size: 13.4px; }
+html.text-large .adopt-detail p { font-size: 14.1px; }
+html.text-large .adopt-detail b { font-size: 12.1px; }
+html.text-large .adopt-how h3 { font-size: 12.7px; }
+html.text-large .adopt-how ol { font-size: 14.7px; }
+html.text-large .adopt-note { font-size: 13.4px; }
+html.text-large .adopt-promise { font-size: 14.7px; }
+@media (max-width: 780px) { html.text-large .petc-acts button { font-size: 12.1px; } }
+html.text-large .season-chip .zc-ico, html.text-large .candle-chip .zc-ico, html.text-large .easel-chip .zc-ico { font-size: 16.1px; }
+html.text-large .mem-habit .deco-label { font-size: 12.1px; }
+html.text-large .mem-habit-line { font-size: 15.4px; }
+html.text-large .mem-habit-edit { font-size: 12.1px; }
+html.text-large .mem-habit-form input { font-size: 14.7px; }
+html.text-large .mem-habit-form button { font-size: 12.7px; }
+html.text-large .niche-habit { font-size: 14.1px; }
+html.text-large .season-eyebrow { font-size: 29.5px; }
+html.text-large .season-head h2 { font-size: 32.2px; }
+html.text-large .season-head p { font-size: 15.4px; }
+html.text-large .season-pick { font-size: 12.1px; }
+html.text-large .season-opt .so-ico { font-size: 29.5px; }
+html.text-large .season-opt b { font-size: 15.4px; }
+html.text-large .season-opt .so-sub { font-size: 12.1px; }
+html.text-large .season-today h3 { font-size: 16.1px; }
+html.text-large .season-today h3 em { font-size: 13.4px; }
+html.text-large .season-note b { font-size: 15.4px; }
+html.text-large .season-note span { font-size: 12.7px; }
+html.text-large .season-note em { font-size: 12.7px; }
+html.text-large .season-next { font-size: 13.4px; }
+html.text-large .wish-kicker { font-size: 11.5px; }
+html.text-large .wish-body { font-size: 19.4px; }
+html.text-large .wish-sign { font-size: 14.1px; }
+html.text-large .wish-acts button { font-size: 13.4px; }
+html.text-large .wish-x { font-size: 13.4px; }
+html.text-large .easel-x { font-size: 14.7px; }
+html.text-large .easel-kicker { font-size: 11.5px; }
+html.text-large .easel-name { font-size: 24.1px; }
+html.text-large .easel-meta { font-size: 14.1px; }
+html.text-large .easel-line { font-size: 14.1px; }
+html.text-large .easel-quote { font-size: 16.8px; }
+html.text-large .easel-count { font-size: 14.7px; }
+html.text-large .easel-light { font-size: 14.7px; }
+html.text-large .easel-thanks { font-size: 14.1px; }
+html.text-large .easel-next { font-size: 12.7px; }
+html.text-large .easel-oneday { font-size: 12.1px; }
+html.text-large .candle-kicker { font-size: 12.1px; }
+html.text-large .candle-time { font-size: 26.8px; }
+html.text-large .candle-line { font-size: 21.4px; }
+html.text-large .candle-breath { font-size: 14.1px; }
+html.text-large .candle-acts button { font-size: 14.1px; }
+html.text-large .candle-hint { font-size: 12.7px; }
+@media (max-width: 780px) { html.text-large .season-opt .so-ico { font-size: 24.1px; } }
+@media (max-width: 780px) { html.text-large .season-head h2 { font-size: 26.8px; } }
+@media (max-width: 780px) { html.text-large .wish-body { font-size: 16.1px; } }
+@media (max-width: 780px) { html.text-large .easel-name { font-size: 21.4px; } }
+@media (max-width: 780px) { html.text-large .candle-time { font-size: 22.8px; } }
+@media (max-width: 780px) { html.text-large .candle-line { font-size: 18.8px; } }
+html.text-large .intro-brand-en { font-size: 16.1px; }
+html.text-large .intro-brand-ko { font-size: 16.8px; }
+html.text-large .rf-counts { font-size: 13.4px; }
+html.text-large .rf-toggle { font-size: 13.4px; }
+html.text-large .rail-item .ri-demo { font-size: 12.7px; }
+html.text-large .mem-demo { font-size: 14.1px; }
+html.text-large .pass-support { font-size: 14.1px; }
+@media (max-width: 720px) { html.text-large .rf-counts { font-size: 12.7px; } }
+@media (max-width: 720px) { html.text-large .intro-brand-en { font-size: 14.1px; } }
+@media (max-width: 720px) { html.text-large .intro-brand-ko { font-size: 14.7px; } }
+html.text-large .hb-label { font-size: 13.4px; }
+html.text-large .hall-chip b { font-size: 16.1px; }
+html.text-large .hall-chip em { font-size: 14.7px; }
+html.text-large .hall-chip .hc-count { font-size: 13.4px; }
+@media (max-width: 720px) { html.text-large .hall-chip .hc-count { font-size: 12.1px; } }
+html.text-large .hall-opt b { font-size: 16.1px; }
+html.text-large .hall-opt em { font-size: 14.1px; }
+html.text-large .hall-opt span { font-size: 13.4px; }
+html.text-large .hill-note .hn-ico { font-size: 20.1px; }
+html.text-large .hill-note .hn-tx { font-size: 14.7px; }
+html.text-large .hill-note .hn-go, html.text-large .hill-note .hn-quiet { font-size: 12.7px; }
+html.text-large .festive-chip .zc-ico { font-size: 16.1px; }
+html.text-large .mem-mailbox .mmb-ico { font-size: 21.4px; }
+html.text-large .mem-mailbox .mmb-body b { font-size: 15.4px; }
+html.text-large .mem-mailbox .mmb-body em { font-size: 12.7px; }
+html.text-large .mem-mailbox .mmb-go { font-size: 20.1px; }
+html.text-large .easel-mailbox { font-size: 14.1px; }
+html.text-large .season-block h3 { font-size: 16.1px; }
+html.text-large .season-block h3 em { font-size: 12.7px; }
+html.text-large .season-block .sb-sub { font-size: 14.1px; }
+html.text-large .wx-opt .so-ico { font-size: 20.1px; }
+html.text-large .wx-opt b { font-size: 14.1px; }
+html.text-large .wx-opt .so-sub { font-size: 12.1px; }
+html.text-large .wx-live { font-size: 12.7px; }
+html.text-large .festive-seg button { font-size: 13.4px; }
+html.text-large .festive-count { font-size: 13.4px; }
+html.text-large .mb-eyebrow { font-size: 18.8px; }
+html.text-large .mb-head h2 { font-size: 29.5px; }
+html.text-large .mb-to { font-size: 14.7px; }
+html.text-large .mb-sub { font-size: 14.1px; }
+html.text-large .mb-received h3, html.text-large .mb-write h3 { font-size: 15.4px; }
+html.text-large .mb-received h3 em, html.text-large .mb-write h3 em { font-size: 12.7px; }
+html.text-large .ml-stamp { font-size: 14.7px; }
+html.text-large .ml-text { font-size: 15.4px; }
+html.text-large .ml-from { font-size: 12.1px; }
+html.text-large .ml-foot time { font-size: 12.1px; }
+html.text-large .ml-save { font-size: 12.1px; }
+html.text-large .mb-write-sub { font-size: 13.4px; }
+html.text-large .mb-preset-label { font-size: 12.1px; }
+html.text-large .mb-preset { font-size: 13.4px; }
+html.text-large #mbInput { font-size: 15.4px; }
+html.text-large .mb-count { font-size: 12.1px; }
+html.text-large .mb-privacy { font-size: 12.1px; }
+html.text-large .mb-foot { font-size: 13.4px; }
+@media (max-width: 780px) { html.text-large .hill-note .hn-tx { font-size: 13.4px; } }
+@media (max-width: 780px) { html.text-large .hill-note .hn-go, html.text-large .hill-note .hn-quiet { font-size: 12.1px; } }
+@media (max-width: 780px) { html.text-large .mb-head h2 { font-size: 24.1px; } }
+@media (max-width: 780px) { html.text-large .mb-sub { font-size: 12.7px; } }
+@media (max-width: 780px) { html.text-large .ml-text { font-size: 14.1px; } }
+html.text-large .tool-toggle { font-size: 14.7px; }
+html.text-large .tool-toggle .tt-ico { font-size: 18.8px; }
+html.text-large .tray-head { font-size: 11.5px; }
+html.text-large .tray-item { font-size: 15.4px; }
+html.text-large .tray-item .ti-ico { font-size: 17.4px; }
+html.text-large .dock-link { font-size: 14.7px; }
+html.text-large .trait-chip { font-size: 14.1px; }
+html.text-large .trait-chip.is-compact { font-size: 12.7px; }
+html.text-large .trait-chip .tc-ico { font-size: 14.7px; }
+html.text-large .trait-hint { font-size: 12.7px; }
+@media (max-width: 780px) { html.text-large .topbar .paw-chip b { font-size: 14.7px; } }
+@media (max-width: 780px) { html.text-large .zone-bar .zone-chip { font-size: 12.7px; } }
+html.text-large .account-chip { font-size: 14.1px; }
+html.text-large .account-chip .ac-ico { font-size: 16.1px; }
+html.text-large .ac-kicker { font-size: 12.1px; }
+html.text-large .sheet.account-sheet h2 { font-size: 29.5px; }
+html.text-large .ac-sub { font-size: 15.4px; }
+html.text-large .ac-field > span { font-size: 12.7px; }
+html.text-large .ac-field input { font-size: 17.4px; }
+html.text-large .ac-note { font-size: 13.4px; }
+html.text-large .ac-or { font-size: 12.7px; }
+html.text-large .ac-kakao { font-size: 16.8px; }
+html.text-large .ac-kakao .ac-k-ico { font-size: 18.8px; }
+html.text-large .ac-sent-ico { font-size: 25.5px; }
+html.text-large .ac-sent-line { font-size: 16.8px; }
+html.text-large .ac-sent-hint { font-size: 14.7px; }
+html.text-large .ac-who { font-size: 16.8px; }
+html.text-large .ac-error { font-size: 14.1px; }
+html.text-large .ac-close-quiet { font-size: 14.1px; }
+@media (max-width: 780px) { html.text-large .account-chip .ac-ico { font-size: 17.4px; } }
+@media (max-width: 780px) { html.text-large .sheet.account-sheet h2 { font-size: 26.8px; } }
+@media (max-width: 780px) { html.text-large .ac-sub { font-size: 14.7px; } }
+
+/* ---------- text-xlarge ---------- */
+html.text-xlarge input, html.text-xlarge textarea, html.text-xlarge select { font-size: 21.3px; }
+html.text-xlarge .brand-mark { font-size: 28.9px; }
+html.text-xlarge .brand-text strong { font-size: 25.8px; }
+html.text-xlarge .brand-text em { font-size: 16px; }
+html.text-xlarge .space-tab { font-size: 19px; }
+html.text-xlarge .textsize-btn .tss-a { font-size: 22.8px; }
+html.text-xlarge .textsize-btn .tss-plus { font-size: 13.7px; }
+html.text-xlarge .textsize-btn[data-size="large"] .tss-a { font-size: 25.8px; }
+html.text-xlarge .textsize-btn[data-size="xlarge"] .tss-a { font-size: 28.9px; }
+@media (max-width: 720px) { html.text-xlarge .textsize-btn .tss-a { font-size: 21.3px; } }
+@media (max-width: 720px) { html.text-xlarge .textsize-btn[data-size="large"] .tss-a { font-size: 24.3px; } }
+@media (max-width: 720px) { html.text-xlarge .textsize-btn[data-size="xlarge"] .tss-a { font-size: 27.4px; } }
+html.text-xlarge .seg button { font-size: 21.3px; }
+html.text-xlarge .seg.lang button { font-size: 16px; }
+html.text-xlarge .rail-head { font-size: 16.7px; }
+html.text-xlarge .rail-close { font-size: 18.2px; }
+html.text-xlarge .rail-item .ri-name { font-size: 19.8px; }
+html.text-xlarge .rail-item .ri-meta { font-size: 16px; }
+html.text-xlarge .rail-item .ri-flower { font-size: 16.7px; }
+html.text-xlarge .panel-x { font-size: 18.2px; }
+html.text-xlarge .niche-name { font-size: 30.4px; }
+html.text-xlarge .niche-meta { font-size: 16px; }
+html.text-xlarge .niche-nav button { font-size: 19.8px; }
+html.text-xlarge .niche-nav span { font-size: 13.7px; }
+html.text-xlarge .photo-slot span { font-size: 12.5px; }
+html.text-xlarge .niche-letter h3, html.text-xlarge .deco-block > h3, html.text-xlarge .niche-notes-wrap h3 { font-size: 15.2px; }
+html.text-xlarge .niche-letter p { font-size: 18.2px; }
+html.text-xlarge .gb-form.compact input { font-size: 17.5px; }
+html.text-xlarge .gb-form.compact button { font-size: 16px; }
+html.text-xlarge .offer-grid button { font-size: 14.4px; }
+html.text-xlarge .offer-grid button span:first-child { font-size: 27.4px; }
+html.text-xlarge .offer-counts { font-size: 16px; }
+html.text-xlarge .deco-sub { font-size: 14.4px; }
+html.text-xlarge .deco-label { font-size: 15.2px; }
+html.text-xlarge .deco-label em { font-size: 13.7px; }
+html.text-xlarge .style-chip { font-size: 13.7px; }
+html.text-xlarge .chip-row button { font-size: 12.9px; }
+html.text-xlarge .decor-item { font-size: 12.9px; }
+html.text-xlarge .decor-item .di-ico { font-size: 24.3px; }
+html.text-xlarge .decor-item .di-mark { font-size: 12.5px; }
+html.text-xlarge .btn-mini { font-size: 13.7px; }
+html.text-xlarge .door-prompt { font-size: 19px; }
+html.text-xlarge .dp-key { font-size: 16.7px; }
+html.text-xlarge .dock-btn { font-size: 19px; }
+html.text-xlarge .dock-ico { font-size: 19.8px; }
+html.text-xlarge .dock-link { font-size: 17.5px; }
+html.text-xlarge .hintbar { font-size: 16px; }
+html.text-xlarge .hintbar kbd { font-size: 13.7px; }
+html.text-xlarge .dpad button { font-size: 16.7px; }
+html.text-xlarge .toast { font-size: 18.2px; }
+html.text-xlarge .intro-card .kicker { font-size: 16.7px; }
+html.text-xlarge .intro-card .lead { font-size: 22px; }
+html.text-xlarge .btn-enter { font-size: 20.5px; }
+html.text-xlarge .btn-enter-ico { font-size: 18.2px; }
+html.text-xlarge .intro-note { font-size: 16px; }
+html.text-xlarge .sheet-x { font-size: 18.2px; }
+html.text-xlarge .polaroid figcaption strong { font-size: 28.9px; }
+html.text-xlarge .polaroid figcaption small { font-size: 16.7px; }
+html.text-xlarge .mem-meta { font-size: 17.5px; }
+html.text-xlarge .mem-stats b { font-size: 30.4px; }
+html.text-xlarge .mem-stats span { font-size: 14.4px; }
+html.text-xlarge .mem-offers button { font-size: 14.4px; }
+html.text-xlarge .mem-offers button span:first-child { font-size: 28.9px; }
+html.text-xlarge .letter-card h3, html.text-xlarge .gb h3 { font-size: 15.2px; }
+html.text-xlarge .letter-card p { font-size: 21.3px; }
+html.text-xlarge .gb h3 em { font-size: 15.2px; }
+html.text-xlarge .gb-item .gb-who { font-size: 14.4px; }
+html.text-xlarge .gb-item p { font-size: 19px; }
+html.text-xlarge .gb-empty { font-size: 18.2px; }
+html.text-xlarge .gb-form input { font-size: 19px; }
+html.text-xlarge .gb-form button { font-size: 17.5px; }
+html.text-xlarge .btn-soft { font-size: 17.5px; }
+html.text-xlarge .btn-quiet { font-size: 17.5px; }
+html.text-xlarge .btn-primary { font-size: 18.2px; }
+html.text-xlarge .bt-ico { font-size: 24.3px; }
+html.text-xlarge .bt-body b { font-size: 17.5px; }
+html.text-xlarge .bt-body small { font-size: 14.4px; }
+html.text-xlarge .bt-go { font-size: 18.2px; }
+html.text-xlarge .ticket-eyebrow { font-size: 22.8px; }
+html.text-xlarge .ticket-head h2 { font-size: 31.9px; }
+html.text-xlarge .ticket-head p { font-size: 17.5px; }
+html.text-xlarge .ticket-loading { font-size: 17.5px; }
+html.text-xlarge .ticket-privacy { font-size: 14.4px; }
+@media (max-width: 780px) { html.text-xlarge .ticket-head h2 { font-size: 27.4px; } }
+@media (max-width: 780px) { html.text-xlarge .ticket-head p { font-size: 16px; } }
+@media (max-width: 780px) { html.text-xlarge .bt-body b { font-size: 16.7px; } }
+html.text-xlarge .mr-ico { font-size: 19.8px; }
+html.text-xlarge .mr-head b { font-size: 16.7px; }
+html.text-xlarge .mr-pet { font-size: 15.2px; }
+html.text-xlarge .mr-shared { font-size: 14.4px; }
+html.text-xlarge .mr-donate { font-size: 13.7px; }
+html.text-xlarge .mr-flower { font-size: 13.7px; }
+html.text-xlarge .mr-candle, html.text-xlarge .mr-invite, html.text-xlarge .mr-pat { font-size: 16px; }
+html.text-xlarge .mr-warmth { font-size: 16px; }
+html.text-xlarge .relay-kicker { font-size: 13.7px; }
+html.text-xlarge .sheet.relay-sheet h2 { font-size: 33.4px; }
+html.text-xlarge .relay-sub { font-size: 17.5px; }
+html.text-xlarge .relay-field > span { font-size: 13.7px; }
+html.text-xlarge .relay-field input { font-size: 19px; }
+html.text-xlarge #btnRelayLight { font-size: 18.2px; }
+html.text-xlarge .relay-today { font-size: 16px; }
+html.text-xlarge .relay-foot { font-size: 14.4px; }
+html.text-xlarge .relay-flower { font-size: 16px; }
+html.text-xlarge .terms-kicker { font-size: 13.7px; }
+html.text-xlarge .sheet.terms-sheet h2 { font-size: 31.9px; }
+html.text-xlarge .terms-sub { font-size: 17.5px; }
+html.text-xlarge .terms-block h3 { font-size: 18.2px; }
+html.text-xlarge .terms-block li { font-size: 16.7px; }
+html.text-xlarge .terms-keep { font-size: 16px; }
+html.text-xlarge .terms-contact { font-size: 16px; }
+html.text-xlarge .invite-eyebrow { font-size: 24.3px; }
+html.text-xlarge .invite-head h2 { font-size: 30.4px; }
+html.text-xlarge .invite-head p { font-size: 16.7px; }
+html.text-xlarge .invite-f > span { font-size: 13.7px; }
+html.text-xlarge .invite-row input { font-size: 16.7px; }
+html.text-xlarge .invite-row button { font-size: 16px; }
+html.text-xlarge .invite-label { font-size: 13.7px; }
+html.text-xlarge .invite-bubble { font-size: 18.2px; }
+html.text-xlarge .invite-flower { font-size: 16px; }
+html.text-xlarge .thanks-env { font-size: 39.5px; }
+html.text-xlarge .thanks-kicker { font-size: 13.7px; }
+html.text-xlarge .sheet.thanks-sheet h2 { font-size: 33.4px; }
+html.text-xlarge .thanks-body { font-size: 21.3px; }
+html.text-xlarge .thanks-gift b { font-size: 18.2px; }
+html.text-xlarge .thanks-gift span { font-size: 15.2px; }
+html.text-xlarge .thanks-note { font-size: 14.4px; }
+@media (max-width: 780px) { html.text-xlarge .mr-act b, html.text-xlarge .bt-body b { font-size: 16px; } }
+html.text-xlarge .reg-head h2 { font-size: 39.5px; }
+html.text-xlarge .reg-head p { font-size: 19px; }
+html.text-xlarge .upload-empty { font-size: 16px; }
+html.text-xlarge .up-ico { font-size: 33.4px; }
+html.text-xlarge .stage3d-label { font-size: 13.7px; }
+html.text-xlarge .field > span { font-size: 15.2px; }
+html.text-xlarge .field input[type=text], html.text-xlarge .field input[type=date], html.text-xlarge .field textarea { font-size: 19.8px; }
+html.text-xlarge .chips button { font-size: 16px; }
+html.text-xlarge .pass-eyebrow { font-size: 33.4px; }
+html.text-xlarge .pass-head h2 { font-size: 41px; }
+html.text-xlarge .pass-head p { font-size: 19px; }
+html.text-xlarge .tier-tag { font-size: 13.7px; }
+html.text-xlarge .tier h3 { font-size: 21.3px; }
+html.text-xlarge .tier .price b { font-size: 45.6px; }
+html.text-xlarge .tier .price small, html.text-xlarge .tier .price span { font-size: 16px; }
+html.text-xlarge .tier li { font-size: 17.5px; }
+html.text-xlarge .tier-btn { font-size: 17.5px; }
+html.text-xlarge .pass-note { font-size: 16px; }
+@media (max-width: 780px) { html.text-xlarge .brand-mark { font-size: 24.3px; } }
+@media (max-width: 780px) { html.text-xlarge .brand-text strong { font-size: 21.3px; } }
+@media (max-width: 780px) { html.text-xlarge .space-tab { font-size: 16px; } }
+@media (max-width: 780px) { html.text-xlarge .seg button { font-size: 18.2px; } }
+@media (max-width: 780px) { html.text-xlarge .seg.lang button { font-size: 14.4px; } }
+@media (max-width: 780px) { html.text-xlarge .dock-btn { font-size: 16.7px; } }
+@media (max-width: 780px) { html.text-xlarge .dock-btn.ghost { font-size: 16px; } }
+@media (max-width: 780px) { html.text-xlarge .dock-link { font-size: 15.2px; } }
+@media (max-width: 780px) { html.text-xlarge .dpad button { font-size: 15.2px; } }
+@media (max-width: 780px) { html.text-xlarge .door-prompt { font-size: 16.7px; } }
+@media (max-width: 780px) { html.text-xlarge .polaroid figcaption strong { font-size: 19.8px; } }
+@media (max-width: 780px) { html.text-xlarge .polaroid figcaption small { font-size: 13.7px; } }
+@media (max-width: 780px) { html.text-xlarge .mem-meta { font-size: 15.2px; } }
+@media (max-width: 780px) { html.text-xlarge .mem-stats b { font-size: 24.3px; } }
+@media (max-width: 780px) { html.text-xlarge .mem-stats span { font-size: 12.9px; } }
+@media (max-width: 780px) { html.text-xlarge .mem-offers button { font-size: 12.9px; } }
+@media (max-width: 780px) { html.text-xlarge .letter-card p { font-size: 19px; } }
+@media (max-width: 780px) { html.text-xlarge .reg-head h2 { font-size: 31.9px; } }
+@media (max-width: 780px) { html.text-xlarge .pass-head h2 { font-size: 31.9px; } }
+@media (max-width: 780px) { html.text-xlarge .intro-card h1 { font-size: 69.9px; } }
+@media (max-width: 780px) { html.text-xlarge .intro-card .lead { font-size: 19px; } }
+html.text-xlarge .reply-seal { font-size: 33.4px; }
+html.text-xlarge .reply-kicker { font-size: 14.4px; }
+html.text-xlarge .reply-paper p { font-size: 22.8px; }
+html.text-xlarge .reply-sign { font-size: 17.5px; }
+@media (max-width: 780px) { html.text-xlarge .reply-paper p { font-size: 19px; } }
+html.text-xlarge .zb-label { font-size: 14.4px; }
+html.text-xlarge .zone-chip { font-size: 16px; }
+html.text-xlarge .zone-chip .zc-ico { font-size: 19.8px; }
+html.text-xlarge .zone-bar.in-tray .zb-label { font-size: 12.9px; }
+html.text-xlarge .zone-bar.in-tray .zone-chip { font-size: 16px; }
+html.text-xlarge .zone-bar.in-tray .zone-chip .zc-ico { font-size: 18.2px; }
+html.text-xlarge .paw-chip { font-size: 16px; }
+html.text-xlarge .paw-chip .pc-ico { font-size: 18.2px; }
+html.text-xlarge .paw-chip b { font-size: 18.2px; }
+html.text-xlarge .paw-chip .pc-goal { font-size: 13.7px; }
+html.text-xlarge .icon-btn { font-size: 19.8px; }
+html.text-xlarge .outfit-chip { font-size: 12.5px; }
+html.text-xlarge .outfit-chip .oc-ico { font-size: 22.8px; }
+html.text-xlarge .mem-tab { font-size: 16px; }
+html.text-xlarge .wall-head { font-size: 15.2px; }
+html.text-xlarge .wall-head em { font-size: 14.4px; }
+html.text-xlarge .wall-who b { font-size: 15.2px; }
+html.text-xlarge .wall-who span { font-size: 13.7px; }
+html.text-xlarge .wall-item p { font-size: 19px; }
+html.text-xlarge .wall-reply { font-size: 16.7px; }
+html.text-xlarge .wall-reply b { font-size: 15.2px; }
+html.text-xlarge .wall-reply-btn { font-size: 14.4px; }
+html.text-xlarge .wall-reply-hint { font-size: 15.2px; }
+html.text-xlarge .wall-reply-hint button { font-size: 15.2px; }
+html.text-xlarge .urn-note { font-size: 13.7px; }
+html.text-xlarge .hint-line { font-size: 14.4px; }
+html.text-xlarge .vis-chips button { font-size: 15.2px; }
+html.text-xlarge .sp-emoji { font-size: 19.8px; }
+html.text-xlarge .paws-eyebrow { font-size: 36.5px; }
+html.text-xlarge .paws-head h2 { font-size: 38px; }
+html.text-xlarge .paws-head p { font-size: 18.2px; }
+html.text-xlarge .paws-count b { font-size: 45.6px; }
+html.text-xlarge .paws-count span { font-size: 14.4px; }
+html.text-xlarge .paws-goal em { font-size: 15.2px; }
+html.text-xlarge .paws-donate { font-size: 17.5px; }
+html.text-xlarge .paws-row h3 { font-size: 15.2px; }
+html.text-xlarge .paw-act { font-size: 16.7px; }
+html.text-xlarge .paw-act .pa-ico { font-size: 22.8px; }
+html.text-xlarge .paw-act .pa-mark { font-size: 14.4px; }
+html.text-xlarge .paws-rules h3 { font-size: 16.7px; }
+html.text-xlarge .paws-rules li { font-size: 18.2px; }
+html.text-xlarge .paws-rules .pr-ico { font-size: 21.3px; }
+html.text-xlarge .paws-rules em { font-size: 16.7px; }
+html.text-xlarge .paws-rules-note { font-size: 16.7px; }
+html.text-xlarge .name-cloud span { font-size: 14.4px; }
+html.text-xlarge .paws-flower { font-size: 15.2px; }
+html.text-xlarge .rest-candle { font-size: 36.5px; }
+html.text-xlarge .rest-head h2 { font-size: 36.5px; }
+html.text-xlarge .rest-head p { font-size: 17.5px; }
+html.text-xlarge .rest-form textarea { font-size: 19px; }
+html.text-xlarge .rest-form input { font-size: 17.5px; }
+html.text-xlarge .rest-form button { font-size: 16.7px; }
+html.text-xlarge .rest-who b { font-size: 15.2px; }
+html.text-xlarge .rest-who span { font-size: 13.7px; }
+html.text-xlarge .rest-item p { font-size: 19px; }
+html.text-xlarge .candle-btn { font-size: 15.2px; }
+html.text-xlarge .reply-btn { font-size: 15.2px; }
+html.text-xlarge .pat-btn { font-size: 15.2px; }
+html.text-xlarge .rest-warmth { font-size: 16.7px; }
+html.text-xlarge .rest-reply-form input { font-size: 17.5px; }
+html.text-xlarge .rest-reply-form button { font-size: 16px; }
+html.text-xlarge .album-eyebrow { font-size: 33.4px; }
+html.text-xlarge .album-head h2 { font-size: 36.5px; }
+html.text-xlarge .album-head p { font-size: 16.7px; }
+html.text-xlarge .album-add { font-size: 16px; }
+html.text-xlarge .album-f { font-size: 13.7px; }
+html.text-xlarge .album-f input { font-size: 17.5px; }
+html.text-xlarge .album-fields button { font-size: 16.7px; }
+html.text-xlarge .album-card time { font-size: 12.9px; }
+html.text-xlarge .album-card p { font-size: 16.7px; }
+html.text-xlarge .album-del { font-size: 15.2px; }
+html.text-xlarge .album-lock { font-size: 16.7px; }
+@media (max-width: 780px) { html.text-xlarge .zone-chip { font-size: 14.4px; } }
+@media (max-width: 780px) { html.text-xlarge .zone-chip .zc-ico { font-size: 18.2px; } }
+@media (max-width: 780px) { html.text-xlarge .icon-btn { font-size: 18.2px; } }
+@media (max-width: 780px) { html.text-xlarge .outfit-chip .oc-lb { font-size: 12.5px; } }
+@media (max-width: 420px) { html.text-xlarge .brand-text strong { font-size: 19.8px; } }
+@media (max-width: 420px) { html.text-xlarge .brand-mark { font-size: 22.8px; } }
+html.text-xlarge .petc-body b { font-size: 20.5px; }
+html.text-xlarge .petc-body p { font-size: 17.5px; }
+html.text-xlarge .petc-acts button { font-size: 15.2px; }
+html.text-xlarge .petc-x { font-size: 15.2px; }
+html.text-xlarge .pass-status { font-size: 17.5px; }
+html.text-xlarge .pass-status .ps-dot { font-size: 21.3px; }
+html.text-xlarge .pass-status button { font-size: 16px; }
+html.text-xlarge .pass-principles h3, html.text-xlarge .pass-refund h3 { font-size: 14.4px; }
+html.text-xlarge .pass-principles li, html.text-xlarge .pass-refund li { font-size: 16.7px; }
+html.text-xlarge .plan-switch button { font-size: 16px; }
+html.text-xlarge .tier.custom .price b { font-size: 33.4px; }
+html.text-xlarge .license-box h3 { font-size: 19px; }
+html.text-xlarge .license-copy p { font-size: 16px; }
+html.text-xlarge .license-row input { font-size: 18.2px; }
+html.text-xlarge .license-status { font-size: 16px; }
+html.text-xlarge .paws-donate-state { font-size: 16.7px; }
+html.text-xlarge .paws-donate-hint { font-size: 15.2px; }
+html.text-xlarge .adopt-intro { font-size: 17.5px; }
+html.text-xlarge .adopt-badge { font-size: 12.5px; }
+html.text-xlarge .adopt-face { font-size: 33.4px; }
+html.text-xlarge .adopt-card h4 { font-size: 21.3px; }
+html.text-xlarge .adopt-meta { font-size: 15.2px; }
+html.text-xlarge .adopt-note-line { font-size: 16px; }
+html.text-xlarge .adopt-traits span { font-size: 13.7px; }
+html.text-xlarge .adopt-more { font-size: 15.2px; }
+html.text-xlarge .adopt-detail p { font-size: 16px; }
+html.text-xlarge .adopt-detail b { font-size: 13.7px; }
+html.text-xlarge .adopt-how h3 { font-size: 14.4px; }
+html.text-xlarge .adopt-how ol { font-size: 16.7px; }
+html.text-xlarge .adopt-note { font-size: 15.2px; }
+html.text-xlarge .adopt-promise { font-size: 16.7px; }
+@media (max-width: 780px) { html.text-xlarge .petc-acts button { font-size: 13.7px; } }
+html.text-xlarge .season-chip .zc-ico, html.text-xlarge .candle-chip .zc-ico, html.text-xlarge .easel-chip .zc-ico { font-size: 18.2px; }
+html.text-xlarge .mem-habit .deco-label { font-size: 13.7px; }
+html.text-xlarge .mem-habit-line { font-size: 17.5px; }
+html.text-xlarge .mem-habit-edit { font-size: 13.7px; }
+html.text-xlarge .mem-habit-form input { font-size: 16.7px; }
+html.text-xlarge .mem-habit-form button { font-size: 14.4px; }
+html.text-xlarge .niche-habit { font-size: 16px; }
+html.text-xlarge .season-eyebrow { font-size: 33.4px; }
+html.text-xlarge .season-head h2 { font-size: 36.5px; }
+html.text-xlarge .season-head p { font-size: 17.5px; }
+html.text-xlarge .season-pick { font-size: 13.7px; }
+html.text-xlarge .season-opt .so-ico { font-size: 33.4px; }
+html.text-xlarge .season-opt b { font-size: 17.5px; }
+html.text-xlarge .season-opt .so-sub { font-size: 13.7px; }
+html.text-xlarge .season-today h3 { font-size: 18.2px; }
+html.text-xlarge .season-today h3 em { font-size: 15.2px; }
+html.text-xlarge .season-note b { font-size: 17.5px; }
+html.text-xlarge .season-note span { font-size: 14.4px; }
+html.text-xlarge .season-note em { font-size: 14.4px; }
+html.text-xlarge .season-next { font-size: 15.2px; }
+html.text-xlarge .wish-kicker { font-size: 12.9px; }
+html.text-xlarge .wish-body { font-size: 22px; }
+html.text-xlarge .wish-sign { font-size: 16px; }
+html.text-xlarge .wish-acts button { font-size: 15.2px; }
+html.text-xlarge .wish-x { font-size: 15.2px; }
+html.text-xlarge .easel-x { font-size: 16.7px; }
+html.text-xlarge .easel-kicker { font-size: 12.9px; }
+html.text-xlarge .easel-name { font-size: 27.4px; }
+html.text-xlarge .easel-meta { font-size: 16px; }
+html.text-xlarge .easel-line { font-size: 16px; }
+html.text-xlarge .easel-quote { font-size: 19px; }
+html.text-xlarge .easel-count { font-size: 16.7px; }
+html.text-xlarge .easel-light { font-size: 16.7px; }
+html.text-xlarge .easel-thanks { font-size: 16px; }
+html.text-xlarge .easel-next { font-size: 14.4px; }
+html.text-xlarge .easel-oneday { font-size: 13.7px; }
+html.text-xlarge .candle-kicker { font-size: 13.7px; }
+html.text-xlarge .candle-time { font-size: 30.4px; }
+html.text-xlarge .candle-line { font-size: 24.3px; }
+html.text-xlarge .candle-breath { font-size: 16px; }
+html.text-xlarge .candle-acts button { font-size: 16px; }
+html.text-xlarge .candle-hint { font-size: 14.4px; }
+@media (max-width: 780px) { html.text-xlarge .season-opt .so-ico { font-size: 27.4px; } }
+@media (max-width: 780px) { html.text-xlarge .season-head h2 { font-size: 30.4px; } }
+@media (max-width: 780px) { html.text-xlarge .wish-body { font-size: 18.2px; } }
+@media (max-width: 780px) { html.text-xlarge .easel-name { font-size: 24.3px; } }
+@media (max-width: 780px) { html.text-xlarge .candle-time { font-size: 25.8px; } }
+@media (max-width: 780px) { html.text-xlarge .candle-line { font-size: 21.3px; } }
+html.text-xlarge .intro-brand-en { font-size: 18.2px; }
+html.text-xlarge .intro-brand-ko { font-size: 19px; }
+html.text-xlarge .rf-counts { font-size: 15.2px; }
+html.text-xlarge .rf-toggle { font-size: 15.2px; }
+html.text-xlarge .rail-item .ri-demo { font-size: 14.4px; }
+html.text-xlarge .mem-demo { font-size: 16px; }
+html.text-xlarge .pass-support { font-size: 16px; }
+@media (max-width: 720px) { html.text-xlarge .rf-counts { font-size: 14.4px; } }
+@media (max-width: 720px) { html.text-xlarge .intro-brand-en { font-size: 16px; } }
+@media (max-width: 720px) { html.text-xlarge .intro-brand-ko { font-size: 16.7px; } }
+html.text-xlarge .hb-label { font-size: 15.2px; }
+html.text-xlarge .hall-chip b { font-size: 18.2px; }
+html.text-xlarge .hall-chip em { font-size: 16.7px; }
+html.text-xlarge .hall-chip .hc-count { font-size: 15.2px; }
+@media (max-width: 720px) { html.text-xlarge .hall-chip .hc-count { font-size: 13.7px; } }
+html.text-xlarge .hall-opt b { font-size: 18.2px; }
+html.text-xlarge .hall-opt em { font-size: 16px; }
+html.text-xlarge .hall-opt span { font-size: 15.2px; }
+html.text-xlarge .hill-note .hn-ico { font-size: 22.8px; }
+html.text-xlarge .hill-note .hn-tx { font-size: 16.7px; }
+html.text-xlarge .hill-note .hn-go, html.text-xlarge .hill-note .hn-quiet { font-size: 14.4px; }
+html.text-xlarge .festive-chip .zc-ico { font-size: 18.2px; }
+html.text-xlarge .mem-mailbox .mmb-ico { font-size: 24.3px; }
+html.text-xlarge .mem-mailbox .mmb-body b { font-size: 17.5px; }
+html.text-xlarge .mem-mailbox .mmb-body em { font-size: 14.4px; }
+html.text-xlarge .mem-mailbox .mmb-go { font-size: 22.8px; }
+html.text-xlarge .easel-mailbox { font-size: 16px; }
+html.text-xlarge .season-block h3 { font-size: 18.2px; }
+html.text-xlarge .season-block h3 em { font-size: 14.4px; }
+html.text-xlarge .season-block .sb-sub { font-size: 16px; }
+html.text-xlarge .wx-opt .so-ico { font-size: 22.8px; }
+html.text-xlarge .wx-opt b { font-size: 16px; }
+html.text-xlarge .wx-opt .so-sub { font-size: 13.7px; }
+html.text-xlarge .wx-live { font-size: 14.4px; }
+html.text-xlarge .festive-seg button { font-size: 15.2px; }
+html.text-xlarge .festive-count { font-size: 15.2px; }
+html.text-xlarge .mb-eyebrow { font-size: 21.3px; }
+html.text-xlarge .mb-head h2 { font-size: 33.4px; }
+html.text-xlarge .mb-to { font-size: 16.7px; }
+html.text-xlarge .mb-sub { font-size: 16px; }
+html.text-xlarge .mb-received h3, html.text-xlarge .mb-write h3 { font-size: 17.5px; }
+html.text-xlarge .mb-received h3 em, html.text-xlarge .mb-write h3 em { font-size: 14.4px; }
+html.text-xlarge .ml-stamp { font-size: 16.7px; }
+html.text-xlarge .ml-text { font-size: 17.5px; }
+html.text-xlarge .ml-from { font-size: 13.7px; }
+html.text-xlarge .ml-foot time { font-size: 13.7px; }
+html.text-xlarge .ml-save { font-size: 13.7px; }
+html.text-xlarge .mb-write-sub { font-size: 15.2px; }
+html.text-xlarge .mb-preset-label { font-size: 13.7px; }
+html.text-xlarge .mb-preset { font-size: 15.2px; }
+html.text-xlarge #mbInput { font-size: 17.5px; }
+html.text-xlarge .mb-count { font-size: 13.7px; }
+html.text-xlarge .mb-privacy { font-size: 13.7px; }
+html.text-xlarge .mb-foot { font-size: 15.2px; }
+@media (max-width: 780px) { html.text-xlarge .hill-note .hn-tx { font-size: 15.2px; } }
+@media (max-width: 780px) { html.text-xlarge .hill-note .hn-go, html.text-xlarge .hill-note .hn-quiet { font-size: 13.7px; } }
+@media (max-width: 780px) { html.text-xlarge .mb-head h2 { font-size: 27.4px; } }
+@media (max-width: 780px) { html.text-xlarge .mb-sub { font-size: 14.4px; } }
+@media (max-width: 780px) { html.text-xlarge .ml-text { font-size: 16px; } }
+html.text-xlarge .tool-toggle { font-size: 16.7px; }
+html.text-xlarge .tool-toggle .tt-ico { font-size: 21.3px; }
+html.text-xlarge .tray-head { font-size: 12.9px; }
+html.text-xlarge .tray-item { font-size: 17.5px; }
+html.text-xlarge .tray-item .ti-ico { font-size: 19.8px; }
+html.text-xlarge .dock-link { font-size: 16.7px; }
+html.text-xlarge .trait-chip { font-size: 16px; }
+html.text-xlarge .trait-chip.is-compact { font-size: 14.4px; }
+html.text-xlarge .trait-chip .tc-ico { font-size: 16.7px; }
+html.text-xlarge .trait-hint { font-size: 14.4px; }
+@media (max-width: 780px) { html.text-xlarge .topbar .paw-chip b { font-size: 16.7px; } }
+@media (max-width: 780px) { html.text-xlarge .zone-bar .zone-chip { font-size: 14.4px; } }
+html.text-xlarge .account-chip { font-size: 16px; }
+html.text-xlarge .account-chip .ac-ico { font-size: 18.2px; }
+html.text-xlarge .ac-kicker { font-size: 13.7px; }
+html.text-xlarge .sheet.account-sheet h2 { font-size: 33.4px; }
+html.text-xlarge .ac-sub { font-size: 17.5px; }
+html.text-xlarge .ac-field > span { font-size: 14.4px; }
+html.text-xlarge .ac-field input { font-size: 19.8px; }
+html.text-xlarge .ac-note { font-size: 15.2px; }
+html.text-xlarge .ac-or { font-size: 14.4px; }
+html.text-xlarge .ac-kakao { font-size: 19px; }
+html.text-xlarge .ac-kakao .ac-k-ico { font-size: 21.3px; }
+html.text-xlarge .ac-sent-ico { font-size: 28.9px; }
+html.text-xlarge .ac-sent-line { font-size: 19px; }
+html.text-xlarge .ac-sent-hint { font-size: 16.7px; }
+html.text-xlarge .ac-who { font-size: 19px; }
+html.text-xlarge .ac-error { font-size: 16px; }
+html.text-xlarge .ac-close-quiet { font-size: 16px; }
+@media (max-width: 780px) { html.text-xlarge .account-chip .ac-ico { font-size: 19.8px; } }
+@media (max-width: 780px) { html.text-xlarge .sheet.account-sheet h2 { font-size: 30.4px; } }
+@media (max-width: 780px) { html.text-xlarge .ac-sub { font-size: 16.7px; } }

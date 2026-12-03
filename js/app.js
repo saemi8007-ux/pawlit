@@ -71,7 +71,10 @@
     festiveMode: 'auto',
     festive: false,
     /* v10 — an optional account (email · Kakao), never required to use the hill */
-    account: { view: 'form', email: '', error: '', busy: false, claimed: 0 }
+    account: { view: 'form', email: '', error: '', busy: false, claimed: 0, after: null },
+    /* v11 — how large the reader wants the words */
+    textSize: 'normal',
+    hall: 'hall1'
   };
 
   let renderer, camera, meadow, sanctuary, raycaster, clock;
@@ -740,6 +743,9 @@
     if ($('#mAlbum').classList.contains('open')) renderAlbum();
     if ($('#mPass').classList.contains('open')) renderPass();
     updateWalkChip();
+    renderHallBar();
+    if ($('#mRegister').classList.contains('open')) renderHallPicker();
+    if (state.textSize) applyTextSize(state.textSize, { silent: true });
     renderPetCardText();
     /* v4 */
     renderSeason();
@@ -773,6 +779,8 @@
     state.wxMode = (p.wx === 'rain' || p.wx === 'snow' || p.wx === 'calm') ? p.wx : 'actual';
     state.festiveMode = (p.festive === 'on' || p.festive === 'off') ? p.festive : 'auto';
     state.demoPref = typeof p.demo === 'boolean' ? p.demo : null;
+    state.textSize = (p.textSize === 'large' || p.textSize === 'xlarge') ? p.textSize : 'normal';
+    state.hall = p.hall || 'hall1';
     if (state.demoPref !== null) state.showDemo = state.demoPref;
     state.pass = U.load(U.KEYS.pass, null);
     // a pass saved by v2 (tier: 'keepsake') becomes the monthly Steady Pass
@@ -789,6 +797,7 @@
       lang: state.lang, time: state.time, nickname: state.nickname, audio: state.audioOn,
       walk: state.walkFollow, plan: state.passChoice, season: state.season,
       wx: state.wxMode, festive: state.festiveMode,
+      textSize: state.textSize, hall: state.hall,
       demo: state.demoPref === true ? true : (state.demoPref === false ? false : undefined)
     });
   }
@@ -798,6 +807,7 @@
       date: d.date, letter: d.letter, photo: d.photo, seed: d.seed, pos: d.pos, energy: d.energy,
       memorial: d.memorial, guardian: d.guardian, habit: d.habit, birth: d.birth,
       traits: (d.traits || []).slice(), visibility: d.visibility || 'public',
+      hall: d.hall || 'hall1',
       remoteId: d.remoteId || null, userToken: d.userToken || null
     }));
     /* a memorial that lives in the database is read from there, never copied
@@ -1283,7 +1293,7 @@
       if (agent) agent.group.visible = !!state.showDemo;
       if (meadow && meadow.zones && meadow.zones.trees[d.id]) meadow.zones.trees[d.id].obj.visible = !!state.showDemo;
       const N = sanctuary && sanctuary.niches ? sanctuary.niches.find(n => n.dogId === d.id) : null;
-      if (N && N.group) N.group.visible = !!state.showDemo;
+      if (N && N.group) N.group.visible = !!state.showDemo && (N.hall === sanctuary.hallId);
     });
     if (state.petCard) {
       const dog = dogById(state.petCard.id);
@@ -1357,7 +1367,13 @@
     const kicker = $('#acKicker');
     if (kicker) kicker.textContent = t(signed ? 'account.signedInPlain' : 'account.kicker');
     const sub = $('#acSub');
-    if (sub) sub.textContent = t(signed ? 'account.inSub' : 'account.sub');
+    if (sub) sub.textContent = t(signed ? 'account.inSub' : (st.gate ? 'gate.sub' : 'account.sub'));
+    const gateEl = $('#acGate');
+    if (gateEl) {
+      const show = !signed && !!st.gate;
+      gateEl.hidden = !show;
+      gateEl.textContent = show ? t('gate.note') : '';
+    }
     const kakaoOn = !!(RH.Cloud && RH.Cloud.kakaoEnabled);
     const kakao = $('#acKakao'), or = $('#acOr');
     if (kakao) kakao.hidden = !kakaoOn;
@@ -1380,12 +1396,40 @@
     state.account.error = '';
     if (!RH.Cloud || !RH.Cloud.configured) state.account.error = t('account.needCloud');
     if (!accountSignedIn() && state.account.view !== 'sent') state.account.view = 'form';
+    if (accountSignedIn()) state.account.gate = false;
     renderAccount();
     openModalEl($('#mAccount'));
     const input = $('#acEmail');
     if (input && !accountSignedIn() && state.account.view === 'form') {
       setTimeout(() => { try { if (window.innerWidth > 780) input.focus(); } catch (e) {} }, 320);
     }
+  }
+
+  /* v11 — 등록은 로그인한 보호자만. 둘러보기와 촛불은 그대로 열려 있어요. */
+  function needsAccountForRegister() {
+    return !!(RH.Cloud && RH.Cloud.configured) && !accountSignedIn();
+  }
+  function openAccountGate() {
+    state.account.after = 'register';
+    state.account.gate = true;
+    try { sessionStorage.setItem('rh.after', 'register'); } catch (e) {}
+    openAccount();
+  }
+  function resumeAfterAccount() {
+    if (!accountSignedIn()) return;
+    let after = state.account.after;
+    try {
+      if (!after) after = sessionStorage.getItem('rh.after');
+      sessionStorage.removeItem('rh.after');
+    } catch (e) {}
+    state.account.after = null;
+    state.account.gate = false;
+    if (after === 'register') setTimeout(() => {
+      if (!accountSignedIn()) return;
+      const ac = $('#mAccount');
+      if (ac && ac.classList.contains('open')) closeModal(ac);
+      openRegisterSheet();
+    }, 420);
   }
 
   async function submitAccount(resend) {
@@ -1462,6 +1506,7 @@
       if (email) toast(t('account.signedInToast', { email: email }));
       if (state.account.claimed) setTimeout(() => toast(t('account.claimed', { n: state.account.claimed })), 950);
     }, 1300);
+    resumeAfterAccount();
   }
 
   /* ---------- boot ---------- */
@@ -1517,6 +1562,8 @@
       d.species = d.species || 'dog';
       d.memorial = d.memorial || 'both';
       d.outfit = state.outfits[d.id] || 'none';
+      if (!d.hall) d.hall = RH.HALLS[state.dogs.indexOf(d) % RH.HALLS.length].id;
+      d.hall = RH.hallKey(d.hall);
     });
 
     // saved niche decor (frame / urn finish, keepsakes, uploaded photos)
@@ -1616,6 +1663,8 @@
 
     // today's easel, on one side of the sanctuary
     updateEasel();
+    applyHall(state.hall, { silent: true, toast: false });
+    renderHallBar();
     // blossoms from water given on earlier days
     Object.keys(state.paws.water || {}).forEach(id => {
       const w = state.paws.water[id];
@@ -1686,7 +1735,8 @@
     camera.rotation.order = 'YXZ';
 
     const startZ = window.innerWidth < 720 ? 11.5 : 6.5;
-    view.pos.set(0.8, U.terrainH(0.8, startZ) + 1.68, startZ);
+    const start = meadowStartPose();
+    view.pos.set(start.x, U.terrainH(start.x, startZ) + 1.68, startZ);
     camera.position.copy(view.pos);
     camera.rotation.set(view.pitch, view.yaw, 0);
 
@@ -1746,10 +1796,47 @@
   }
 
   /* ---------- UI wiring ---------- */
+  /* v11 — 글씨 크기: 보통 · 크게 · 아주 크게, remembered on this device */
+  const TEXT_SIZES = ['normal', 'large', 'xlarge'];
+  function textSizeLabel(size) {
+    return t(size === 'xlarge' ? 'type.xlarge' : size === 'large' ? 'type.large' : 'type.normal');
+  }
+  function applyTextSize(size, opts) {
+    const s = TEXT_SIZES.indexOf(size) >= 0 ? size : 'normal';
+    const done = { ...opts };
+    state.textSize = s;
+    const html = document.documentElement;
+    TEXT_SIZES.forEach(k => html.classList.toggle('text-' + k, k === s));
+    const btn = $('#textSizeBtn');
+    if (btn) {
+      btn.dataset.size = s;
+      btn.setAttribute('aria-label', t('type.aria', { size: textSizeLabel(s) }));
+      btn.title = t('type.aria', { size: textSizeLabel(s) });
+      const plus = $('#textSizePlus');
+      if (plus) plus.textContent = s === 'xlarge' ? '+' : s === 'large' ? '+' : '';
+    }
+    const chip = $('#textSizeChipLabel');
+    if (chip) chip.textContent = textSizeLabel(s);
+    if (!done.silent) {
+      savePrefs();
+      if (done.toast !== false) toast(t('type.changed', { size: textSizeLabel(s) }));
+    }
+  }
+  function cycleTextSize() {
+    const i = TEXT_SIZES.indexOf(state.textSize || 'normal');
+    applyTextSize(TEXT_SIZES[(i + 1) % TEXT_SIZES.length]);
+  }
+
   function setupUI() {
     $$('#langSeg button').forEach(b => b.addEventListener('click', () => {
       state.lang = b.dataset.lang; savePrefs(); applyI18n();
     }));
+
+    const tsBtn = $('#textSizeBtn');
+    if (tsBtn) tsBtn.addEventListener('click', cycleTextSize);
+    const tsChip = $('#textSizeChip');
+    if (tsChip) tsChip.addEventListener('click', cycleTextSize);
+    applyTextSize(state.textSize || 'normal', { silent: true });
 
     /* v10 — the optional account */
     const btnAccount = $('#btnAccount');
@@ -1949,6 +2036,8 @@
     if (relayOpen) relayOpen.addEventListener('click', () => openRelay(state.activeId));
     const inviteOpen = $('#btnInviteOpen');
     if (inviteOpen) inviteOpen.addEventListener('click', () => openInvite(state.activeId));
+    const quietPat = $('#btnQuietPat');
+    if (quietPat) quietPat.addEventListener('click', () => giveQuietPat(state.activeId));
     const relayForm = $('#relayForm');
     if (relayForm) relayForm.addEventListener('submit', e => { e.preventDefault(); submitRelay(); });
     /* the overseas refund promise, folded into a small sheet */
@@ -2058,11 +2147,66 @@
     });
   }
 
+  /* the camera starts here on the first paint; the sanctuary lets the visitor
+     step back out onto exactly this front view of the hill */
+  function meadowStartPose() {
+    const z = window.innerWidth < 720 ? 11.5 : 6.5;
+    return { x: 0.8, z: z, yaw: 0, pitch: -0.02 };
+  }
+
   function enterWorld() {
     document.body.classList.remove('is-intro');
     const c = $('#scene');
     if (c) { c.focus && c.focus(); }
     if (state.space === 'meadow') toast(t('brand.tag'));
+  }
+
+  /* ---------- v11 — the halls of the columbarium ---------- */
+  function hallSpaceLeft(hallId) {
+    return Math.max(0, RH.SLOTS_PER_HALL - sanctuary.hallCount(hallId));
+  }
+  function firstHallWithSpace() {
+    const open = RH.HALLS.find(h => hallSpaceLeft(h.id) > 0);
+    return open ? open.id : RH.HALLS[0].id;
+  }
+  function renderHallBar() {
+    const list = $('#hallList');
+    if (!list || !sanctuary) return;
+    const lang = state.lang === 'en' ? 'en' : 'ko';
+    list.innerHTML = '';
+    RH.HALLS.forEach(h => {
+      const n = sanctuary.hallCount(h.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.hall = h.id;
+      btn.className = 'hall-chip' + (state.hall === h.id ? ' is-active' : '') +
+        (n >= RH.SLOTS_PER_HALL ? ' is-full' : '');
+      btn.title = RH.hallName(h.id, state.lang) + ' · ' + n + '/' + RH.SLOTS_PER_HALL;
+      btn.setAttribute('aria-pressed', state.hall === h.id ? 'true' : 'false');
+      const num = document.createElement('b');
+      num.textContent = h.no[lang];
+      const nm = document.createElement('em');
+      nm.textContent = h[lang];
+      const cnt = document.createElement('span');
+      cnt.className = 'hc-count';
+      cnt.textContent = n + '/' + RH.SLOTS_PER_HALL;
+      btn.appendChild(num); btn.appendChild(nm); btn.appendChild(cnt);
+      btn.addEventListener('click', () => applyHall(h.id));
+      list.appendChild(btn);
+    });
+  }
+  function applyHall(hallId, opts) {
+    if (!sanctuary) return;
+    const o = opts || {};
+    const id = sanctuary.setHall(hallId);
+    state.hall = id;
+    if (!o.silent) savePrefs();
+    renderHallBar();
+    if (state.nicheId) {
+      const N = sanctuary.niches.find(n => n.dogId === state.nicheId);
+      if (!N || N.hall !== id) closeNiche(true);
+    }
+    if (!o.silent && o.toast !== false) toast(t('hall.open', { name: RH.hallName(id, state.lang) }));
   }
 
   /* ---------- camera & space switching ---------- */
@@ -2078,7 +2222,10 @@
       $('#dogRail').classList.remove('is-open');
       const dp = $('#doorPrompt');
       if (dp) { dp.classList.remove('is-visible'); dp.hidden = true; }
-      camera.position.set(0, 1.66, 10.6);
+      applyHall(state.hall, { silent: true });
+      renderHallBar();
+      /* a phone's narrower frame steps a little closer to the places */
+      camera.position.set(0, 1.66, window.innerWidth < 720 ? 8.7 : 10.6);
       view.yaw = 0; view.pitch = -0.02;
       view.pos.copy(camera.position);
       camera.rotation.set(view.pitch, view.yaw, 0);
@@ -2099,16 +2246,21 @@
     fade.classList.add('is-on');
     closeNiche(true);
     closeEasel();
+    cancelFocus();
+    hidePetCard();
     setTimeout(() => {
       state.space = 'meadow';
       document.body.classList.remove('in-sanctuary');
       updateEaselChip();
       $$('.space-tab').forEach(b => b.classList.toggle('is-active', b.dataset.space === 'meadow'));
-      const z = -32;
-      camera.position.set(0, U.terrainH(0, z) + 1.68, z);
-      view.yaw = Math.PI; view.pitch = -0.02;
+      /* out of the hall, straight back to the front of the hill the visitor
+         first walked into — never a side angle or a half-turned view */
+      const start = meadowStartPose();
+      camera.position.set(start.x, U.terrainH(start.x, start.z) + 1.68, start.z);
       view.pos.copy(camera.position);
+      view.yaw = start.yaw; view.pitch = start.pitch;
       camera.rotation.set(view.pitch, view.yaw, 0);
+      state.focus = null;
       focusGuardian(firstPetOfZone(state.zone));
       fade.classList.remove('is-on');
     }, 520);
@@ -3049,6 +3201,57 @@
     });
   }
 
+  /* ---------- v11 — 보호자끼리 조용히 서로를 보듬는 온기 ----------
+     one tap: a candle for their word, a quiet pat for their heart.
+     Nothing is shown to anyone but the two of them, and never twice a day. */
+  const PAT_KEY = 'rh.pat.v1';
+  function patStore() {
+    const o = U.load(PAT_KEY, null);
+    return (o && typeof o === 'object') ? o : {};
+  }
+  function patDone(key) {
+    return patStore()[key] === todayKey();
+  }
+  function patMark(key) {
+    const o = patStore();
+    o[key] = todayKey();
+    U.save(PAT_KEY, o);
+  }
+  function patLine(id) {
+    const seed = String(id || 'pat').split('').reduce((n, c) => n + c.charCodeAt(0), 0);
+    return t('pat.line' + (1 + (seed % 3)));
+  }
+  function warmthCount(id) {
+    const gb = gbFor(id);
+    const day = todayKey();
+    const seen = {};
+    (gb.notes || []).forEach(n => {
+      if (n.pat) return;
+      const d = n.t ? new Date(n.t) : null;
+      if (d && d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') === day) {
+        seen[n.who || '—'] = 1;
+      }
+    });
+    const rel = relayFor(id), dr = relayToday(id);
+    if (dr.owner || Object.keys(dr.guests || {}).length) seen['__relay'] = 1;
+    return Object.keys(seen).length;
+  }
+  function giveQuietPat(id) {
+    const dog = dogById(id);
+    if (!dog) return;
+    const key = 'dog:' + id;
+    if (patDone(key)) { toast(t('pat.already')); return; }
+    const gb = gbFor(id);
+    const entry = { who: t('pat.who'), text: patLine(id), t: Date.now(), pat: true };
+    gb.notes.push(entry);
+    saveGb();
+    patMark(key);
+    if (state.activeId === id) renderGuestbook(id);
+    cloudAddNote(dog, 'guestbook', entry.text, { onLocal: entry });
+    renderRelay(id);
+    toast(t('pat.toast', { name: dog.name }));
+  }
+
   /* ---------- the guardian rest corner ---------- */
   let restReply = null;
   function renderRest() {
@@ -3089,6 +3292,21 @@
       rb.textContent = '↩ ' + t('rest.reply');
       rb.addEventListener('click', () => { restReply = restReply === p.id ? null : p.id; renderRest(); });
       row.appendChild(rb);
+      const pb = document.createElement('button');
+      pb.type = 'button';
+      pb.className = 'pat-btn' + (patDone('rest:' + p.id) ? ' is-done' : '');
+      pb.textContent = '🫳 ' + t('pat.rest');
+      pb.setAttribute('aria-label', t('pat.rest'));
+      pb.addEventListener('click', () => {
+        if (patDone('rest:' + p.id)) { toast(t('pat.already')); return; }
+        p.replies = p.replies || [];
+        p.replies.push({ who: state.nickname || t('guest.you'), text: patLine(p.id), t: Date.now() });
+        patMark('rest:' + p.id);
+        saveRest();
+        renderRest();
+        toast(t('pat.restToast'));
+      });
+      row.appendChild(pb);
       el.appendChild(row);
       if (p.replies && p.replies.length) {
         const rl = document.createElement('div');
@@ -3124,6 +3342,17 @@
       }
       list.appendChild(el);
     });
+    const warm = $('#restWarmth');
+    if (warm) {
+      const candles = posts.reduce((n, p) => n + (p.candles || 0), 0);
+      const people = new Set();
+      posts.forEach(p => {
+        if (p.who) people.add(p.who);
+        (p.replies || []).forEach(r => { if (r.who) people.add(r.who); });
+      });
+      warm.textContent = t('rest.warmth', { n: people.size, c: candles });
+      warm.hidden = !people.size;
+    }
   }
 
   function openRest() {
@@ -3333,11 +3562,13 @@
   function focusNiche(dogId) {
     const N = sanctuary.niches.find(n => n.dogId === dogId);
     if (!N) return;
+    if (N.hall && N.hall !== sanctuary.hallId) applyHall(N.hall, { silent: true, toast: false });
     state.nicheId = dogId;
     const pose = sanctuary.focusPose(dogId);
     if (pose) focusCameraOn(pose.pos, pose.look);
     const panel = $('#nichePanel');
     panel.classList.add('is-open');
+    document.body.classList.add('panel-open');
     panel.setAttribute('aria-hidden', 'false');
     renderNichePanel();
   }
@@ -3346,6 +3577,7 @@
     state.nicheId = null;
     const panel = $('#nichePanel');
     panel.classList.remove('is-open');
+    document.body.classList.remove('panel-open');
     panel.setAttribute('aria-hidden', 'true');
     focusAnim.active = false;
     if (!silent) {
@@ -3356,7 +3588,7 @@
   }
 
   function stepNiche(dir) {
-    const list = sanctuary.niches;
+    const list = sanctuary.nichesInHall();
     let i = list.findIndex(n => n.dogId === state.nicheId);
     if (i < 0) i = 0;
     i = (i + dir + list.length) % list.length;
@@ -3382,7 +3614,7 @@
     renderNicheTraits(dog);
     $('#nicheLetter').textContent = letterOf(dog) || '—';
     const idx = N ? N.index + 1 : 1;
-    const total = sanctuary.niches.length;
+    const total = Math.max(1, sanctuary.hallCount(N ? N.hall : state.hall));
     const indexEl = $('#nicheIndex'); if (indexEl) indexEl.textContent = idx + ' / ' + total;
     const notesEl = $('#nicheNotes');
     if (notesEl) {
@@ -3651,6 +3883,11 @@
   let regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [], visibility: 'public' };
 
   function openRegister() {
+    if (needsAccountForRegister()) { openAccountGate(); return; }
+    openRegisterSheet();
+  }
+
+  function openRegisterSheet() {
     openModalEl($('#mRegister'));
     $('#regName').value = '';
     $('#regLetter').value = '';
@@ -3660,8 +3897,10 @@
     $('#photoPreview').hidden = true;
     $('#uploadEmpty').style.display = '';
     $('#photoInput').value = '';
-    regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [], visibility: 'public' };
+    const startHall = hallSpaceLeft(state.hall) > 0 ? state.hall : firstHallWithSpace();
+    regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [], visibility: 'public', hall: startHall };
     renderSpeciesChips();
+    renderHallPicker();
     renderBreedChips();
     renderGuardianChips();
     renderMemorialChips();
@@ -3675,6 +3914,38 @@
   function closeRegister() {
     closeModal($('#mRegister'));
     if (preview) { preview.dog = null; }
+  }
+
+  /* v11 — 어느 관에 모실지: the hall a new companion will rest in */
+  function renderHallPicker() {
+    const wrap = $('#hallPicker');
+    if (!wrap || !sanctuary) return;
+    const lang = state.lang === 'en' ? 'en' : 'ko';
+    wrap.innerHTML = '';
+    RH.HALLS.forEach(h => {
+      const used = sanctuary.hallCount(h.id);
+      const full = used >= RH.SLOTS_PER_HALL;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.hall = h.id;
+      btn.className = 'hall-opt' + (regState.hall === h.id ? ' is-active' : '') + (full ? ' is-full' : '');
+      btn.disabled = full;
+      const b = document.createElement('b');
+      b.textContent = h.no[lang] + ' · ' + h[lang];
+      const em = document.createElement('em');
+      em.textContent = h.line[lang];
+      const sp = document.createElement('span');
+      sp.textContent = t(full ? 'hall.full' : 'hall.left', { n: Math.max(0, RH.SLOTS_PER_HALL - used) });
+      btn.appendChild(b); btn.appendChild(em); btn.appendChild(sp);
+      btn.addEventListener('click', () => {
+        if (full) return;
+        regState.hall = h.id;
+        renderHallPicker();
+      });
+      wrap.appendChild(btn);
+    });
+    const hint = $('#hallPickHint');
+    if (hint) hint.textContent = t('reg.hallHint', { name: RH.hallName(regState.hall, state.lang) });
   }
 
   function renderSpeciesChips() {
@@ -3936,7 +4207,8 @@
       traits: regState.traits.slice(),
       photo: regState.photo, custom: true, demo: false, cloud: false, pos, energy: 0.9, seed: Math.random() * 100,
       guardian: regState.guardian, memorial: regState.memorial, visibility: regState.visibility,
-      outfit: outfitFor(id), zone: sp.zone
+      outfit: outfitFor(id), zone: sp.zone,
+      hall: hallSpaceLeft(regState.hall) > 0 ? regState.hall : firstHallWithSpace()
     };
     state.dogs.push(dog);
 
@@ -3967,6 +4239,9 @@
     for (let i = 0; i < 3; i++) setTimeout(() => { agent.built.hop(0.34); agent.happy = 1; }, i * 260);
 
     saveDogs();
+    state.hall = dog.hall;
+    savePrefs();
+    renderHallBar();
     if (cloudOn()) {
       RH.Cloud.saveMemorial(dog, { photoDataUrl: regState.photo, lang: state.lang }).then(row => {
         if (row && row.id) {
@@ -4552,6 +4827,20 @@
     if (label) label.textContent = t(owner ? 'relay.ownerAction' : 'relay.open');
     const btn = $('#btnRelayOpen');
     if (btn) btn.classList.toggle('is-lit', lit);
+    /* the guardian's own quiet pat is for a friend's place, not their own */
+    const pat = $('#btnQuietPat');
+    if (pat) {
+      const done = patDone('dog:' + id);
+      pat.hidden = owner;
+      pat.classList.toggle('is-done', done);
+      pat.setAttribute('aria-disabled', done ? 'true' : 'false');
+    }
+    const warm = $('#mrWarmth');
+    if (warm) {
+      const n = warmthCount(id);
+      warm.hidden = n <= 0;
+      warm.textContent = n > 0 ? t('relay.warmth', { n: n }) : '';
+    }
     if ($('#mRelay').classList.contains('open') && state.relayId === id) renderRelaySheet();
   }
 
@@ -5654,6 +5943,7 @@
         return true;
       },
       openMemorial, focusNiche, addOffering, enterSanctuary, leaveSanctuary, downloadKeepsake, openReply,
+      openPaws, openRest, setTextSize: (sz) => applyTextSize(sz), applyHall,
       /* —— v7 — invitation & the candle relay —— */
       relay: (id) => {
         const pid = id || state.activeId || state.relayId;
@@ -5840,6 +6130,16 @@
         railDemos: $$('#railList .rail-item.is-demo').length
       }),
       toggleDemo,
+      /* v11 — a hand for the verification pass: pretend the guardian signed in */
+      fakeSignIn: (email) => {
+        if (!RH.Cloud) return false;
+        RH.Cloud.session = { email: email || 'guardian@example.com', access_token: 'test-session', uid: 'test-uid' };
+        renderAccount();
+        resumeAfterAccount();
+        return true;
+      },
+      hallCounts: () => RH.HALLS.map(h => ({ id: h.id, n: sanctuary.hallCount(h.id) })),
+      hillFriends: () => (meadow.ambient || []).length,
       easelCount: () => easelCountFor(dogById(state.easelDogId)),
       cloudAddNote,
       cloudSaveDog,

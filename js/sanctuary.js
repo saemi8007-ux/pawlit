@@ -96,6 +96,10 @@
     this.scene = scene;
     this.niches = [];
     this.timeName = 'sunset';
+    /* v11 — the columbarium has four halls; one is open at a time */
+    this.hallId = 'hall1';
+    this.hallSlot = {};
+    this.hallSign = null;
 
     scene.fog = new THREE.Fog(0xF3E2CB, 17, 58);
     scene.background = new THREE.Color(0xF3E2CB);
@@ -126,11 +130,13 @@
       green: new THREE.MeshStandardMaterial({ color: 0x8FB877, roughness: 0.9 })
     };
 
+    this.M = M;
     /* ---------- floor & ceiling ---------- */
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), M.floor);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
+    this.floorMesh = floor;
 
     const rug = new THREE.Mesh(new THREE.CircleGeometry(4.4, 48), new THREE.MeshStandardMaterial({ color: 0xE8D3B6, roughness: 1 }));
     rug.rotation.x = -Math.PI / 2;
@@ -290,6 +296,15 @@
     /* ---------- niches ---------- */
     this.wallZ = ROOM.wallZ;
     this.slotIndex = 0;
+
+    /* the hall's name, hung above the places */
+    this.hallSign = this.makeHallSign();
+    scene.add(this.hallSign.mesh);
+
+    /* twelve compartments, like a real columbarium — the ones that hold a
+       companion are filled by its niche, the others wait quietly */
+    this.compartments = [];
+    this.buildCompartments();
 
     /* ---------- central altar ---------- */
     const altar = new THREE.Group();
@@ -1179,6 +1194,160 @@
   };
 
   /* ============================================================
+     v11 — the wall of compartments: twelve places, each numbered
+     ============================================================ */
+  RH.Sanctuary.prototype.numberPlateTex = function (label) {
+    const W = 256, H = 96;
+    const c = U.canvas(W, H), x = c.getContext('2d');
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = 'rgba(247, 233, 210, 0.92)';
+    x.beginPath();
+    x.roundRect ? x.roundRect(6, 10, W - 12, H - 20, 14) : x.rect(6, 10, W - 12, H - 20);
+    x.fill();
+    x.strokeStyle = 'rgba(176, 139, 96, 0.45)';
+    x.lineWidth = 2;
+    x.stroke();
+    x.fillStyle = '#9A7B57';
+    x.font = '600 40px Pretendard, sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(label, W / 2, H / 2 + 2);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+
+  RH.Sanctuary.prototype.buildCompartments = function () {
+    const scene = this.scene;
+    const recessMat = new THREE.MeshStandardMaterial({ color: 0xE7D2B4, roughness: 1 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xD8BC96, roughness: 0.85 });
+    this.compartmentMats = { recess: recessMat, frame: frameMat };
+    for (let i = 0; i < RH.SLOTS_PER_HALL; i++) {
+      const pose = this.slotPose(i);
+      const g = new THREE.Group();
+      g.position.set(pose.x, pose.y, pose.z);
+      const recess = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.4), recessMat);
+      recess.position.set(0, 0.02, -0.06);
+      g.add(recess);
+      [-1, 1].forEach(sx => {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.56, 0.16), frameMat);
+        side.position.set(sx * 1.2, 0.02, 0.04);
+        g.add(side);
+      });
+      [1, -1].forEach(sy => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.09, 0.16), frameMat);
+        bar.position.set(0, sy * 1.28 + 0.02, 0.04);
+        g.add(bar);
+      });
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.72, 0.27),
+        new THREE.MeshBasicMaterial({ map: this.numberPlateTex(String(i + 1).padStart(2, '0')), transparent: true })
+      );
+      plate.position.set(0, -1.12, 0.09);
+      g.add(plate);
+      g.userData.slot = i;
+      scene.add(g);
+      this.compartments.push(g);
+    }
+    /* the two visible rows sit in front of a soft wooden backdrop */
+    const backdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(19.4, 7.4),
+      new THREE.MeshStandardMaterial({ color: 0xEAD6B8, roughness: 1 })
+    );
+    backdrop.position.set(0, 4.5, ROOM.wallZ - 0.14);
+    scene.add(backdrop);
+    this.compartmentBackdrop = backdrop;
+  };
+
+  /* ============================================================
+     v11 — the halls of the columbarium
+     ============================================================ */
+  RH.Sanctuary.prototype.makeHallSign = function () {
+    const W = 1024, H = 220;
+    const c = U.canvas(W, H), x = c.getContext('2d');
+    x.clearRect(0, 0, W, H);
+    /* a slim wooden plaque with a gold line, hung over the places */
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#F7E7CB');
+    g.addColorStop(0.55, '#EFD8B6');
+    g.addColorStop(1, '#E4C79F');
+    x.fillStyle = g;
+    x.beginPath();
+    x.roundRect ? x.roundRect(12, 16, W - 24, H - 32, 22) : x.rect(12, 16, W - 24, H - 32);
+    x.fill();
+    x.strokeStyle = 'rgba(184, 141, 90, 0.55)';
+    x.lineWidth = 3;
+    x.stroke();
+    x.strokeStyle = 'rgba(255, 250, 238, 0.6)';
+    x.lineWidth = 1.5;
+    x.beginPath();
+    x.roundRect ? x.roundRect(22, 26, W - 44, H - 52, 16) : x.rect(22, 26, W - 44, H - 52);
+    x.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.42), mat);
+    mesh.position.set(0, 8.12, ROOM.wallZ + 0.08);
+    const out = { mesh: mesh, canvas: c, ctx: x, tex: tex };
+    this.paintHallSign(out, RH.HALLS[0]);
+    return out;
+  };
+
+  RH.Sanctuary.prototype.paintHallSign = function (sign, hall) {
+    const x = sign.ctx, W = sign.canvas.width, H = sign.canvas.height;
+    x.clearRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#F9EBD2');
+    g.addColorStop(0.55, '#F0DAB9');
+    g.addColorStop(1, '#E6CBA4');
+    x.fillStyle = g;
+    x.beginPath();
+    x.roundRect ? x.roundRect(10, 14, W - 20, H - 28, 22) : x.rect(10, 14, W - 20, H - 28);
+    x.fill();
+    x.strokeStyle = 'rgba(184, 141, 90, 0.5)';
+    x.lineWidth = 3;
+    x.stroke();
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    const lang = (document.documentElement.lang === 'en') ? 'en' : 'ko';
+    x.fillStyle = '#8A6A48';
+    x.font = '700 62px Pretendard, sans-serif';
+    x.fillText(lang === 'en' ? (hall.no.en + ' · ' + hall.en) : (hall.no.ko + ' · ' + hall.ko), W / 2, 92);
+    x.fillStyle = 'rgba(122, 94, 66, 0.78)';
+    x.font = '500 34px Pretendard, sans-serif';
+    x.fillText(hall.line[lang], W / 2, 158);
+    sign.tex.needsUpdate = true;
+  };
+
+  RH.Sanctuary.prototype.nichesInHall = function (hallId) {
+    const h = RH.hallKey(hallId || this.hallId);
+    return this.niches.filter(n => (n.hall || 'hall1') === h);
+  };
+
+  RH.Sanctuary.prototype.hallCount = function (hallId) {
+    return this.nichesInHall(hallId).length;
+  };
+
+  RH.Sanctuary.prototype.setHall = function (hallId) {
+    const hall = RH.hallKey(hallId);
+    this.hallId = hall;
+    const H = RH.hallById(hall);
+    this.niches.forEach(n => { n.group.visible = (n.hall || 'hall1') === hall; });
+    if (this.M) {
+      if (this.M.wall && this.M.wall.color) this.M.wall.color.set(H.wall);
+      if (this.M.floor && this.M.floor.color) this.M.floor.color.set(H.floor);
+    }
+    if (this.hemi) this.hemi.color.set(H.light);
+    if (this.compartmentMats) {
+      this.compartmentMats.recess.color.set(H.wall);
+      this.compartmentMats.frame.color.set(H.accent);
+    }
+    if (this.compartmentBackdrop) this.compartmentBackdrop.material.color.set(H.wall);
+    if (this.hallSign) this.paintHallSign(this.hallSign, H);
+    return hall;
+  };
+
+  /* ============================================================
      Niche creation
      ============================================================ */
   RH.Sanctuary.prototype.slotPose = function (i) {
@@ -1191,14 +1360,19 @@
   };
 
   RH.Sanctuary.prototype.addNiche = function (dog) {
-    const idx = this.slotIndex++;
+    const hall = RH.hallOf(dog);
+    const used = this.hallSlot[hall] || 0;
+    const idx = used % RH.SLOTS_PER_HALL;
+    this.hallSlot[hall] = used + 1;
+    this.slotIndex++;
     const pose = this.slotPose(idx);
     const g = new THREE.Group();
     g.position.set(pose.x, pose.y, pose.z);
     g.userData.nicheId = dog.id;
     this.scene.add(g);
 
-    const N = { dogId: dog.id, dog, group: g, center: new THREE.Vector3(pose.x, pose.y, pose.z + 0.5), index: idx, offerings: {} };
+    const N = { dogId: dog.id, dog, hall: hall, group: g, center: new THREE.Vector3(pose.x, pose.y, pose.z + 0.5), index: idx, offerings: {} };
+    g.visible = hall === this.hallId;
 
     // recess (warm interior)
     const bpCanvas = U.canvas(256, 256);
