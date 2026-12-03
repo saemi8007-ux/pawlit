@@ -725,6 +725,216 @@
     pav.add(this.signSprite);
     this.signCanvasLabel = 'Sanctuary';
 
+    /* ---------- v12 — 온기 정원 (the warm garden) -------------------
+       A small arched greenhouse a few steps off the main path, facing it.
+       Wooden ribs, warm glass, a lantern, a pin board of little papers
+       and a sign that reads 온기 정원.  Clicking it (or walking close and
+       pressing E) opens the story feed. */
+    const garden = new THREE.Group();
+    const GX = -21.0, GZ = 0.6;
+    garden.position.set(GX, U.terrainH(GX, GZ) - 0.06, GZ);
+    garden.rotation.y = Math.PI / 2;      // the door faces the walking path
+    scene.add(garden);
+    this.warmGarden = garden;
+
+    const gWood = new THREE.MeshStandardMaterial({ color: 0xB98A5E, roughness: 0.85 });
+    const gWoodDark = new THREE.MeshStandardMaterial({ color: 0x94683F, roughness: 0.9 });
+    const gGlass = new THREE.MeshStandardMaterial({
+      color: 0xFFF3DA, roughness: 0.32, metalness: 0, transparent: true, opacity: 0.26,
+      side: THREE.DoubleSide, depthWrite: false
+    });
+    const gStone = new THREE.MeshStandardMaterial({ color: 0xE9DCC4, roughness: 0.95 });
+    const gPaper = ['#FFF4E0', '#FFE3D2', '#E9F2E0', '#F6E4F0', '#FFF8EA'];
+
+    const GR = 2.6;          // half width, and the radius of the arch
+    const GH = 1.7;          // the height where the arch begins
+    const GD = 4.6;          // depth
+
+    /* a stone patio the greenhouse stands on */
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.4, 0.34, 36), gStone);
+    pad.position.y = 0.02;
+    pad.receiveShadow = true;
+    garden.add(pad);
+
+    /* wooden ribs: five arches along the depth */
+    [-2.2, -1.1, 0, 1.1, 2.2].forEach(z => {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(GR, 0.075, 8, 30, Math.PI), gWoodDark);
+      rib.position.set(0, GH, z);
+      rib.castShadow = true;
+      garden.add(rib);
+    });
+    /* the spring-line rails */
+    [-1, 1].forEach(sx => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, GD), gWood);
+      rail.position.set(sx * GR, GH, 0);
+      garden.add(rail);
+    });
+    /* corner posts */
+    [[-GR, -2.2], [GR, -2.2], [-GR, 2.2], [GR, 2.2]].forEach(p => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, GH, 0.15), gWood);
+      post.position.set(p[0], GH / 2, p[1]);
+      post.castShadow = true;
+      garden.add(post);
+    });
+
+    /* glass panels over the arch */
+    const SEGS = 12;
+    const arcLen = (Math.PI * GR) / SEGS * 1.02;
+    for (let i = 0; i < SEGS; i++) {
+      const am = (Math.PI * (i + 0.5)) / SEGS;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(arcLen, 0.035, GD - 0.08), gGlass);
+      panel.position.set(Math.cos(am) * GR, GH + Math.sin(am) * GR, 0);
+      panel.rotation.z = am - Math.PI / 2;
+      garden.add(panel);
+    }
+
+    /* the two gable walls (the front one keeps a warm arched door) */
+    function archShape(withDoor) {
+      const s = new THREE.Shape();
+      s.moveTo(-GR, 0);
+      s.lineTo(-GR, GH);
+      s.absarc(0, GH, GR, Math.PI, 0, true);
+      s.lineTo(GR, 0);
+      s.lineTo(-GR, 0);
+      if (withDoor) {
+        const h = new THREE.Path();
+        h.moveTo(-1.08, 0);
+        h.lineTo(-1.08, 1.42);
+        h.absarc(0, 1.42, 1.08, Math.PI, 0, true);
+        h.lineTo(1.08, 0);
+        h.lineTo(-1.08, 0);
+        s.holes.push(h);
+      }
+      return s;
+    }
+    const front = new THREE.Mesh(new THREE.ShapeGeometry(archShape(true)), gGlass);
+    front.position.z = 2.3;
+    garden.add(front);
+    const back = new THREE.Mesh(new THREE.ShapeGeometry(archShape(false)), gGlass);
+    back.position.z = -2.3;
+    garden.add(back);
+
+    /* door frame and a warm doorway */
+    const doorArch = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.085, 8, 26, Math.PI), gWood);
+    doorArch.position.set(0, 1.42, 2.32);
+    garden.add(doorArch);
+    [-1, 1].forEach(sx => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.42, 0.14), gWood);
+      post.position.set(sx * 1.08, 0.71, 2.32);
+      garden.add(post);
+    });
+    const doorGlowG = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xFFC98A, transparent: true, opacity: 0.42, depthWrite: false,
+      blending: THREE.AdditiveBlending, fog: false
+    }));
+    doorGlowG.scale.set(4.6, 4.6, 1);
+    doorGlowG.position.set(0, 1.6, 2.9);
+    garden.add(doorGlowG);
+    this.shareGlow = doorGlowG;
+    const doorLightG = new THREE.PointLight(0xFFC07A, 7, 15, 2);
+    doorLightG.position.set(0, 2.0, 2.2);
+    garden.add(doorLightG);
+
+    /* inside: a low table, a lantern, and a pin board of little papers */
+    const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.1, 20), gWoodDark);
+    tableTop.position.set(0, 0.92, 0.15);
+    garden.add(tableTop);
+    const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.9, 10), gWood);
+    tableLeg.position.set(0, 0.45, 0.15);
+    garden.add(tableLeg);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({
+      color: 0xFFF4D2, emissive: 0xFFC97E, emissiveIntensity: 1.1, roughness: 0.5
+    }));
+    lantern.position.set(0, 1.18, 0.15);
+    garden.add(lantern);
+    const lanternHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xFFD79A, transparent: true, opacity: 0.4, depthWrite: false,
+      blending: THREE.AdditiveBlending, fog: false
+    }));
+    lanternHalo.scale.set(2.0, 2.0, 1);
+    lanternHalo.position.set(0, 1.18, 0.15);
+    garden.add(lanternHalo);
+
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.25, 0.09), gWood);
+    board.position.set(0, 1.95, -2.2);
+    garden.add(board);
+    /* two legs keep the board standing on the floor, not floating on glass */
+    [-0.95, 0.95].forEach(sx => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.95, 8), gWoodDark);
+      leg.position.set(sx, 0.97, -2.2);
+      garden.add(leg);
+    });
+    /* two little stools around the table */
+    [-0.95, 0.95].forEach(sx => {
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.44, 12), gWood);
+      stool.position.set(sx, 0.24, 0.95);
+      garden.add(stool);
+    });
+    for (let i = 0; i < 6; i++) {
+      const paper = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.32, 0.4),
+        new THREE.MeshStandardMaterial({ color: gPaper[i % gPaper.length], roughness: 0.95, side: THREE.DoubleSide })
+      );
+      paper.position.set(-0.9 + (i % 3) * 0.9, 2.12 - Math.floor(i / 3) * 0.52, -2.14);
+      paper.rotation.z = (i % 2 ? 1 : -1) * 0.06;
+      garden.add(paper);
+    }
+
+    /* flower boxes beside the door, and a bench to sit on outside */
+    [-1.85, 1.85].forEach((sx, si) => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.32, 0.46), gWoodDark);
+      box.position.set(sx, 0.22, 2.42);
+      garden.add(box);
+      for (let i = 0; i < 5; i++) {
+        const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 6, 5), new THREE.MeshStandardMaterial({
+          color: ['#FFE7F0', '#FFF0A8', '#FFD3E2', '#FFFFFF', '#E7D6FF'][(i + si) % 5], roughness: 0.8
+        }));
+        bloom.position.set(sx - 0.42 + i * 0.2, 0.46 + (i % 2) * 0.05, 2.42 + (i % 2 ? 0.1 : -0.1));
+        garden.add(bloom);
+      }
+    });
+    const benchG = new THREE.Group();
+    benchG.position.set(3.35, 0, 1.25);
+    benchG.rotation.y = -Math.PI / 2.22;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.46), gWood);
+    seat.position.y = 0.46;
+    benchG.add(seat);
+    const backG = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.32, 0.08), gWoodDark);
+    backG.position.set(0, 0.7, -0.2);
+    benchG.add(backG);
+    [-1, 1].forEach(sx => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.46, 0.4), gWoodDark);
+      leg.position.set(sx * 0.6, 0.23, 0);
+      benchG.add(leg);
+    });
+    garden.add(benchG);
+
+    /* the sign over the door */
+    this.shareSign = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: U.textSprite('온기 정원', { size: 58 }), transparent: true, depthWrite: false, fog: false
+    }));
+    this.shareSign.scale.set(4.4, 1.38, 1);
+    this.shareSign.position.set(0, 4.98, 2.45);
+    garden.add(this.shareSign);
+    this.shareSignLabel = '온기 정원';
+
+    /* stepping stones from the door toward the main path */
+    for (let i = 0; i < 8; i++) {
+      const lz = 3.3 + i * 0.95;
+      const lx = Math.sin(i * 0.7) * 0.42;
+      const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.07, 9), gStone);
+      stone.position.set(lx, 0.02, lz);
+      stone.rotation.y = i * 0.8;
+      stone.scale.z = 0.82;
+      garden.add(stone);
+    }
+
+    /* every piece of the greenhouse answers a tap */
+    garden.traverse(o => {
+      if (o.isMesh || o.isSprite) o.userData.shareRoom = true;
+    });
+    this.shareDoor = new THREE.Vector3(GX + 3.0, U.terrainH(GX + 3.0, GZ), GZ);
+
     /* ---------- paths to the other two zones ---------- */
     const pathMat2 = new THREE.MeshStandardMaterial({ color: 0xE8DCC4, roughness: 0.95 });
     [U.ZONES.cat, U.ZONES.small].forEach((Zn, zi) => {
@@ -1359,6 +1569,12 @@
     return camPos.distanceTo(p);
   };
 
+  /* how close the visitor is to the warm garden's door */
+  RH.Meadow.prototype.nearestShare = function (camPos) {
+    if (!this.shareDoor) return 1e9;
+    return camPos.distanceTo(this.shareDoor);
+  };
+
   RH.Meadow.prototype.addDog = function (dog) {
     const sp = dog.species || 'dog';
     const built = RH.buildPet({
@@ -1401,12 +1617,25 @@
 
   RH.Meadow.prototype.setSignLanguage = function (lang) {
     const text = lang === 'ko' ? '추모당' : 'Sanctuary';
-    if (this.signCanvasLabel === text) return;
-    this.signCanvasLabel = text;
+    if (this.signCanvasLabel !== text) {
+      this.signCanvasLabel = text;
+      const t = U.textSprite(text, { size: 58 });
+      this.signSprite.material.map.dispose();
+      this.signSprite.material.map = t;
+      this.signSprite.material.needsUpdate = true;
+    }
+    this.setShareSign(lang);
+  };
+
+  /* 온기 정원 · Warm Garden — the same sign, two languages */
+  RH.Meadow.prototype.setShareSign = function (lang) {
+    const text = lang === 'en' ? 'Warm Garden' : '온기 정원';
+    if (this.shareSignLabel === text || !this.shareSign) return;
+    this.shareSignLabel = text;
     const t = U.textSprite(text, { size: 58 });
-    this.signSprite.material.map.dispose();
-    this.signSprite.material.map = t;
-    this.signSprite.material.needsUpdate = true;
+    this.shareSign.material.map.dispose();
+    this.shareSign.material.map = t;
+    this.shareSign.material.needsUpdate = true;
   };
 
   RH.Meadow.prototype.timePresets = TIME_PRESETS;

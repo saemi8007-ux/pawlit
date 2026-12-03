@@ -36,6 +36,10 @@
      RH.Cloud.addLetter({memorialId, message})   → { id }  (v8 · 이름 없이)
      RH.Cloud.addCandle(memorialId)          → count for that memorial
      RH.Cloud.addPaws(kind, amount)          → community total
+     RH.Cloud.loadShare()                    → { posts, comments, reactions }  (v12 · 나누고 싶어요)
+     RH.Cloud.addSharePost({name, avatar, body, photo})   → row
+     RH.Cloud.addShareComment({postId, name, body})       → row
+     RH.Cloud.toggleShareReaction(postId, kind, on)       → true
      RH.Cloud.signInWithEmail(email) / signInWithKakao() / signInAnonymously() / signOut()
      RH.Cloud.restoreSession()                → signed-in:boolean (refreshes a stale token)
      RH.Cloud.profile()                       → the auth user behind this session
@@ -60,7 +64,7 @@
   };
 
   const PHOTO_SLOTS = { portrait: 0, family: 1, memory: 2, album: 3 };
-  const PAW_KINDS = ['note', 'flower', 'water', 'pet', 'visit', 'relay'];
+  const PAW_KINDS = ['note', 'flower', 'water', 'pet', 'visit', 'relay', 'share', 'shareNote'];
 
   function nowISO() { return new Date().toISOString(); }
 
@@ -674,8 +678,7 @@
     async addPaws(kind, amount) {
       if (!this.configured) return null;
       const k = PAW_KINDS.indexOf(kind) >= 0 ? kind : 'visit';
-      const n = Math.max(1, Math.min(50, Number(amount) || 10));
-      try {
+      const n = Math.max(1, Math.min(50, Number(amount) || 10));      try {
         const total = await this.rpc('pawlit_add_paws', { p_visitor: this.userToken, p_kind: k, p_amount: n });
         const num = Number(total);
         if (Number.isFinite(num)) this._pawTotal = num;
@@ -685,6 +688,103 @@
         this._queue({ kind: 'paws', body: { p_visitor: this.userToken, p_kind: k, p_amount: n } });
         return null;
       }
+    },
+
+    /* ------------------------------------------- v12 — 나누고 싶어요
+       One feed, six reactions, comments. The tables live in
+       supabase-community.sql; before it is run every call below simply
+       fails and app.js keeps the local feed from localStorage. */
+
+    async loadShare(opts) {
+      this._guard();
+      await this.ensureSession();
+      if (!this.tokenHash) await this._hashToken();
+      const o = opts || {};
+      const posts = await this.rest('community_posts', {
+        query: { select: '*', order: 'created_at.desc', limit: o.posts || 60 }
+      });
+      const list = Array.isArray(posts) ? posts : [];
+      if (!list.length) return { posts: [], comments: [], reactions: [] };
+      const ids = list.map(r => r.id).join(',');
+      const [comments, reactions] = await Promise.all([
+        this.rest('community_comments', {
+          query: { select: '*', post_id: 'in.(' + ids + ')', order: 'created_at.asc', limit: 1000 }
+        }).catch(() => []),
+        this.rest('community_reactions', {
+          query: { select: 'post_id,kind,visitor_token', post_id: 'in.(' + ids + ')', limit: 5000 }
+        }).catch(() => [])
+      ]);
+      return {
+        posts: list,
+        comments: Array.isArray(comments) ? comments : [],
+        reactions: Array.isArray(reactions) ? reactions : []
+      };
+    },
+
+    async addSharePost(o) {
+      if (!this.configured) return null;
+      const src = o || {};
+      const body = {
+        author_name: String(src.name || '').trim().slice(0, 26),
+        body: String(src.body || '').trim().slice(0, 500),
+        avatar: src.avatar ? String(src.avatar).slice(0, 400000) : null,
+        photo: src.photo ? String(src.photo).slice(0, 900000) : null
+      };
+      if (!body.author_name || body.body.length < 1) return null;
+      try {
+        const rows = await this.rest('community_posts', {
+          method: 'POST', body: body, prefer: 'return=representation'
+        });
+        return Array.isArray(rows) ? rows[0] : rows;
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    async addShareComment(o) {
+      if (!this.configured) return null;
+      const src = o || {};
+      if (!src.postId) return null;
+      const body = {
+        post_id: src.postId,
+        author_name: String(src.name || '').trim().slice(0, 26) || null,
+        body: String(src.body || '').trim().slice(0, 200)
+      };
+      if (body.body.length < 1) return null;
+      try {
+        const rows = await this.rest('community_comments', {
+          method: 'POST', body: body, prefer: 'return=representation'
+        });
+        return Array.isArray(rows) ? rows[0] : rows;
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    async toggleShareReaction(postId, kind, on) {
+      if (!this.configured || !postId) return null;
+      const kinds = ['empathy', 'comfort', 'cute', 'lovely', 'miss', 'remember'];
+      if (kinds.indexOf(kind) < 0) return null;
+      try {
+        if (on) {
+          await this.rest('community_reactions', {
+            method: 'POST',
+            body: { post_id: postId, kind: kind },
+            prefer: 'resolution=ignore-duplicates,return=minimal'
+          });
+        } else {
+          await this.rest('community_reactions', {
+            method: 'DELETE',
+            query: { post_id: 'eq.' + postId, kind: 'eq.' + kind }
+          });
+        }
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+      return true;
     },
 
     /* ----------------------------------------------------------- auth */

@@ -763,6 +763,8 @@
     if ($('#mMailbox').classList.contains('open')) renderMailbox();
     /* v10 */
     renderAccount();
+    /* v12 — 온기 정원 */
+    if (RH.Share) RH.Share.setLang(state.lang);
   }
 
   /* ---------- storage ---------- */
@@ -925,7 +927,7 @@
     const day = pawDay();
     if (day[kind]) return false;
     day[kind] = 1;
-    state.paws.total += 10;
+    state.paws.total += 1;
     state.paws.log.push({ kind, t: Date.now() });
     if (state.paws.log.length > 80) state.paws.log.splice(0, state.paws.log.length - 80);
     if (state.nickname) addPawName(state.nickname);
@@ -934,7 +936,7 @@
     renderPawChip();
     if ($('#mPaws').classList.contains('open')) renderPaws();
     if (cloudOn()) {
-      RH.Cloud.addPaws(kind).then(total => {
+      RH.Cloud.addPaws(kind, 1).then(total => {
         if (total == null || !state.paws) return;
         state.paws.total = total;
         savePaws();
@@ -1896,6 +1898,25 @@
     // pawprints, rest corner, music box
     $('#pawChip').addEventListener('click', openPaws);
     $('#btnRest').addEventListener('click', openRest);
+    /* v12 — 온기 정원: the story greenhouse on the hill */
+    const shareTray = $('#btnShareRoom');
+    if (shareTray) shareTray.addEventListener('click', openShare);
+    const shareDock = $('#btnShareRoom2');
+    if (shareDock) shareDock.addEventListener('click', openShare);
+    const sharePromptBtn = $('#sharePrompt');
+    if (sharePromptBtn) sharePromptBtn.addEventListener('click', openShare);
+    if (RH.Share) {
+      RH.Share.mount({
+        openModal: openModalEl,
+        closeModal: closeModal,
+        toast: toast,
+        award: () => awardPaws('share'),
+        awardNote: () => awardPaws('shareNote'),
+        lang: () => state.lang,
+        nickname: () => state.nickname,
+        myDogs: () => state.dogs.filter(d => !d.demo)
+      });
+    }
     $('#btnAudio').addEventListener('click', toggleAudio);
     $('#walkChip').addEventListener('click', toggleWalk);
 
@@ -2126,7 +2147,10 @@
         closeTopModal();
         if (state.nicheId) closeNiche();
       }
-      if (k === 'e' && state.space === 'meadow' && meadow.nearestDoor(camera.position) < 9) enterSanctuary();
+      if (k === 'e' && state.space === 'meadow') {
+        if (meadow.nearestShare && meadow.nearestShare(camera.position) < 7.5) openShare();
+        else if (meadow.nearestDoor(camera.position) < 9) enterSanctuary();
+      }
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
@@ -2386,6 +2410,15 @@
       const show = near < 9.5 && state.space === 'meadow';
       if (show && dp.hidden) { dp.hidden = false; requestAnimationFrame(() => dp.classList.add('is-visible')); }
       if (!show && !dp.hidden) { dp.classList.remove('is-visible'); setTimeout(() => { if (!dp.classList.contains('is-visible')) dp.hidden = true; }, 300); }
+
+      /* the warm garden keeps its own small door */
+      const spEl = $('#sharePrompt');
+      if (spEl) {
+        const nearShare = meadow.nearestShare ? meadow.nearestShare(camera.position) : 1e9;
+        const showShare = nearShare < 7.5 && state.space === 'meadow' && !show;
+        if (showShare && spEl.hidden) { spEl.hidden = false; requestAnimationFrame(() => spEl.classList.add('is-visible')); }
+        if (!showShare && !spEl.hidden) { spEl.classList.remove('is-visible'); setTimeout(() => { if (!spEl.classList.contains('is-visible')) spEl.hidden = true; }, 300); }
+      }
     } else {
       // sanctuary walking
       const dir = new THREE.Vector3(-Math.sin(view.yaw), 0, -Math.cos(view.yaw));
@@ -2430,6 +2463,7 @@
           waterTree(o.userData.memoryTree); return;
         }
         if (o.userData && o.userData.bench) { openRest(); return; }
+        if (o.userData && o.userData.shareRoom) { openShare(); return; }
         if (o.userData && o.userData.nicheId) {
           focusNiche(o.userData.nicheId); return;
         }
@@ -3089,7 +3123,7 @@
         d.dataset.act = k;
         const i = document.createElement('span'); i.className = 'pa-ico'; i.textContent = ico;
         const lb = document.createElement('span'); lb.className = 'pa-lb'; lb.textContent = t(key);
-        const mk = document.createElement('i'); mk.className = 'pa-mark'; mk.textContent = day[k] ? '✓' : '+10';
+        const mk = document.createElement('i'); mk.className = 'pa-mark'; mk.textContent = day[k] ? '✓' : '+1';
         d.appendChild(i); d.appendChild(lb); d.appendChild(mk);
         acts.appendChild(d);
       });
@@ -3104,6 +3138,79 @@
     const fl = $('#pawFlowers');
     if (fl) fl.textContent = '🌼 ' + t('paws.flowers') + ' · ' + (state.bloom.items.length || 0);
     drawPawGauge();
+    renderFood();
+  }
+
+  /* ---------- the shelter food ledger (v12) --------------------------
+     Every full 1,000 pawprints is one round: one 10 kg bag of food.
+     The rounds are recorded here, with the date they were filled. */
+  function syncFoodRecords() {
+    if (!state.paws) return [];
+    const total = Number(state.paws.total) || 0;
+    const done = Math.floor(total / PAW_GOAL);
+    if (!Array.isArray(state.paws.food)) state.paws.food = [];
+    const rec = state.paws.food;
+    let added = false;
+    while (rec.length < done) {
+      rec.push({ round: rec.length + 1, at: isoToday(), bags: 1, paws: (rec.length + 1) * PAW_GOAL });
+      added = true;
+    }
+    if (added) savePaws();
+    return rec;
+  }
+
+  function renderFood() {
+    if (!state.paws) return;
+    const wrap = $('#foodRounds');
+    const line = $('#foodProgress');
+    const totalEl = $('#foodTotal');
+    if (!wrap) return;
+    const total = Number(state.paws.total) || 0;
+    const rec = syncFoodRecords();
+    wrap.innerHTML = '';
+    if (!rec.length) {
+      const e = document.createElement('p');
+      e.className = 'pf-empty';
+      e.textContent = t('paws.food.empty');
+      wrap.appendChild(e);
+    } else {
+      rec.slice().reverse().forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'pf-round';
+        const badge = document.createElement('span');
+        badge.className = 'pfr-badge';
+        badge.textContent = '🍚';
+        const body = document.createElement('div');
+        body.className = 'pfr-body';
+        const top = document.createElement('b');
+        top.textContent = t('paws.food.round', { n: r.round });
+        const meta = document.createElement('span');
+        meta.textContent = r.at ? t('paws.food.at', { date: fmtDate(r.at) }) : t('paws.food.atSoon');
+        body.appendChild(top);
+        body.appendChild(meta);
+        const bags = document.createElement('em');
+        bags.className = 'pfr-bags';
+        bags.textContent = t('paws.food.bagsMany', { n: r.bags || 1 });
+        row.appendChild(badge);
+        row.appendChild(body);
+        row.appendChild(bags);
+        wrap.appendChild(row);
+      });
+    }
+    if (totalEl) {
+      totalEl.textContent = rec.length ? t('paws.food.total', { n: rec.length }) : '';
+      totalEl.hidden = !rec.length;
+    }
+    if (line) {
+      const thread = rec.length;
+      const next = (thread + 1) * PAW_GOAL;
+      const doneInThread = Math.max(0, total - thread * PAW_GOAL);
+      line.textContent = t('paws.food.progress', {
+        done: doneInThread.toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US'),
+        next: PAW_GOAL.toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US'),
+        left: Math.max(0, PAW_GOAL - doneInThread).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US')
+      });
+    }
   }
 
   function openPaws() {
@@ -3111,6 +3218,11 @@
     renderPaws();
     renderAdopt();
     openModalEl($('#mPaws'));
+  }
+
+  /* ---------- v12 — 온기 정원 ---------- */
+  function openShare() {
+    if (RH.Share) RH.Share.open();
   }
 
   function switchPawsTab(tab) {
@@ -5883,6 +5995,21 @@
         return state.paws.total;
       },
       awardPaws,
+      /* v12 — 온기 정원 & the food ledger */
+      share: () => ({ open: !!($('#mShare') && $('#mShare').classList.contains('open')), top: RH.Share ? RH.Share.debug().top() : [], posts: RH.Share ? RH.Share.debug().posts().length : 0 }),
+      openShare,
+      shareTop: (tab) => (RH.Share ? RH.Share.debug().top(tab) : []),
+      sharePosts: () => (RH.Share ? RH.Share.debug().posts() : []),
+      shareReset: () => (RH.Share ? RH.Share.debug().reset() : null),
+      shareAdd: (name, text) => (RH.Share ? RH.Share.debug().add(name, text) : null),
+      food: () => syncFoodRecords().map(r => ({ round: r.round, at: r.at, bags: r.bags })),
+      shareSign: () => (meadow && meadow.shareSignLabel) || '',
+      shareMeshes: () => {
+        let n = 0;
+        if (meadow && meadow.warmGarden) meadow.warmGarden.traverse(o => { if (o.userData && o.userData.shareRoom) n++; });
+        return n;
+      },
+      shareDoor: () => (meadow && meadow.shareDoor) ? { x: meadow.shareDoor.x, y: meadow.shareDoor.y, z: meadow.shareDoor.z } : null,
       flowers: () => (meadow.zones.flowerCount ? meadow.zones.flowerCount() : 0),
       bloomItems: () => state.bloom.items.length,
       treeGift: () => treeGift(),

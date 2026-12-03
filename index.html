@@ -133,6 +133,10 @@
         <span class="ti-ico" aria-hidden="true">🍵</span>
         <span class="ti-tx" data-i18n="rest.title">마음 쉼터</span>
       </button>
+      <button class="tray-item share-chip" id="btnShareRoom" title="온기 정원">
+        <span class="ti-ico" aria-hidden="true">🕊</span>
+        <span class="ti-tx" data-i18n="share.openTray">온기 정원</span>
+      </button>
       <button class="tray-item textsize-chip" id="textSizeChip" title="글씨 크기">
         <span class="ti-ico tss-ico" aria-hidden="true">가</span>
         <span class="ti-tx">글씨 크기 · <b id="textSizeChipLabel">보통</b></span>
@@ -274,6 +278,12 @@
     <span data-i18n="hint.enterPrompt">E 또는 탭으로 들어가기</span>
   </button>
 
+  <!-- ───────── the warm garden door (v12) ───────── -->
+  <button class="door-prompt share-prompt" id="sharePrompt" hidden>
+    <span class="dp-ico" aria-hidden="true">🕊</span>
+    <span data-i18n="share.prompt">들어가서 이야기 나누기</span>
+  </button>
+
   <!-- ───────── the halls of the columbarium (v11) ───────── -->
   <nav class="hall-bar" id="hallBar" aria-label="추모관 선택">
     <span class="hb-label" data-i18n="hall.label">추모관</span>
@@ -290,6 +300,7 @@
       <span class="dock-ico" aria-hidden="true">☰</span>
       <span data-i18n="dock.list">언덕의 아이들</span>
     </button>
+    <button class="dock-link" id="btnShareRoom2" data-i18n="share.openTray">온기 정원</button>
     <button class="dock-link" id="btnPass" data-i18n="dock.pass">든든 패스 · 3D 맞춤</button>
   </div>
 
@@ -820,6 +831,71 @@
     </div>
   </div>
 
+  <!-- ───────── 온기 정원 · 나누고 싶어요 (v12) ───────── -->
+  <div class="modal" id="mShare" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="sheet share">
+      <button class="sheet-x" type="button" data-client-close aria-label="close">✕</button>
+      <header class="share-head">
+        <span class="share-eyebrow" aria-hidden="true">🕊</span>
+        <h2 id="shareTitle" data-i18n="share.title">온기 정원</h2>
+        <p data-i18n="share.sub">서로의 마음과 추억을 나누는 공간이에요. 반려가족에 관련된 모든 이야기를 나눌 수 있어요. 서로를 배려하고 아끼는 공간이 되길 바라요.</p>
+      </header>
+
+      <section class="share-top" aria-labelledby="shareTopTitle">
+        <div class="share-top-head">
+          <h3 id="shareTopTitle" data-i18n="share.top.title">지금 가장 따뜻한 이야기</h3>
+          <div class="share-top-tabs" role="tablist">
+            <button type="button" class="share-tt is-active" data-sharetop="day" role="tab" aria-selected="true" data-i18n="share.tab.day">일간</button>
+            <button type="button" class="share-tt" data-sharetop="week" role="tab" aria-selected="false" data-i18n="share.tab.week">주간</button>
+            <button type="button" class="share-tt" data-sharetop="month" role="tab" aria-selected="false" data-i18n="share.tab.month">월간</button>
+          </div>
+        </div>
+        <div class="share-top3" id="shareTop3"></div>
+      </section>
+
+      <div class="share-bar">
+        <p class="share-count" id="shareCount"></p>
+        <button type="button" class="btn-primary share-compose-btn" id="shareComposeBtn" aria-expanded="false">
+          ✎ <span data-i18n="share.compose">이야기 나누기</span>
+        </button>
+      </div>
+
+      <form class="share-compose" id="shareCompose" hidden>
+        <div class="sc-id">
+          <span class="sc-avatar" aria-hidden="true"><img id="scAvatarPreview" alt="" src="assets/pawlit-mark.svg" /></span>
+          <div class="sc-id-fields">
+            <input id="scName" type="text" maxlength="26" autocomplete="off" data-i18n-ph="share.name.ph" placeholder="예: 보리 언니" aria-label="불리고 싶은 이름" />
+            <div class="sc-av-row" id="scAvatarRow"></div>
+          </div>
+        </div>
+        <p class="sc-hint" data-i18n="share.nameHint">불리고 싶은 대로 적어 주세요. 보리 언니, 나비 엄마, 코코 오빠처럼요.</p>
+        <div class="sc-suffix" id="scSuffix" role="group" aria-label="관계">
+          <button type="button" data-suffix="언니">언니</button>
+          <button type="button" data-suffix="오빠">오빠</button>
+          <button type="button" data-suffix="엄마">엄마</button>
+          <button type="button" data-suffix="아빠">아빠</button>
+          <button type="button" data-suffix="누나">누나</button>
+          <button type="button" data-suffix="형">형</button>
+        </div>
+        <textarea id="scText" rows="3" maxlength="500" data-i18n-ph="share.body.ph" placeholder="오늘의 마음이나 아이와의 추억을 나눠 주세요…"></textarea>
+        <div class="sc-attach">
+          <label class="sc-photo-btn" for="scPhotoInput">📷 <span id="scPhotoLabel" data-i18n="share.photo">사진 첨부</span></label>
+          <input type="file" id="scPhotoInput" accept="image/*" hidden />
+          <span class="sc-spacer" aria-hidden="true"></span>
+          <button type="submit" class="btn-primary sc-post" data-i18n="share.post">남기기</button>
+        </div>
+        <div class="sc-photo-wrap" id="scPhotoWrap" hidden>
+          <img id="scPhotoPreview" alt="" />
+          <button type="button" class="sc-photo-remove" id="scPhotoRemove" data-i18n="share.photo.remove">빼기</button>
+        </div>
+        <input type="file" id="scAvatarInput" accept="image/*" hidden />
+      </form>
+
+      <div class="share-feed" id="shareFeed"></div>
+      <p class="share-quiet" data-i18n="share.quiet">서로를 배려하는 말로, 천천히 나눠 주세요.</p>
+    </div>
+  </div>
+
   <!-- ───────── pawprints of love ───────── -->
   <div class="modal" id="mPaws" role="dialog" aria-modal="true" aria-labelledby="pawsTitle">
     <div class="sheet paws">
@@ -852,18 +928,31 @@
           </div>
         </div>
 
+        <!-- 1,000 발자국마다 적립되는 사료 내역 -->
+        <section class="paws-food" aria-labelledby="pawsFood">
+          <div class="pf-head">
+            <h3 id="pawsFood" data-i18n="paws.food.title">사료 적립 내역</h3>
+            <span class="pf-total" id="foodTotal"></span>
+          </div>
+          <p class="pf-sub" data-i18n="paws.food.sub">1,000 발자국마다 유기견 보호소에 사료 10kg 한 포가 적립돼요.</p>
+          <div class="pf-rounds" id="foodRounds"></div>
+          <p class="pf-progress" id="foodProgress"></p>
+        </section>
+
         <!-- 어디서 어떻게 쌓이는지 한눈에 -->
         <section class="paws-rules" aria-labelledby="pawsHow">
           <h3 id="pawsHow" data-i18n="paws.how">발자국은 이렇게 쌓여요</h3>
           <ul>
-            <li><span class="pr-ico" aria-hidden="true">🌼</span><span class="pr-lb" data-i18n="paws.act.flower">꽃 한 송이</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
-            <li><span class="pr-ico" aria-hidden="true">💧</span><span class="pr-lb" data-i18n="paws.act.water">기억의 나무에 물 주기</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
-            <li><span class="pr-ico" aria-hidden="true">🤲</span><span class="pr-lb" data-i18n="paws.act.pet">곁에 앉아 쓰다듬기</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
-            <li><span class="pr-ico" aria-hidden="true">✍️</span><span class="pr-lb" data-i18n="paws.act.note">안부·위로 한 줄 남기기</span><em data-i18n="paws.rule10">+10 · 하루 한 번</em></li>
-            <li><span class="pr-ico" aria-hidden="true">🕯️</span><span class="pr-lb" data-i18n="paws.act.guest">지인 촛불 켜기</span><em data-i18n="paws.ruleGuest">+1 · 기기마다 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">🌼</span><span class="pr-lb" data-i18n="paws.act.flower">꽃 한 송이</span><em data-i18n="paws.ruleOne">+1 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">💧</span><span class="pr-lb" data-i18n="paws.act.water">기억의 나무에 물 주기</span><em data-i18n="paws.ruleOne">+1 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">🤲</span><span class="pr-lb" data-i18n="paws.act.pet">곁에 앉아 쓰다듬기</span><em data-i18n="paws.ruleOne">+1 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">✍️</span><span class="pr-lb" data-i18n="paws.act.note">안부·위로 한 줄 남기기</span><em data-i18n="paws.ruleOne">+1 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">🕊</span><span class="pr-lb" data-i18n="paws.act.share">온기 정원에 글·위로</span><em data-i18n="paws.ruleOne">+1 · 하루 한 번</em></li>
+            <li><span class="pr-ico" aria-hidden="true">🕯️</span><span class="pr-lb" data-i18n="paws.act.guest">지인 촛불 켜기</span><em data-i18n="paws.ruleOne">+1 · 하루 한 번</em></li>
           </ul>
-          <p class="paws-rules-note" data-i18n="paws.howNote">안부·꽃·물·쓰다듬기는 아이마다 하루 한 번씩, 네 걸음이면 +40까지 쌓여요. 지인의 촛불은 초대 링크로 들어온 분이 켜며, 이 아이의 발자국에 하나를 보태요.</p>
+          <p class="paws-rules-note" data-i18n="paws.howNote">꽃·물·쓰다듬기·안부·온기 정원의 글과 위로, 지인의 촛불까지 모든 걸음이 +1이에요. 각 걸음은 아이마다 하루 한 번씩 쌓여요.</p>
         </section>
+
         <div class="paws-row">
           <div class="paws-today">
             <h3 data-i18n="paws.today">오늘</h3>
@@ -1141,6 +1230,7 @@
 <script src="js/audio.js"></script>
 <script src="js/meadow.js"></script>
 <script src="js/sanctuary.js"></script>
+<script src="js/community.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

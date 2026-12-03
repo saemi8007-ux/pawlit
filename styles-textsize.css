@@ -424,9 +424,57 @@ html.text-normal .ac-sent-hint { font-size: 13px; }
 html.text-normal .ac-who { font-size: 14.8px; }
 html.text-normal .ac-error { font-size: 12.4px; }
 html.text-normal .ac-close-quiet { font-size: 12.4px; }
+html.text-normal body.acct-gate .ac-gate { font-size: 13.6px; }
 @media (max-width: 780px) { html.text-normal .account-chip .ac-ico { font-size: 15.3px; } }
 @media (max-width: 780px) { html.text-normal .sheet.account-sheet h2 { font-size: 23.6px; } }
 @media (max-width: 780px) { html.text-normal .ac-sub { font-size: 13px; } }
+html.text-normal .door-prompt.share-prompt .dp-ico { font-size: 14.2px; }
+html.text-normal .share-eyebrow { font-size: 26px; }
+html.text-normal .share-head h2 { font-size: 30.7px; }
+html.text-normal .share-head p { font-size: 13.6px; }
+html.text-normal .share-top-head h3 { font-size: 11.8px; }
+html.text-normal .share-tt { font-size: 12.4px; }
+html.text-normal .s3-rank { font-size: 10.6px; }
+html.text-normal .s3-name { font-size: 13px; }
+html.text-normal .s3-text { font-size: 12.4px; }
+html.text-normal .s3-sum { font-size: 11.8px; }
+html.text-normal .s3-empty { font-size: 13px; }
+html.text-normal .share-count { font-size: 12.4px; }
+html.text-normal .share-compose-btn { font-size: 13.6px; }
+html.text-normal .sc-id-fields input#scName { font-size: 14.8px; }
+html.text-normal .sc-av-opt { font-size: 14.2px; }
+html.text-normal .sc-hint { font-size: 11.2px; }
+html.text-normal .sc-suffix button { font-size: 11.8px; }
+html.text-normal .share-compose textarea { font-size: 14.8px; }
+html.text-normal .sc-photo-btn { font-size: 12.4px; }
+html.text-normal .sc-post { font-size: 13.6px; }
+html.text-normal .sc-photo-remove { font-size: 11.2px; }
+html.text-normal .sp-name { font-size: 14.8px; }
+html.text-normal .sp-meta { font-size: 11.2px; }
+html.text-normal .sp-text { font-size: 14.8px; }
+html.text-normal .sp-react-btn { font-size: 11.8px; }
+html.text-normal .sr-ico { font-size: 13px; }
+html.text-normal .sr-n { font-size: 11.2px; }
+html.text-normal .sp-c-toggle { font-size: 11.8px; }
+html.text-normal .sp-c { font-size: 12.4px; }
+html.text-normal .sp-c em { font-size: 10.6px; }
+html.text-normal .sp-c-empty { font-size: 11.8px; }
+html.text-normal .sp-c-form input { font-size: 12.4px; }
+html.text-normal .sp-c-form button { font-size: 11.8px; }
+html.text-normal .share-quiet { font-size: 11.2px; }
+html.text-normal .pf-head h3 { font-size: 13px; }
+html.text-normal .pf-total { font-size: 11.8px; }
+html.text-normal .pf-sub { font-size: 11.8px; }
+html.text-normal .pfr-badge { font-size: 17.7px; }
+html.text-normal .pfr-body b { font-size: 13px; }
+html.text-normal .pfr-body span { font-size: 11.2px; }
+html.text-normal .pfr-bags { font-size: 11.8px; }
+html.text-normal .pf-empty { font-size: 12.4px; }
+html.text-normal .pf-progress { font-size: 11.8px; }
+@media (max-width: 780px) { html.text-normal .share-head h2 { font-size: 24.8px; } }
+@media (max-width: 780px) { html.text-normal .share-head p { font-size: 12.4px; } }
+@media (max-width: 780px) { html.text-normal .sp-text { font-size: 14.2px; } }
+@media (max-width: 780px) { html.text-normal .sp-react-btn { font-size: 11.2px; } }
 
 /* ---------- text-large ---------- */
 html.text-large input, html.text-large textarea, html.text-large select { font-size: 18.8px; }
@@ -846,9 +894,57 @@ html.text-large .ac-sent-hint { font-size: 14.7px; }
 html.text-large .ac-who { font-size: 16.8px; }
 html.text-large .ac-error { font-size: 14.1px; }
 html.text-large .ac-close-quiet { font-size: 14.1px; }
+html.text-large body.acct-gate .ac-gate { font-size: 15.4px; }
 @media (max-width: 780px) { html.text-large .account-chip .ac-ico { font-size: 17.4px; } }
 @media (max-width: 780px) { html.text-large .sheet.account-sheet h2 { font-size: 26.8px; } }
 @media (max-width: 780px) { html.text-large .ac-sub { font-size: 14.7px; } }
+html.text-large .door-prompt.share-prompt .dp-ico { font-size: 16.1px; }
+html.text-large .share-eyebrow { font-size: 29.5px; }
+html.text-large .share-head h2 { font-size: 34.8px; }
+html.text-large .share-head p { font-size: 15.4px; }
+html.text-large .share-top-head h3 { font-size: 13.4px; }
+html.text-large .share-tt { font-size: 14.1px; }
+html.text-large .s3-rank { font-size: 12.1px; }
+html.text-large .s3-name { font-size: 14.7px; }
+html.text-large .s3-text { font-size: 14.1px; }
+html.text-large .s3-sum { font-size: 13.4px; }
+html.text-large .s3-empty { font-size: 14.7px; }
+html.text-large .share-count { font-size: 14.1px; }
+html.text-large .share-compose-btn { font-size: 15.4px; }
+html.text-large .sc-id-fields input#scName { font-size: 16.8px; }
+html.text-large .sc-av-opt { font-size: 16.1px; }
+html.text-large .sc-hint { font-size: 12.7px; }
+html.text-large .sc-suffix button { font-size: 13.4px; }
+html.text-large .share-compose textarea { font-size: 16.8px; }
+html.text-large .sc-photo-btn { font-size: 14.1px; }
+html.text-large .sc-post { font-size: 15.4px; }
+html.text-large .sc-photo-remove { font-size: 12.7px; }
+html.text-large .sp-name { font-size: 16.8px; }
+html.text-large .sp-meta { font-size: 12.7px; }
+html.text-large .sp-text { font-size: 16.8px; }
+html.text-large .sp-react-btn { font-size: 13.4px; }
+html.text-large .sr-ico { font-size: 14.7px; }
+html.text-large .sr-n { font-size: 12.7px; }
+html.text-large .sp-c-toggle { font-size: 13.4px; }
+html.text-large .sp-c { font-size: 14.1px; }
+html.text-large .sp-c em { font-size: 12.1px; }
+html.text-large .sp-c-empty { font-size: 13.4px; }
+html.text-large .sp-c-form input { font-size: 14.1px; }
+html.text-large .sp-c-form button { font-size: 13.4px; }
+html.text-large .share-quiet { font-size: 12.7px; }
+html.text-large .pf-head h3 { font-size: 14.7px; }
+html.text-large .pf-total { font-size: 13.4px; }
+html.text-large .pf-sub { font-size: 13.4px; }
+html.text-large .pfr-badge { font-size: 20.1px; }
+html.text-large .pfr-body b { font-size: 14.7px; }
+html.text-large .pfr-body span { font-size: 12.7px; }
+html.text-large .pfr-bags { font-size: 13.4px; }
+html.text-large .pf-empty { font-size: 14.1px; }
+html.text-large .pf-progress { font-size: 13.4px; }
+@media (max-width: 780px) { html.text-large .share-head h2 { font-size: 28.1px; } }
+@media (max-width: 780px) { html.text-large .share-head p { font-size: 14.1px; } }
+@media (max-width: 780px) { html.text-large .sp-text { font-size: 16.1px; } }
+@media (max-width: 780px) { html.text-large .sp-react-btn { font-size: 12.7px; } }
 
 /* ---------- text-xlarge ---------- */
 html.text-xlarge input, html.text-xlarge textarea, html.text-xlarge select { font-size: 21.3px; }
@@ -1268,6 +1364,54 @@ html.text-xlarge .ac-sent-hint { font-size: 16.7px; }
 html.text-xlarge .ac-who { font-size: 19px; }
 html.text-xlarge .ac-error { font-size: 16px; }
 html.text-xlarge .ac-close-quiet { font-size: 16px; }
+html.text-xlarge body.acct-gate .ac-gate { font-size: 17.5px; }
 @media (max-width: 780px) { html.text-xlarge .account-chip .ac-ico { font-size: 19.8px; } }
 @media (max-width: 780px) { html.text-xlarge .sheet.account-sheet h2 { font-size: 30.4px; } }
 @media (max-width: 780px) { html.text-xlarge .ac-sub { font-size: 16.7px; } }
+html.text-xlarge .door-prompt.share-prompt .dp-ico { font-size: 18.2px; }
+html.text-xlarge .share-eyebrow { font-size: 33.4px; }
+html.text-xlarge .share-head h2 { font-size: 39.5px; }
+html.text-xlarge .share-head p { font-size: 17.5px; }
+html.text-xlarge .share-top-head h3 { font-size: 15.2px; }
+html.text-xlarge .share-tt { font-size: 16px; }
+html.text-xlarge .s3-rank { font-size: 13.7px; }
+html.text-xlarge .s3-name { font-size: 16.7px; }
+html.text-xlarge .s3-text { font-size: 16px; }
+html.text-xlarge .s3-sum { font-size: 15.2px; }
+html.text-xlarge .s3-empty { font-size: 16.7px; }
+html.text-xlarge .share-count { font-size: 16px; }
+html.text-xlarge .share-compose-btn { font-size: 17.5px; }
+html.text-xlarge .sc-id-fields input#scName { font-size: 19px; }
+html.text-xlarge .sc-av-opt { font-size: 18.2px; }
+html.text-xlarge .sc-hint { font-size: 14.4px; }
+html.text-xlarge .sc-suffix button { font-size: 15.2px; }
+html.text-xlarge .share-compose textarea { font-size: 19px; }
+html.text-xlarge .sc-photo-btn { font-size: 16px; }
+html.text-xlarge .sc-post { font-size: 17.5px; }
+html.text-xlarge .sc-photo-remove { font-size: 14.4px; }
+html.text-xlarge .sp-name { font-size: 19px; }
+html.text-xlarge .sp-meta { font-size: 14.4px; }
+html.text-xlarge .sp-text { font-size: 19px; }
+html.text-xlarge .sp-react-btn { font-size: 15.2px; }
+html.text-xlarge .sr-ico { font-size: 16.7px; }
+html.text-xlarge .sr-n { font-size: 14.4px; }
+html.text-xlarge .sp-c-toggle { font-size: 15.2px; }
+html.text-xlarge .sp-c { font-size: 16px; }
+html.text-xlarge .sp-c em { font-size: 13.7px; }
+html.text-xlarge .sp-c-empty { font-size: 15.2px; }
+html.text-xlarge .sp-c-form input { font-size: 16px; }
+html.text-xlarge .sp-c-form button { font-size: 15.2px; }
+html.text-xlarge .share-quiet { font-size: 14.4px; }
+html.text-xlarge .pf-head h3 { font-size: 16.7px; }
+html.text-xlarge .pf-total { font-size: 15.2px; }
+html.text-xlarge .pf-sub { font-size: 15.2px; }
+html.text-xlarge .pfr-badge { font-size: 22.8px; }
+html.text-xlarge .pfr-body b { font-size: 16.7px; }
+html.text-xlarge .pfr-body span { font-size: 14.4px; }
+html.text-xlarge .pfr-bags { font-size: 15.2px; }
+html.text-xlarge .pf-empty { font-size: 16px; }
+html.text-xlarge .pf-progress { font-size: 15.2px; }
+@media (max-width: 780px) { html.text-xlarge .share-head h2 { font-size: 31.9px; } }
+@media (max-width: 780px) { html.text-xlarge .share-head p { font-size: 16px; } }
+@media (max-width: 780px) { html.text-xlarge .sp-text { font-size: 18.2px; } }
+@media (max-width: 780px) { html.text-xlarge .sp-react-btn { font-size: 14.4px; } }
