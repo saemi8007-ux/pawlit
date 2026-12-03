@@ -1369,11 +1369,13 @@
     const sub = $('#acSub');
     if (sub) sub.textContent = t(signed ? 'account.inSub' : (st.gate ? 'gate.sub' : 'account.sub'));
     const gateEl = $('#acGate');
+    const showGate = !signed && !!st.gate;
     if (gateEl) {
-      const show = !signed && !!st.gate;
-      gateEl.hidden = !show;
-      gateEl.textContent = show ? t('gate.note') : '';
+      gateEl.hidden = !showGate;
+      gateEl.textContent = showGate ? t('gate.note') : '';
     }
+    /* the way into registration speaks in the hill's own warm paper */
+    document.body.classList.toggle('acct-gate', showGate);
     const kakaoOn = !!(RH.Cloud && RH.Cloud.kakaoEnabled);
     const kakao = $('#acKakao'), or = $('#acOr');
     if (kakao) kakao.hidden = !kakaoOn;

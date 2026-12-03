@@ -2226,6 +2226,7 @@ body.theme-night .account-chip .ac-mail { color: #FFF8EC; }
 .ac-who { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--ink); word-break: break-all; }
 .ac-dot { width: 7px; height: 7px; border-radius: 50%; background: #7BA86A; box-shadow: 0 0 0 3px rgba(123, 168, 106, 0.18); flex: 0 0 auto; }
 .ac-error { margin: 10px 0 0; font-size: 10.5px; line-height: 1.6; color: #A6483C; }
+.ac-gate[hidden] { display: none; }
 .ac-error[hidden] { display: none; }
 .ac-close-quiet { display: block; margin: 14px auto 0; font-size: 10.5px; color: var(--ink-3); padding: 6px 10px; border-radius: 999px; }
 .ac-close-quiet:hover { color: var(--ink-2); background: rgba(255, 255, 255, 0.55); }
@@ -2233,6 +2234,24 @@ body.theme-night .sheet.account-sheet { background: #232744; color: #FFF8EC; }
 body.theme-night .ac-sub, body.theme-night .ac-note, body.theme-night .ac-sent-hint { color: rgba(255, 248, 236, 0.72); }
 body.theme-night .ac-field input { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: #FFF8EC; }
 body.theme-night .ac-who, body.theme-night .ac-sent-line { color: #FFF8EC; }
+
+/* v11 — when the sheet is the door to registration, it wears the hill's paper,
+   not the night glass: this is the first thing a new guardian reads */
+body.acct-gate .sheet.account-sheet {
+  background: linear-gradient(165deg, #FFFDF8, #FBF1E0 72%, #F7E7D1);
+  color: var(--ink);
+  box-shadow: 0 40px 110px -28px rgba(60, 36, 18, 0.55);
+}
+body.acct-gate .ac-sub, body.acct-gate .ac-note, body.acct-gate .ac-sent-hint { color: var(--ink-2); }
+body.acct-gate .ac-kicker { color: var(--accent-deep); }
+body.acct-gate .ac-field input { background: #fff; border-color: var(--line); color: var(--ink); }
+body.acct-gate .ac-or { color: var(--ink-3); }
+body.theme-night.acct-gate .ac-close-quiet { color: var(--ink-3); }
+body.acct-gate .ac-gate {
+  margin: 0 0 16px; padding: 11px 13px; border-radius: 12px;
+  background: rgba(255, 240, 219, 0.85); border: 1px solid rgba(214, 172, 108, 0.45);
+  font-size: 11.5px; line-height: 1.75; color: #8A5A34;
+}
 body.theme-night .ac-close-quiet { color: rgba(255, 248, 236, 0.6); }
 
 /* phones: the chip becomes a small round button so the bar never overflows */
