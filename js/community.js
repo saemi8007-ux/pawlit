@@ -218,7 +218,7 @@
   function topPosts(tab) {
     const start = spanStart(tab);
     return store.posts
-      .filter(p => p && timeOf(p) >= start)
+      .filter(p => p && timeOf(p) >= start && reactionTotal(p) > 0)
       .sort((a, b) => reactionTotal(b) - reactionTotal(a))
       .slice(0, 3);
   }
