@@ -319,6 +319,9 @@ body.theme-night .topbar { background: linear-gradient(to bottom, rgba(10, 10, 2
 .dock-link:hover { color: var(--ink-2); background: rgba(255,255,255,0.45); }
 
 /* ─────────── hints ─────────── */
+/* at a larger type size the dock reaches the hint line: the last hint steps aside */
+html.text-large .hintbar > span:nth-last-child(-n+2),
+html.text-xlarge .hintbar > span:nth-last-child(-n+2) { display: none; }
 .hintbar {
   position: absolute; z-index: 20; left: 24px; bottom: 30px;
   display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: rgba(255, 250, 240, 0.9);
@@ -1737,8 +1740,8 @@ body.candle-mode .door-prompt, body.candle-mode .easel-panel {
   letter-spacing: 0.44em; text-transform: uppercase; color: var(--ink-3);
 }
 .intro-brand-ko {
-  margin: 5px 0 0; text-align: center; font-size: 12.5px; font-weight: 600;
-  letter-spacing: 0.30em; color: var(--ink-2); opacity: 0.86;
+  margin: 9px 0 0; text-align: center; font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.28em; color: var(--ink-2); opacity: 0.86;
 }
 .rail-filter {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
