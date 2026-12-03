@@ -1,5 +1,5 @@
 /* ============================================================
-   Pawlit (포우릿) — v12 · 나누고 싶어요
+   Pawlit (포우릿) — v12 · 온기 정원 (the warm garden)
    The little greenhouse on the hill where guardians share stories.
 
    One quiet feed with:

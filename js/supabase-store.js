@@ -36,7 +36,7 @@
      RH.Cloud.addLetter({memorialId, message})   → { id }  (v8 · 이름 없이)
      RH.Cloud.addCandle(memorialId)          → count for that memorial
      RH.Cloud.addPaws(kind, amount)          → community total
-     RH.Cloud.loadShare()                    → { posts, comments, reactions }  (v12 · 나누고 싶어요)
+     RH.Cloud.loadShare()                    → { posts, comments, reactions }  (v12 · 온기 정원)
      RH.Cloud.addSharePost({name, avatar, body, photo})   → row
      RH.Cloud.addShareComment({postId, name, body})       → row
      RH.Cloud.toggleShareReaction(postId, kind, on)       → true
@@ -690,7 +690,7 @@
       }
     },
 
-    /* ------------------------------------------- v12 — 나누고 싶어요
+    /* ------------------------------------------- v12 — 온기 정원
        One feed, six reactions, comments. The tables live in
        supabase-community.sql; before it is run every call below simply
        fails and app.js keeps the local feed from localStorage. */
