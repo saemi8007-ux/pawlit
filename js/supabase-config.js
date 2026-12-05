@@ -15,8 +15,8 @@
    Never put the service_role key in this file: it bypasses every RLS rule.
    ============================================================ */
 window.PAWLIT_CLOUD = {
-  SUPABASE_URL: 'https://upncbkgjvdbirashogjz.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwbmNia2dqdmRiaXJhc2hvZ2p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg0MDcsImV4cCI6MjExMTY4NDQwN30.51iZ3hG_QBNsSjUWQcX_WOF9uRJv3MJOvSTXWdw2Tuo',
+  SUPABASE_URL: 'https://siibcgujigrlatgrwxad.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpaWJjZ3VqaWdybGF0Z3J3eGFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NzI3MjUsImV4cCI6MjExMjA0ODcyNX0.sL9hi5kf1sai9BjNuOtvOiKH0GcJ8fujXvYrJDjquhQ',
   STORAGE_BUCKET: 'memorial-photos',
 
   /* the public contact address shown in the support sheet */
