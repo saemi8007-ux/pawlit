@@ -2677,3 +2677,4 @@ html.text-large .legal-foot, html.text-xlarge .legal-foot { font-size: 11px; }
 .sp-own-btn.is-del { color: #9A4B3C; }
 .sp-own-btn.is-armed { color: #FFF8F4; background: #A9513F; border-radius: 999px; padding: 2px 7px; text-decoration: none; }
 .edit-sheet textarea { min-height: 104px; }
+.pfr-proof { display: inline-block; margin-top: 2px; font-size: 10px; color: var(--accent-deep); text-decoration: underline; }

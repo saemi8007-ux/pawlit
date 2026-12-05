@@ -23,8 +23,8 @@
 <link rel="icon" type="image/svg+xml" href="assets/pawlit-mark.svg" />
 <link rel="apple-touch-icon" href="assets/pawlit-icon-192.png" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="stylesheet" href="styles.css?v=17" />
-<link rel="stylesheet" href="styles-textsize.css?v=17" />
+<link rel="stylesheet" href="styles.css?v=18" />
+<link rel="stylesheet" href="styles-textsize.css?v=18" />
 <script>
 /* set the reading language before the first paint: an overseas visitor should
    never see a Korean intro while the 3D app is still waking up */
@@ -759,7 +759,7 @@
         <ul>
           <li data-i18n="pass.pr1">기본 추모는 100% 무료, 자리 확장도 무제한이에요.</li>
           <li data-i18n="pass.pr2">유료 수익은 서버와 보안을 유지하는 데 먼저 쓰여요.</li>
-          <li data-i18n="pass.pr3">1,000발자국이 모이면 보호소에 사료를 보내요.</li>
+          <li data-i18n="pass.pr3">1,000발자국이 모이면 사료 1kg이 쌓이고, 10kg가 모이면 보호소에 보낼 예정이에요.</li>
         </ul>
       </section>
 
@@ -792,13 +792,13 @@
             <li data-i18n="pass.s4">가족 공동 관리 (함께 꾸미기·사진 올리기)</li>
             <li data-i18n="pass.s5">꺼지지 않는 촛불, 새 기능 먼저</li>
           </ul>
-          <button class="tier-btn primary" id="btnStartSteady" data-tier="keepsake" data-i18n="pass.start">든든 패스 시작</button>
+          <button class="tier-btn primary" id="btnStartSteady" data-tier="keepsake" data-i18n="pass.start">든든 패스 · 준비 중</button>
         </article>
 
         <article class="tier custom">
           <span class="tier-tag" data-i18n="pass.customTag">구독 아님 · 단건 제작</span>
           <h3 data-i18n="pass.custom">실사 3D 맞춤 제작</h3>
-          <p class="price"><b id="customPrice" data-i18n="pass.customPrice">29,000원 · 1회</b><small data-i18n="pass.customNote">이번 분기 6자리 중 2자리 남음</small></p>
+          <p class="price"><b id="customPrice" data-i18n="pass.customPrice">29,000원 · 1회</b><small data-i18n="pass.customNote">3D 맞춤 제작은 준비 중이에요</small></p>
           <ul>
             <li data-i18n="pass.c1">사진을 바탕으로 실사 3D로 제작</li>
             <li data-i18n="pass.c2">언덕과 추모관, 아이 곁에 배치</li>
@@ -834,7 +834,7 @@
         </ul>
       </section>
 
-      <p class="pass-note" id="passNote">프로토타입입니다 — 실제 결제는 이루어지지 않아요.</p>
+      <p class="pass-note" id="passNote">국내 유료 기능은 준비 중이에요. 결제는 아직 받지 않아요.</p>
       <p class="pass-support">
         <span data-i18n="pass.support">문의</span>
         <a id="supportMail" href="mailto:saemi8007@gmail.com">saemi8007@gmail.com</a>
@@ -958,7 +958,7 @@
       <header class="paws-head">
         <span class="paws-eyebrow" id="pawsEyebrow">🐾</span>
         <h2 id="pawsTitle" data-i18n="paws.title">사랑의 발자국</h2>
-        <p data-i18n="paws.sub">1,000발자국이 모이면 보호소에 사료를 보내요.</p>
+        <p data-i18n="paws.sub">1,000발자국이 모이면 사료 1kg이 쌓이고, 10kg가 모이면 보호소에 보낼 예정이에요.</p>
       </header>
 
       <div class="paws-tabs mem-tabs" role="tablist">
@@ -977,7 +977,7 @@
         <div class="paws-bowl">
           <canvas id="bowlCanvas" width="440" height="250" aria-hidden="true"></canvas>
           <div class="paws-donate-wrap">
-            <p class="paws-donate" data-i18n="paws.donate">1,000발자국이 모이면 보호소에 사료를 보내요.</p>
+            <p class="paws-donate" data-i18n="paws.donate">1,000발자국이 모이면 사료 1kg이 쌓이고, 10kg가 모이면 보호소에 보낼 예정이에요.</p>
             <p class="paws-donate-state" id="donateState"></p>
             <p class="paws-donate-hint" data-i18n="paws.donateHint">로그인도 결제도 없이, 여기 남긴 발자국이 모여요.</p>
           </div>
@@ -989,7 +989,7 @@
             <h3 id="pawsFood" data-i18n="paws.food.title">보낸 내역</h3>
             <span class="pf-total" id="foodTotal"></span>
           </div>
-          <p class="pf-sub" data-i18n="paws.food.sub">실제로 보낸 것만 적어 둬요. 보호소 이름과 사료 수량, 보낸 날짜예요.</p>
+          <p class="pf-sub" data-i18n="paws.food.sub">실제로 보낸 것만 적어 둬요. 보낸 날에는 보호소 이름과 사료 양, 날짜와 증빙 링크를 함께 적어요.</p>
           <div class="pf-rounds" id="foodRounds"></div>
           <p class="pf-progress" id="foodProgress"></p>
         </section>
@@ -1289,18 +1289,18 @@
 </div>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/lib.js?v=17"></script>
-<script src="js/privacy.js?v=17"></script>
-<script src="js/data.js?v=17"></script>
-<script src="js/supabase-config.js?v=17"></script>
-<script src="js/supabase-store.js?v=17"></script>
-<script src="js/dog.js?v=17"></script>
-<script src="js/zones.js?v=17"></script>
-<script src="js/guardian.js?v=17"></script>
-<script src="js/audio.js?v=17"></script>
-<script src="js/meadow.js?v=17"></script>
-<script src="js/sanctuary.js?v=17"></script>
-<script src="js/community.js?v=17"></script>
-<script src="js/app.js?v=17"></script>
+<script src="js/lib.js?v=18"></script>
+<script src="js/privacy.js?v=18"></script>
+<script src="js/data.js?v=18"></script>
+<script src="js/supabase-config.js?v=18"></script>
+<script src="js/supabase-store.js?v=18"></script>
+<script src="js/dog.js?v=18"></script>
+<script src="js/zones.js?v=18"></script>
+<script src="js/guardian.js?v=18"></script>
+<script src="js/audio.js?v=18"></script>
+<script src="js/meadow.js?v=18"></script>
+<script src="js/sanctuary.js?v=18"></script>
+<script src="js/community.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>

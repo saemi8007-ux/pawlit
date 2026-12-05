@@ -3466,6 +3466,16 @@
         const bags = document.createElement('em');
         bags.className = 'pfr-bags';
         bags.textContent = r.kg ? t('paws.food.bagsMany', { n: r.kg }) : '';
+        /* after a real delivery only: the receipt, without anyone's personal details */
+        if (r.proof) {
+          const pr = document.createElement('a');
+          pr.className = 'pfr-proof';
+          pr.href = r.proof;
+          pr.target = '_blank';
+          pr.rel = 'noopener';
+          pr.textContent = t('paws.food.proof');
+          body.appendChild(pr);
+        }
         row.appendChild(badge);
         row.appendChild(body);
         row.appendChild(bags);
