@@ -2045,8 +2045,6 @@
 
     // v8 — the weather outside, the heart mailbox, a night of lights
     $$('#wxGrid [data-wx]').forEach(b => b.addEventListener('click', () => applyWeatherMode(b.dataset.wx)));
-    const wxLoc = $('#wxLocBtn');
-    if (wxLoc) wxLoc.addEventListener('click', useMyLocation);
     const wxOpen = $('#weatherNoteOpen');
     if (wxOpen) wxOpen.addEventListener('click', openSeason);
     const wxCalm = $('#weatherNoteCalm');
@@ -5674,24 +5672,9 @@
     }
   }
 
-  /* only when the visitor asks — no permission prompt on its own */
-  function useMyLocation() {
-    const done = (msg) => { if (msg) toast(msg); renderWxSection(); };
-    if (!navigator.geolocation) { done(t('wx.locDenied')); return; }
-    state.wx.loading = true;
-    renderWxSection();
-    navigator.geolocation.getCurrentPosition(pos => {
-      state.wx = Object.assign({}, state.wx, {
-        place: 'here', lat: pos.coords.latitude, lon: pos.coords.longitude, at: 0
-      });
-      refreshActualWeather({ force: true }).then(() => done(null)).catch(() => done(null));
-    }, () => {
-      state.wx.loading = false;
-      state.wx.place = 'seoul';
-      refreshActualWeather({ force: true });
-      done(t('wx.locDenied'));
-    }, { timeout: 8000, maximumAge: 10 * 60 * 1000 });
-  }
+  /* 2026-12-05: the hill no longer asks a browser where it is. The weather is
+     Seoul's sky, every time — and the privacy policy says exactly that.
+     (촛불 화면의 '내 위치로 확인' 버튼은 없앴습니다.) */
 
   /* ---------- 함께 빛나는 밤 ---------- */
   function festiveSeasonNow() {
@@ -6546,7 +6529,6 @@
       }),
       setWeatherMode: (m, opts) => { applyWeatherMode(m, Object.assign({ silent: true }, opts || {})); return state.wxMode; },
       refreshWeather: (force, instant) => refreshActualWeather({ force: !!force, instant: !!instant }),
-      useMyLocation,
       festive: () => ({
         mode: state.festiveMode, on: !!state.festive, season: festiveSeasonNow(),
         gathered: gatheredLights(),

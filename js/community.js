@@ -338,6 +338,7 @@
     meta.textContent = relTime(timeOf(p)) + (p.minePost ? ' · ' + t('share.mine') : '');
     who.appendChild(nm);
     who.appendChild(meta);
+    who.appendChild(reportButton('post', p.id, p));
     head.appendChild(av);
     head.appendChild(who);
 
@@ -449,7 +450,122 @@
     row.appendChild(who);
     row.appendChild(body);
     row.appendChild(meta);
+    row.appendChild(reportButton('comment', c.remoteId || c.id, post));
     return row;
+  }
+
+  /* ---------- 신고 (정보통신망법 · 2026-12-05) -------------------
+     Every story and every comment carries one small word: 신고. Picking a
+     reason sends it to the operator — into community_reports when that table
+     exists, and by a prepared mail otherwise, so a report is never lost
+     because a SQL file has not been run yet. The content is hidden for the
+     person who reported it at once; the operator's decision follows within
+     the day, as the terms promise. */
+  const REPORT_REASONS = [
+    ['privacy', 'share.report.privacy'],
+    ['abuse', 'share.report.abuse'],
+    ['photo', 'share.report.photo'],
+    ['other', 'share.report.other']
+  ];
+
+  function reportButton(kind, targetId, post) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-report';
+    b.textContent = t('share.report');
+    b.setAttribute('aria-label', t('share.report.aria'));
+    b.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openReportPanel(b, kind, targetId, post);
+    });
+    return b;
+  }
+
+  function openReportPanel(anchor, kind, targetId, post) {
+    const old = document.getElementById('sp-report-panel');
+    if (old) old.remove();
+    const panel = document.createElement('div');
+    panel.className = 'sp-report-panel';
+    panel.id = 'sp-report-panel';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', t('share.report.title'));
+    const line = document.createElement('p');
+    line.textContent = t('share.report.title');
+    panel.appendChild(line);
+    const row = document.createElement('div');
+    row.className = 'sp-report-reasons';
+    REPORT_REASONS.forEach(([key, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.reason = key;
+      b.textContent = t(label);
+      b.addEventListener('click', () => fileReport(panel, kind, targetId, key, post));
+      row.appendChild(b);
+    });
+    panel.appendChild(row);
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'sp-report-cancel';
+    cancel.textContent = t('share.report.cancel');
+    cancel.addEventListener('click', () => panel.remove());
+    panel.appendChild(cancel);
+    anchor.insertAdjacentElement('afterend', panel);
+  }
+
+  async function fileReport(panel, kind, targetId, reason, post) {
+    post = post || findPost(targetId);
+    const bodyText = String((post && post.text) || '').slice(0, 160);
+    const author = String((post && post.name) || '').slice(0, 26);
+    const payload = {
+      kind: kind === 'comment' ? 'comment' : 'post',
+      reason: reason,
+      postId: kind === 'post' && post && post.remoteId ? post.remoteId : null,
+      commentId: kind === 'comment' ? (String(targetId) || null) : null,
+      snippet: bodyText,
+      author: author
+    };
+    let sent = false;
+    if (RH.Cloud && RH.Cloud.configured && RH.Cloud.addReport) {
+      try { sent = !!(await RH.Cloud.addReport(payload)); } catch (e) { sent = false; }
+    }
+    if (!sent) sent = reportByMail(payload);
+    /* the reporter stops seeing it right away */
+    const card = panel.closest('.sp-card');
+    panel.innerHTML = '';
+    const doneLine = document.createElement('p');
+    doneLine.className = 'sp-report-done';
+    doneLine.textContent = sent ? t('share.report.sent') : t('share.report.fail');
+    panel.appendChild(doneLine);
+    if (sent && card) {
+      card.classList.add('is-reported');
+      const note = document.createElement('p');
+      note.className = 'sp-report-hidden';
+      note.textContent = t('share.report.hidden');
+      card.appendChild(note);
+    }
+    setTimeout(() => { if (panel.parentNode) panel.remove(); }, 6000);
+  }
+
+  function reportByMail(p) {
+    try {
+      const label = p.reason === 'privacy' ? '개인정보 노출'
+        : p.reason === 'abuse' ? '욕설·비방'
+        : p.reason === 'photo' ? '타인 사진' : '기타';
+      const subject = '[포우릿 신고] ' + label;
+      const body = [
+        '신고 사유: ' + label,
+        '대상: ' + (p.kind === 'comment' ? '댓글' : '온기 정원 글'),
+        '글쓴이 표시 이름: ' + (p.author || '—'),
+        '내용(앞부분): ' + (p.snippet || '—'),
+        '페이지: ' + (location.origin + location.pathname),
+        '시각: ' + new Date().toLocaleString('ko-KR'),
+        '',
+        '이 메일을 보내시면 신고가 접수됩니다.'
+      ].join('\n');
+      location.href = 'mailto:saemi8007@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+      return true;
+    } catch (e) { return false; }
   }
 
   /* ---------- the small acts ---------- */

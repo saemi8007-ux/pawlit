@@ -853,6 +853,31 @@
       }
     },
 
+    /* 신고 — one row, no reporter identity. The table is insert-only for
+       visitors (supabase-reports.sql), so the operator reads it and nobody
+       else can. If the table is not there yet the caller falls back to mail. */
+    async addReport(o) {
+      if (!this.configured) return null;
+      const src = o || {};
+      const reason = ['privacy', 'abuse', 'photo', 'other'].indexOf(src.reason) >= 0 ? src.reason : 'other';
+      const body = {
+        target_kind: src.kind === 'comment' ? 'comment' : 'post',
+        post_id: src.postId || null,
+        comment_id: src.commentId || null,
+        reason: reason,
+        snippet: src.snippet ? String(src.snippet).slice(0, 180) : null
+      };
+      try {
+        await this.rest('community_reports', {
+          method: 'POST', body: body, prefer: 'return=minimal'
+        });
+        return { ok: true };
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
     async toggleShareReaction(postId, kind, on) {
       if (!this.configured || !postId) return null;
       const kinds = ['empathy', 'comfort', 'cute', 'lovely', 'miss', 'remember'];
