@@ -832,6 +832,49 @@
       }
     },
 
+    /* 내 글 고치기 — the row is mine, so the update policy lets it through */
+    async updateSharePost(postId, body) {
+      if (!this.configured || !postId) return null;
+      const text = String(body || '').trim().slice(0, 500);
+      if (!text) return null;
+      try {
+        await this.rest('community_posts', {
+          method: 'PATCH', query: { id: 'eq.' + postId },
+          body: { body: text }, prefer: 'return=minimal'
+        });
+        return { ok: true };
+      } catch (e) { this.lastError = e; return null; }
+    },
+
+    async updateShareComment(commentId, body) {
+      if (!this.configured || !commentId) return null;
+      const text = String(body || '').trim().slice(0, 200);
+      if (!text) return null;
+      try {
+        await this.rest('community_comments', {
+          method: 'PATCH', query: { id: 'eq.' + commentId },
+          body: { body: text }, prefer: 'return=minimal'
+        });
+        return { ok: true };
+      } catch (e) { this.lastError = e; return null; }
+    },
+
+    async deleteSharePost(postId) {
+      if (!this.configured || !postId) return null;
+      try {
+        await this.rest('community_posts', { method: 'DELETE', query: { id: 'eq.' + postId } });
+        return { ok: true };
+      } catch (e) { this.lastError = e; return null; }
+    },
+
+    async deleteShareComment(commentId) {
+      if (!this.configured || !commentId) return null;
+      try {
+        await this.rest('community_comments', { method: 'DELETE', query: { id: 'eq.' + commentId } });
+        return { ok: true };
+      } catch (e) { this.lastError = e; return null; }
+    },
+
     async addShareComment(o) {
       if (!this.configured) return null;
       const src = o || {};

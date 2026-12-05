@@ -339,6 +339,7 @@
     who.appendChild(nm);
     who.appendChild(meta);
     who.appendChild(askButton('post', p.id, p));
+    if (p.minePost) who.appendChild(ownTools('post', p, null));
     head.appendChild(av);
     head.appendChild(who);
 
@@ -451,6 +452,7 @@
     row.appendChild(body);
     row.appendChild(meta);
     row.appendChild(askButton('comment', c.remoteId || c.id, post));
+    if (c.mine) row.appendChild(ownTools('comment', post, c));
     return row;
   }
 
@@ -643,6 +645,149 @@
       location.href = 'mailto:saemi8007@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
       return true;
     } catch (e) { return false; }
+  }
+
+  /* ---------- 내 글은 내가 고친다 (2026-12-06) ----------------------
+     Only the writer sees this: a small 수정 · 삭제 beside their own story
+     or comment. Editing keeps the photo, covers contact details again
+     before saving, and writes to the same row. Deleting asks once, then
+     removes the row — the policy promises both. */
+  function ownTools(kind, post, comment) {
+    const wrap = document.createElement('span');
+    wrap.className = 'sp-own';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'sp-own-btn';
+    edit.textContent = t('share.own.edit');
+    edit.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openEdit(kind, post, comment); });
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'sp-own-btn is-del';
+    del.textContent = t('share.own.delete');
+    del.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); askDelete(kind, post, comment, del); });
+    wrap.appendChild(edit);
+    wrap.appendChild(document.createTextNode(' · '));
+    wrap.appendChild(del);
+    return wrap;
+  }
+
+  let editCtx = null;
+
+  function editModal() {
+    let el = document.getElementById('mEdit');
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'modal';
+    el.id = 'mEdit';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = [
+      '<div class="sheet ask-sheet edit-sheet">',
+      '  <button class="sheet-x" type="button" data-edit-close aria-label="close">✕</button>',
+      '  <header class="ask-head"><h2 data-edit-title></h2><p data-edit-sub></p></header>',
+      '  <label class="ask-field"><span data-edit-label></span>',
+      '    <textarea data-edit-body rows="4" maxlength="500"></textarea></label>',
+      '  <p class="ask-status" data-edit-status role="status"></p>',
+      '  <div class="ask-acts">',
+      '    <button type="button" class="btn-quiet" data-edit-close></button>',
+      '    <button type="button" class="btn-primary" data-edit-save></button>',
+      '  </div>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(el);
+    el.addEventListener('click', e => { if (e.target === el) closeEdit(); });
+    return el;
+  }
+
+  function openEdit(kind, post, comment) {
+    editCtx = { kind: kind, post: post, comment: comment || null };
+    const el = editModal();
+    el.querySelector('[data-edit-title]').textContent = t('share.own.title');
+    el.querySelector('[data-edit-sub]').textContent = t('share.own.sub');
+    el.querySelector('[data-edit-label]').textContent = t('share.own.label');
+    el.querySelector('[data-edit-close]').textContent = t('share.own.cancel');
+    el.querySelector('[data-edit-save]').textContent = t('share.own.save');
+    const body = el.querySelector('[data-edit-body]');
+    body.value = (comment ? comment.text : post.text) || '';
+    el.querySelector('[data-edit-status]').textContent = '';
+    el.querySelectorAll('[data-edit-close]').forEach(b => { b.onclick = closeEdit; });
+    el.querySelector('[data-edit-save]').onclick = saveEdit;
+    el.classList.add('open');
+    document.body.classList.add('modal-open');
+    setTimeout(() => { try { body.focus(); } catch (e) {} }, 150);
+  }
+
+  function closeEdit() {
+    const el = document.getElementById('mEdit');
+    if (!el) return;
+    el.classList.remove('open');
+    document.body.classList.remove('modal-open');
+    editCtx = null;
+  }
+
+  async function saveEdit() {
+    if (!editCtx) return;
+    const el = document.getElementById('mEdit');
+    const bodyEl = el.querySelector('[data-edit-body]');
+    const status = el.querySelector('[data-edit-status]');
+    let text = (bodyEl.value || '').replace(/\s+/g, ' ').trim();
+    const min = editCtx.kind === 'comment' ? 1 : 2;
+    if (text.length < min) {
+      status.textContent = t('share.needMore');
+      status.classList.add('is-error');
+      bodyEl.focus();
+      return;
+    }
+    if (RH.Privacy && RH.Privacy.mask) {
+      const r = RH.Privacy.mask(text);
+      if (r.masked) { text = r.text; if (hooks.toast) hooks.toast(RH.Privacy.maskNote(r.hits, ui.lang)); }
+    }
+    const { kind, post, comment } = editCtx;
+    const row = comment || post;
+    const limit = kind === 'comment' ? MAX_COMMENT : MAX_TEXT;
+    row.text = text.slice(0, limit);
+    save();
+    render();
+    closeEdit();
+    if (hooks.toast) hooks.toast(t('share.own.updated'));
+    if (RH.Cloud && RH.Cloud.configured && row.remoteId) {
+      try {
+        if (kind === 'comment') await RH.Cloud.updateShareComment(row.remoteId, row.text);
+        else await RH.Cloud.updateSharePost(row.remoteId, row.text);
+      } catch (e) { if (hooks.toast) hooks.toast(t('share.own.fail')); }
+    }
+  }
+
+  function askDelete(kind, post, comment, btn) {
+    if (btn.dataset.armed === '1') { doDelete(kind, post, comment); return; }
+    btn.dataset.armed = '1';
+    btn.textContent = t('share.own.confirmYes');
+    btn.classList.add('is-armed');
+    setTimeout(() => {
+      if (!btn.isConnected) return;
+      btn.dataset.armed = '';
+      btn.textContent = t('share.own.delete');
+      btn.classList.remove('is-armed');
+    }, 4000);
+  }
+
+  async function doDelete(kind, post, comment) {
+    if (kind === 'comment') {
+      const at = post.comments.indexOf(comment);
+      if (at >= 0) post.comments.splice(at, 1);
+      if (comment.remoteId && RH.Cloud && RH.Cloud.configured) {
+        RH.Cloud.deleteShareComment(comment.remoteId).catch(() => {});
+      }
+    } else {
+      const at = store.posts.indexOf(post);
+      if (at >= 0) store.posts.splice(at, 1);
+      if (post.remoteId && RH.Cloud && RH.Cloud.configured) {
+        RH.Cloud.deleteSharePost(post.remoteId).catch(() => {});
+      }
+    }
+    save();
+    render();
+    if (hooks.toast) hooks.toast(t('share.own.deleted'));
   }
 
   /* ---------- the small acts ---------- */
