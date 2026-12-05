@@ -474,6 +474,14 @@
   }
 
   function addComment(p, text) {
+    /* a contact written in a comment is covered before it is stored */
+    if (RH.Privacy && RH.Privacy.mask) {
+      const r = RH.Privacy.mask(text);
+      if (r.masked) {
+        text = r.text;
+        if (hooks.toast) hooks.toast(RH.Privacy.maskNote(r.hits, ui.lang));
+      }
+    }
     const c = {
       id: uid('c'), t: nowMs(), name: myName(), text: text,
       mine: true
@@ -544,23 +552,16 @@
   }
 
   async function shrink(file, max) {
-    return new Promise(resolve => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const s = Math.min(1, max / Math.max(img.width, img.height));
-          const c = U.canvas(Math.max(1, Math.round(img.width * s)), Math.max(1, Math.round(img.height * s)));
-          const x = c.getContext('2d');
-          x.drawImage(img, 0, 0, c.width, c.height);
-          try { resolve(c.toDataURL('image/jpeg', 0.84)); } catch (e) { resolve(reader.result); }
-        };
-        img.onerror = () => resolve(reader.result);
-        img.src = reader.result;
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    });
+    if (RH.Privacy) {
+      const ready = await RH.Privacy.prepareImage(file, { max: max || 640, prefix: 'share' });
+      if (!ready.error) return ready.dataUrl;
+      if (hooks.toast) {
+        const key = ready.error === 'size' ? 'photo.tooBig' : ready.error === 'type' ? 'photo.badType' : 'photo.readFail';
+        hooks.toast(t(key));
+      }
+      return null;
+    }
+    return null;
   }
 
   function setPhoto(dataUrl) {
@@ -595,7 +596,14 @@
     const nameEl = $('#scName');
     const textEl = $('#scText');
     const name = (nameEl ? nameEl.value : '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
-    const text = (textEl ? textEl.value : '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+    let text = (textEl ? textEl.value : '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+    if (RH.Privacy && RH.Privacy.mask) {
+      const r = RH.Privacy.mask(text);
+      if (r.masked) {
+        text = r.text;
+        if (hooks.toast) hooks.toast(RH.Privacy.maskNote(r.hits, ui.lang));
+      }
+    }
     if (!name || text.length < 2) {
       if (hooks.toast) hooks.toast(t('share.needMore'));
       if (!name && nameEl) nameEl.focus();

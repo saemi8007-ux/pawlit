@@ -483,7 +483,7 @@
       }
       dog.cloud = true;
       if (o.photoDataUrl) {
-        try { await this.uploadPhoto({ memorialId: id, kind: 'portrait', dataUrl: o.photoDataUrl }); } catch (e) { this.lastError = e; }
+        try { await this.uploadPhoto({ memorialId: id, kind: 'portrait', dataUrl: o.photoDataUrl, visibility: o.photoVisibility || 'public' }); } catch (e) { this.lastError = e; }
       }
       return { id: id };
     },
@@ -549,28 +549,118 @@
       const blob = await this._shrink(o.dataUrl);
       if (!blob) return null;
       const id = this.newId();
-      const path = o.memorialId + '/' + kind + '-' + Date.now() + '.jpg';
+      /* a random name, never the guardian's file name */
+      const stamp = (window.RH && RH.Privacy && RH.Privacy.nameFor) ? RH.Privacy.nameFor(kind) : (kind + '-' + Math.random().toString(36).slice(2, 10) + '.jpg');
+      const path = o.memorialId + '/' + stamp;
+      const vis = o.visibility === 'private' ? 'private' : 'public';
+      const row = {
+        id: id,
+        memorial_id: o.memorialId,
+        slot_idx: slot,
+        kind: kind,
+        storage_path: path,
+        caption: o.caption ? String(o.caption).slice(0, 140) : null,
+        taken_on: o.takenOn || null
+      };
       try {
         await this.storageUpload(path, blob, 'image/jpeg');
-        await this.rest('memorial_photos', {
-          method: 'POST',
-          query: { on_conflict: 'memorial_id,slot_idx' },
-          body: {
-            id: id,
-            memorial_id: o.memorialId,
-            slot_idx: slot,
-            kind: kind,
-            storage_path: path,
-            caption: o.caption ? String(o.caption).slice(0, 140) : null,
-            taken_on: o.takenOn || null
-          },
-          prefer: 'resolution=merge-duplicates,return=minimal'
-        });
+        try {
+          await this.rest('memorial_photos', {
+            method: 'POST',
+            query: { on_conflict: 'memorial_id,slot_idx' },
+            body: Object.assign({ visibility: vis }, row),
+            prefer: 'resolution=merge-duplicates,return=minimal'
+          });
+        } catch (e) {
+          /* the photo-visibility SQL has not been run yet: keep the photo,
+             the row stays public exactly as before */
+          const msg = String(e && e.message || '');
+          if (!/visibility/i.test(msg)) throw e;
+          this.photoVisibilityColumn = false;
+          await this.rest('memorial_photos', {
+            method: 'POST',
+            query: { on_conflict: 'memorial_id,slot_idx' },
+            body: row,
+            prefer: 'resolution=merge-duplicates,return=minimal'
+          });
+        }
       } catch (e) {
         this.lastError = e;
         return null;
       }
-      return { id: id, path: path, url: this.publicUrl(path), slotIdx: slot, kind: kind };
+      return { id: id, path: path, url: this.publicUrl(path), slotIdx: slot, kind: kind, visibility: vis };
+    },
+
+    /* who may see one photo — the row, and (once the bucket is private) the file */
+    async setPhotoVisibility(memorialId, kind, visibility, slotIdx) {
+      if (!this.configured || !memorialId) return null;
+      const k = PHOTO_SLOTS[kind] === undefined ? 'portrait' : kind;
+      const slot = slotIdx === undefined || slotIdx === null ? PHOTO_SLOTS[k] : Number(slotIdx);
+      const v = visibility === 'private' ? 'private' : 'public';
+      try {
+        await this.rest('memorial_photos', {
+          method: 'PATCH',
+          query: { memorial_id: 'eq.' + memorialId, slot_idx: 'eq.' + slot },
+          body: { visibility: v },
+          prefer: 'return=minimal'
+        });
+        return v;
+      } catch (e) {
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    /* 계정 삭제 — the rows and the files leave now, not in thirty days.
+       Everything the browser can remove on its own is removed here; the login
+       account itself goes through pawlit_delete_account() (SQL file), and if
+       that function is not installed yet the sheet says so plainly. */
+    async deleteAccount() {
+      const out = { memorials: 0, storage: 0, photos: 0, posts: 0, authDeleted: false, configured: !!this.configured, errors: [] };
+      if (!this.configured) return out;
+      const uid = this.userId();
+      const mineRow = m => !!m && (
+        (m.owner_id && uid && m.owner_id === uid) ||
+        (m.user_token && this.tokenHash && m.user_token === this.tokenHash)
+      );
+      let mineIds = [];
+      try {
+        const mems = await this.rest('memorials', { query: { select: 'id,user_token,owner_id' } }).catch(() => []);
+        mineIds = (Array.isArray(mems) ? mems : []).filter(mineRow).map(m => m.id);
+      } catch (e) { out.errors.push('read'); }
+      if (mineIds.length) {
+        try {
+          const photos = await this.rest('memorial_photos', { query: { select: 'id,memorial_id,storage_path' } }).catch(() => []);
+          for (const p of (Array.isArray(photos) ? photos : [])) {
+            if (mineIds.indexOf(p.memorial_id) < 0 || !p.storage_path) continue;
+            await this.storageRemove(p.storage_path);
+            out.storage += 1;
+          }
+        } catch (e) { out.errors.push('storage'); }
+        for (const id of mineIds) {
+          try {
+            await this.rest('memorials', { method: 'DELETE', query: { id: 'eq.' + id } });
+            out.memorials += 1;
+          } catch (e) { out.errors.push('memorial'); }
+        }
+      }
+      /* the guardian's own words in the shared garden */
+      if (this.tokenHash) {
+        try {
+          await this.rest('community_posts', { method: 'DELETE', query: { author_token: 'eq.' + this.tokenHash } });
+          out.posts += 1;
+        } catch (e) { out.errors.push('posts'); }
+        await this.rest('community_comments', { method: 'DELETE', query: { author_token: 'eq.' + this.tokenHash } }).catch(() => {});
+        await this.rest('guestbook_notes', { method: 'DELETE', query: { author_token: 'eq.' + this.tokenHash } }).catch(() => {});
+        await this.rest('mailbox_letters', { method: 'DELETE', query: { author_token: 'eq.' + this.tokenHash } }).catch(() => {});
+      }
+      if (uid) {
+        try {
+          await this.rpc('pawlit_delete_account', {});
+          out.authDeleted = true;
+        } catch (e) { out.errors.push('auth'); }
+      }
+      return out;
     },
 
     async deletePhoto(photo) {
@@ -1210,6 +1300,12 @@
       const portrait = by('portrait') || mine.find(p => Number(p.slot_idx) === 0) || null;
       const family = by('family') || mine.find(p => Number(p.slot_idx) === 1) || null;
       const memory = by('memory') || mine.find(p => Number(p.slot_idx) === 2) || null;
+      /* a private photo is answered to the guardian alone: neither its URL nor
+         its file is handed to anyone else's browser (2026-12-05) */
+      const ownRow = { cloud: true, ownerId: row.owner_id || null, ownerHash: row.user_token || null };
+      const mineDog = this.isMine(ownRow);
+      const visOf = p => (p && p.visibility === 'private') ? 'private' : 'public';
+      const openPhoto = p => !!p && (visOf(p) !== 'private' || mineDog);
       const hab = RH.decodeHabit ? RH.decodeHabit(row.habit) : { habit: row.habit || '', traits: [] };
       const dog = {
         id: row.id,
@@ -1236,9 +1332,10 @@
         hall: (RH.hallKey ? RH.hallKey(row.hall) : (row.hall || 'hall1')),
         seed: Number(row.seed) || 7,
         energy: 0.9,
-        photo: portrait ? this.publicUrl(portrait.storage_path) : null,
-        familyPhoto: family ? this.publicUrl(family.storage_path) : '',
-        memoryPhoto: memory ? this.publicUrl(memory.storage_path) : '',
+        photo: openPhoto(portrait) ? this.publicUrl(portrait.storage_path) : null,
+        familyPhoto: openPhoto(family) ? this.publicUrl(family.storage_path) : '',
+        memoryPhoto: openPhoto(memory) ? this.publicUrl(memory.storage_path) : '',
+        photoVis: { portrait: visOf(portrait), family: visOf(family), memory: visOf(memory) },
         frameStyle: row.frame_style || 'wood',
         urnStyle: row.urn_color || 'cream',
         urnName: row.urn_engraving || row.pet_name || '',
@@ -1251,7 +1348,7 @@
         createdAt: row.created_at || null,
         candleCount: stats && stats.candles != null ? Number(stats.candles) : (row.candle_count != null ? Number(row.candle_count) : 0),
         noteCount: stats && stats.notes != null ? Number(stats.notes) : 0,
-        photos: mine,
+        photos: mineDog ? mine : mine.filter(p => visOf(p) !== 'private'),
         lang: lang || 'ko'
       };
       const Zn = (RH.U && RH.U.ZONES && (RH.U.ZONES[zone] || RH.U.ZONES.dog)) || { x: 0, z: -8 };

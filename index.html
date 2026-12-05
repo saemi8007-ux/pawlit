@@ -211,6 +211,14 @@
       <input type="file" id="nicheMiniInput" accept="image/*" hidden />
     </div>
 
+    <!-- who may see each photo — a quiet row, one chip per photo -->
+    <div class="photo-vis-row" id="photoVisRow" hidden></div>
+    <div class="photo-privacy-note compact" id="nichePhotoNote">
+      <p data-i18n="reg.privacy1">아이 사진은 공개 추모관·납골당에 보입니다.</p>
+      <p data-i18n="reg.privacy2">사진에 이름표·주소·차량번호처럼 개인을 알 수 있는 정보가 담겼는지 한 번만 확인해 주세요.</p>
+      <p data-i18n="reg.privacy3">보호자나 가족이 나온 사진은 기본 비공개이고, 공개로 바꾸면 누구나 볼 수 있어요.</p>
+    </div>
+
     <div class="deco-block">
       <h3 data-i18n="san.tune">추모당 꾸미기</h3>
       <p class="deco-sub" data-i18n="san.tuneSub">액자와 유골함, 놓아둘 소품을 골라 나만의 자리를 만들어 보세요.</p>
@@ -321,6 +329,13 @@
     <button class="dock-link" id="btnShareRoom2" data-i18n="share.openTray">온기 정원</button>
     <button class="dock-link" id="btnPass" data-i18n="dock.pass">든든 패스 · 3D 맞춤</button>
   </div>
+
+  <!-- ───────── the two quiet documents, beside the support address ───────── -->
+  <p class="legal-foot" id="legalFoot">
+    <a href="privacy.html" data-i18n="legal.privacy">개인정보처리방침</a>
+    <span aria-hidden="true">·</span>
+    <a href="terms.html" data-i18n="legal.terms">이용약관</a>
+  </p>
 
   <!-- ───────── hints ───────── -->
   <div class="hintbar" id="hintbar">
@@ -603,7 +618,7 @@
       <button class="sheet-x" data-close="mRegister" aria-label="close">✕</button>
       <header class="reg-head">
         <h2 id="regTitle" data-i18n="reg.title">내 아이를 언덕에</h2>
-        <p data-i18n="reg.sub">이제 이 언덕에서, 다른 아이들과 영원히 뛰어놀아요.</p>
+        <p data-i18n="reg.sub">이제 이 언덕에서, 다른 아이들과 함께 뛰어놀아요.</p>
       </header>
       <form id="regForm" novalidate>
         <div class="reg-grid">
@@ -619,6 +634,16 @@
             <div class="stage3d">
               <canvas id="dogPreview" width="560" height="420"></canvas>
               <span class="stage3d-label" data-i18n="reg.spin">드래그해서 돌려보기</span>
+            </div>
+            <div class="photo-privacy-note" id="regPhotoNote">
+              <p data-i18n="reg.privacy1">아이 사진은 공개 추모관·납골당에 보입니다.</p>
+              <p data-i18n="reg.privacy2">사진에 이름표·주소·차량번호처럼 개인을 알 수 있는 정보가 담겼는지 한 번만 확인해 주세요.</p>
+              <p data-i18n="reg.privacy3">보호자나 가족이 나온 사진은 기본 비공개이고, 공개로 바꾸면 누구나 볼 수 있어요.</p>
+            </div>
+            <div class="field photo-vis-field">
+              <span data-i18n="reg.photoVis">이 사진 공개 범위</span>
+              <div class="chips" id="regPhotoVisRow"></div>
+              <p class="hint-line" id="regPhotoVisHint"></p>
             </div>
           </div>
           <div class="reg-right">
@@ -732,7 +757,7 @@
         <ul>
           <li data-i18n="pass.pr1">기본 추모는 100% 무료, 자리 확장도 무제한이에요.</li>
           <li data-i18n="pass.pr2">유료 수익은 서버와 보안을 유지하는 데 먼저 쓰여요.</li>
-          <li data-i18n="pass.pr3">유료 수익의 10%는 사랑의 발자국 1,000개가 모이면 유기견 사료가 돼요.</li>
+          <li data-i18n="pass.pr3">1,000발자국이 모이면 보호소에 사료를 보내요.</li>
         </ul>
       </section>
 
@@ -812,6 +837,11 @@
         <span data-i18n="pass.support">문의</span>
         <a id="supportMail" href="mailto:saemi8007@gmail.com">saemi8007@gmail.com</a>
       </p>
+      <p class="legal-inline">
+        <a href="privacy.html" data-i18n="legal.privacy">개인정보처리방침</a>
+        <span aria-hidden="true">·</span>
+        <a href="terms.html" data-i18n="legal.terms">이용약관</a>
+      </p>
       <div class="pass-links">
         <button class="btn-quiet" id="btnTerms" data-i18n="terms.link" hidden>환불·약관</button>
         <button class="btn-quiet" id="btnCopyInvite" data-i18n="pass.copy">초대 링크 복사</button>
@@ -843,6 +873,11 @@
       </section>
       <p class="terms-keep" data-i18n="terms.keep">Everything basic stays free, always.</p>
       <p class="terms-contact" data-i18n="terms.contact">Questions? Write to saemi8007@gmail.com.</p>
+      <p class="legal-inline center">
+        <a href="privacy.html" data-i18n="legal.privacy">개인정보처리방침</a>
+        <span aria-hidden="true">·</span>
+        <a href="terms.html" data-i18n="legal.terms">이용약관</a>
+      </p>
       <div class="terms-acts">
         <button class="btn-primary" data-close="mTerms" data-i18n="terms.close">Close</button>
       </div>
@@ -921,7 +956,7 @@
       <header class="paws-head">
         <span class="paws-eyebrow" id="pawsEyebrow">🐾</span>
         <h2 id="pawsTitle" data-i18n="paws.title">사랑의 발자국</h2>
-        <p data-i18n="paws.sub">한 걸음 한 걸음이 유기견 보호소의 사료와 온기가 됩니다.</p>
+        <p data-i18n="paws.sub">1,000발자국이 모이면 보호소에 사료를 보내요.</p>
       </header>
 
       <div class="paws-tabs mem-tabs" role="tablist">
@@ -940,19 +975,19 @@
         <div class="paws-bowl">
           <canvas id="bowlCanvas" width="440" height="250" aria-hidden="true"></canvas>
           <div class="paws-donate-wrap">
-            <p class="paws-donate" data-i18n="paws.donate">언덕이 1,000 발자국을 채우면 유기견 보호소 사료 10kg 한 포가 전해져요.</p>
+            <p class="paws-donate" data-i18n="paws.donate">1,000발자국이 모이면 보호소에 사료를 보내요.</p>
             <p class="paws-donate-state" id="donateState"></p>
-            <p class="paws-donate-hint" data-i18n="paws.donateHint">언덕이 번 것의 십분의 일을 다시 돌려놓는, 작고 조용한 약속이에요.</p>
+            <p class="paws-donate-hint" data-i18n="paws.donateHint">로그인도 결제도 없이, 여기 남긴 발자국이 모여요.</p>
           </div>
         </div>
 
-        <!-- 1,000 발자국마다 적립되는 사료 내역 -->
+        <!-- 실제로 보낸 사료만 적는 내역 -->
         <section class="paws-food" aria-labelledby="pawsFood">
           <div class="pf-head">
-            <h3 id="pawsFood" data-i18n="paws.food.title">사료 적립 내역</h3>
+            <h3 id="pawsFood" data-i18n="paws.food.title">보낸 내역</h3>
             <span class="pf-total" id="foodTotal"></span>
           </div>
-          <p class="pf-sub" data-i18n="paws.food.sub">1,000 발자국마다 유기견 보호소에 사료 10kg 한 포가 적립돼요.</p>
+          <p class="pf-sub" data-i18n="paws.food.sub">실제로 보낸 것만 적어 둬요. 보호소 이름과 사료 수량, 보낸 날짜예요.</p>
           <div class="pf-rounds" id="foodRounds"></div>
           <p class="pf-progress" id="foodProgress"></p>
         </section>
@@ -1230,6 +1265,21 @@
       </div>
 
       <p class="ac-error" id="acError" role="alert" hidden></p>
+
+      <!-- 계정 삭제 — 지우면 되돌릴 수 없어서 두 번 묻는다 -->
+      <section class="ac-danger" id="acDanger">
+        <h3 data-i18n="acct.dangerTitle">내 데이터와 계정</h3>
+        <p data-i18n="acct.dangerSub">삭제하면 이 기기와 계정에 담긴 추모관·사진·글·댓글·쪽지가 모두 지워지고, 되돌릴 수 없어요.</p>
+        <button type="button" class="ac-danger-btn" id="btnDeleteStart" data-i18n="acct.delete">계정 삭제</button>
+        <div class="ac-confirm" id="acDeleteConfirm" hidden>
+          <p data-i18n="acct.deleteSure">정말 지울까요? 되돌릴 수 없어요.</p>
+          <button type="button" class="ac-danger-btn solid" id="btnDeleteGo" data-i18n="acct.deleteGo">지금 모두 삭제</button>
+          <button type="button" class="btn-quiet" id="btnDeleteCancel" data-i18n="acct.cancel">그만두기</button>
+        </div>
+        <p class="ac-delete-status" id="acDeleteStatus" role="status" hidden></p>
+        <p class="ac-note" data-i18n="acct.deleteNote">계정 삭제 요청이 접수되면 관리자가 즉시 로그인 계정을 지웁니다. 로그인 계정의 이메일까지 지우려면 saemi8007@gmail.com 으로 한 번만 알려주세요.</p>
+      </section>
+
       <button type="button" class="ac-close-quiet" data-close="mAccount" data-i18n="account.close">닫기</button>
     </div>
   </div>
@@ -1239,6 +1289,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="js/lib.js"></script>
+<script src="js/privacy.js"></script>
 <script src="js/data.js"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/supabase-store.js"></script>

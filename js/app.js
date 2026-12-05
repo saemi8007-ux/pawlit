@@ -1263,16 +1263,28 @@
 
   function cloudAddNote(dog, surface, text, extra) {
     if (!cloudOn() || !dog || !dog.remoteId) return;
+    /* the second net: even a caller that forgot to mask cannot store a number */
+    const safe = maskBeforeSave(text, { quiet: true });
     RH.Cloud.addNote(Object.assign({
       memorialId: dog.remoteId, surface: surface,
       authorLabel: (extra && extra.authorLabel) || (state.nickname || '').trim() || t('guest.you'),
-      message: text
+      message: safe
     }, extra || {})).then(row => {
       if (row && row.id) {
         const note = (extra && extra.onLocal) || null;
         if (note) note.remoteId = row.id;
       }
     }).catch(e => cloudWarn('addNote', e));
+  }
+
+  /* ---------- 텍스트 마스킹 — 저장 전에 한 번 (2026-12-05) ----------
+     글·댓글·쪽지 어디서든 연락처로 보이는 것은 가리고, 가렸다고 한 줄 알린다. */
+  function maskBeforeSave(raw, opts) {
+    const s = raw == null ? '' : String(raw);
+    if (!RH.Privacy || !RH.Privacy.mask) return s;
+    const r = RH.Privacy.mask(s);
+    if (r.masked && !(opts && opts.quiet)) toast(RH.Privacy.maskNote(r.hits, state.lang));
+    return r.text;
   }
 
   /* ---------- demo companions, clearly marked ---------- */
@@ -1481,6 +1493,55 @@
     }
   }
 
+  /* ---------- 계정 삭제 = 실제 파기 (2026-12-05) ----------
+     Two taps, then the rows, the photos, the storage files and this browser's
+     copy all go. The promise in the policy is exactly this function. */
+  function resetDeleteConfirm() {
+    const box = $('#acDeleteConfirm');
+    const start = $('#btnDeleteStart');
+    const status = $('#acDeleteStatus');
+    if (box) box.hidden = true;
+    if (start) start.hidden = false;
+    if (status) { status.hidden = true; status.textContent = ''; status.classList.remove('is-error'); }
+  }
+
+  async function deleteEverything() {
+    const go = $('#btnDeleteGo');
+    const status = $('#acDeleteStatus');
+    if (go) { go.disabled = true; go.textContent = t('acct.deleting'); }
+    if (status) { status.hidden = false; status.classList.remove('is-error'); status.textContent = t('acct.deleting'); }
+    let result = { memorials: 0, storage: 0, errors: [], authDeleted: false, configured: false };
+    try {
+      if (RH.Cloud && RH.Cloud.deleteAccount) result = await RH.Cloud.deleteAccount();
+    } catch (e) {
+      result.errors = (result.errors || []).concat(['cloud']);
+    }
+    /* this browser's own copy: the device token, the draft dogs, the notes */
+    try {
+      if (RH.Cloud && RH.Cloud.signOut) { try { await RH.Cloud.signOut(); } catch (e) {} }
+      const kill = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf('rh.') === 0) kill.push(k);
+        }
+      } catch (e) {}
+      kill.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      try { sessionStorage.clear(); } catch (e) {}
+    } catch (e) { result.errors.push('local'); }
+    const failed = (result.errors || []).filter(k => k !== 'auth');
+    if (status) {
+      if (failed.length) {
+        status.classList.add('is-error');
+        status.textContent = t('acct.failed');
+      } else {
+        status.textContent = result.configured ? t('acct.deleted') : t('acct.deletedLocal');
+      }
+    }
+    if (go) { go.disabled = false; go.textContent = t('acct.deleteGo'); }
+    if (!failed.length) setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 1400);
+  }
+
   async function signOutAccount() {
     if (!RH.Cloud) return;
     try { await RH.Cloud.signOut(); } catch (e) { cloudWarn('signOut', e); }
@@ -1659,6 +1720,7 @@
         N.frameTexture = U.photoTexture(dog.img);
         sanctuary.setFrameTexture(N, N.frameTexture);
       }
+      applyPhotoVisibility(N, dog);
     });
 
     // memory trees in the meadow where each companion plays
@@ -1853,6 +1915,18 @@
     if (acResend) acResend.addEventListener('click', () => submitAccount(true));
     const acSignOut = $('#acSignOut');
     if (acSignOut) acSignOut.addEventListener('click', signOutAccount);
+    const delStart = $('#btnDeleteStart');
+    if (delStart) delStart.addEventListener('click', () => {
+      resetDeleteConfirm();
+      const box = $('#acDeleteConfirm');
+      const start = $('#btnDeleteStart');
+      if (box) box.hidden = false;
+      if (start) start.hidden = true;
+    });
+    const delCancel = $('#btnDeleteCancel');
+    if (delCancel) delCancel.addEventListener('click', resetDeleteConfirm);
+    const delGo = $('#btnDeleteGo');
+    if (delGo) delGo.addEventListener('click', deleteEverything);
     const acKakao = $('#acKakao');
     if (acKakao) acKakao.addEventListener('click', startKakao);
 
@@ -3047,8 +3121,9 @@
     if (!id) return;
     const input = where === 'niche' ? $('#nicheWallInput') : $('#wallInput');
     const nickEl = where === 'niche' ? null : $('#wallNick');
-    const text = (input.value || '').trim();
-    if (!text) return;
+    const rawText = (input.value || '').trim();
+    if (!rawText) return;
+    const text = maskBeforeSave(rawText);
     const who = ((nickEl && nickEl.value) || state.nickname || '').trim() || t('wall.nick');
     state.nickname = who;
     savePrefs();
@@ -3290,7 +3365,7 @@
     if (!state.paws) return;
     renderPawChip();
     const eyebrow = $('#pawsEyebrow');
-    if (eyebrow) eyebrow.textContent = treeGift() ? '🌱' : '🐾';
+    if (eyebrow) eyebrow.textContent = '🐾';
     const big = $('#pawTotalBig');
     if (big) big.textContent = (state.paws.total || 0).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US');
     const fill = $('#pawFillBig');
@@ -3300,8 +3375,16 @@
       const left = Math.max(0, PAW_GOAL - (state.paws.total || 0));
       line.textContent = left > 0 ? t('paws.remaining', { n: left.toLocaleString() }) : t('paws.done');
     }
+    /* outside Korea the pawprints are only footsteps taken together: no
+       donation sentence, no gauge, no delivery ledger (2026-12-05) */
+    const intl = treeGift();
+    const goalBox = document.querySelector('#pawPane .paws-goal');
+    const bowlBox = document.querySelector('#pawPane .paws-bowl');
+    const foodBox = document.querySelector('#pawPane .paws-food');
+    [goalBox, bowlBox, foodBox].forEach(el => { if (el) el.hidden = intl; });
     const ds = $('#donateState');
-    if (ds) {
+    if (ds && intl) { ds.hidden = true; }
+    else if (ds) { ds.hidden = false;
       const total = state.paws.total || 0;
       const left = Math.max(0, PAW_GOAL - total);
       const loc = n => n.toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US');
@@ -3340,22 +3423,18 @@
     renderFood();
   }
 
-  /* ---------- the shelter food ledger (v12) --------------------------
-     Every full 1,000 pawprints is one round: one 10 kg bag of food.
-     The rounds are recorded here, with the date they were filled. */
+  /* ---------- the shelter food ledger (v12, made honest 2026-12-05) ----
+     A full 1,000 pawprints used to write itself into this list as if a bag
+     had already gone out. It never had. Now the list holds only what was
+     really sent — RH.FOOD_DELIVERIES — and until something is sent it stays
+     empty with one true line: the pawprints are still gathering. */
+  function foodDeliveries() {
+    const list = (RH.FOOD_DELIVERIES || []).filter(r => r && r.date && r.shelter);
+    return list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
   function syncFoodRecords() {
-    if (!state.paws) return [];
-    const total = Number(state.paws.total) || 0;
-    const done = Math.floor(total / PAW_GOAL);
-    if (!Array.isArray(state.paws.food)) state.paws.food = [];
-    const rec = state.paws.food;
-    let added = false;
-    while (rec.length < done) {
-      rec.push({ round: rec.length + 1, at: isoToday(), bags: 1, paws: (rec.length + 1) * PAW_GOAL });
-      added = true;
-    }
-    if (added) savePaws();
-    return rec;
+    return foodDeliveries();
   }
 
   function renderFood() {
@@ -3364,8 +3443,7 @@
     const line = $('#foodProgress');
     const totalEl = $('#foodTotal');
     if (!wrap) return;
-    const total = Number(state.paws.total) || 0;
-    const rec = syncFoodRecords();
+    const rec = foodDeliveries();
     wrap.innerHTML = '';
     if (!rec.length) {
       const e = document.createElement('p');
@@ -3373,7 +3451,7 @@
       e.textContent = t('paws.food.empty');
       wrap.appendChild(e);
     } else {
-      rec.slice().reverse().forEach(r => {
+      rec.forEach(r => {
         const row = document.createElement('div');
         row.className = 'pf-round';
         const badge = document.createElement('span');
@@ -3382,14 +3460,14 @@
         const body = document.createElement('div');
         body.className = 'pfr-body';
         const top = document.createElement('b');
-        top.textContent = t('paws.food.round', { n: r.round });
+        top.textContent = t('paws.food.round', { shelter: r.shelter });
         const meta = document.createElement('span');
-        meta.textContent = r.at ? t('paws.food.at', { date: fmtDate(r.at) }) : t('paws.food.atSoon');
+        meta.textContent = r.date ? t('paws.food.at', { date: fmtDate(r.date) }) : '';
         body.appendChild(top);
         body.appendChild(meta);
         const bags = document.createElement('em');
         bags.className = 'pfr-bags';
-        bags.textContent = t('paws.food.bagsMany', { n: r.bags || 1 });
+        bags.textContent = r.kg ? t('paws.food.bagsMany', { n: r.kg }) : '';
         row.appendChild(badge);
         row.appendChild(body);
         row.appendChild(bags);
@@ -3400,16 +3478,8 @@
       totalEl.textContent = rec.length ? t('paws.food.total', { n: rec.length }) : '';
       totalEl.hidden = !rec.length;
     }
-    if (line) {
-      const thread = rec.length;
-      const next = (thread + 1) * PAW_GOAL;
-      const doneInThread = Math.max(0, total - thread * PAW_GOAL);
-      line.textContent = t('paws.food.progress', {
-        done: doneInThread.toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US'),
-        next: PAW_GOAL.toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US'),
-        left: Math.max(0, PAW_GOAL - doneInThread).toLocaleString(state.lang === 'ko' ? 'ko-KR' : 'en-US')
-      });
-    }
+    /* no estimate, no "next bag": only what already happened */
+    if (line) { line.textContent = ''; line.hidden = true; }
   }
 
   function openPaws() {
@@ -3681,8 +3751,9 @@
   function submitRest() {
     const input = $('#restInput');
     const nick = $('#restNick');
-    const text = (input.value || '').trim();
-    if (!text) return;
+    const raw = (input.value || '').trim();
+    if (!raw) return;
+    const text = maskBeforeSave(raw);
     const who = ((nick && nick.value) || state.nickname || '').trim() || t('guest.you');
     state.nickname = who;
     savePrefs();
@@ -3746,6 +3817,23 @@
         saveAlbum(); renderAlbum();
       });
       fig.appendChild(del);
+      /* one answer per photo: who may see this one */
+      const vis = document.createElement('button');
+      vis.type = 'button';
+      vis.className = 'album-vis' + (p.visibility === 'private' ? ' is-private' : '');
+      vis.textContent = p.visibility === 'private' ? '🔒' : '🌍';
+      vis.title = t('pvis.' + (p.visibility === 'private' ? 'private' : 'public'));
+      vis.setAttribute('aria-label', vis.title);
+      vis.addEventListener('click', () => {
+        p.visibility = p.visibility === 'private' ? 'public' : 'private';
+        saveAlbum(); renderAlbum();
+        const at = photos.indexOf(p);
+        if (cloudOn() && dog && dog.remoteId) {
+          RH.Cloud.setPhotoVisibility(dog.remoteId, 'album', p.visibility, 3 + at).catch(() => {});
+        }
+        toast(t('pvis.changed', { k: t('pvis.memory'), v: t('pvis.' + p.visibility) }));
+      });
+      fig.appendChild(vis);
       grid.appendChild(fig);
     });
     const lock = $('#albumLock');
@@ -3773,15 +3861,15 @@
     const photos = albumFor(id);
     if (!state.pass && photos.length >= 3) { toast(t('album.full')); renderAlbum(); return; }
     const date = ($('#albumDate').value || todayKey());
-    const memo = ($('#albumMemo').value || '').trim();
+    const memo = maskBeforeSave(($('#albumMemo').value || '').trim());
     const dataUrl = state.albumDraft;
     const slotIdx = 3 + photos.length;
-    const photo = { id: 'p' + Date.now().toString(36), src: dataUrl, date, memo, t: Date.now() };
+    const photo = { id: 'p' + Date.now().toString(36), src: dataUrl, date, memo, visibility: 'public', t: Date.now() };
     photos.push(photo);
     saveAlbum();
     const albumDog = dogById(id);
     if (cloudOn() && albumDog && albumDog.remoteId && dataUrl) {
-      RH.Cloud.uploadPhoto({ memorialId: albumDog.remoteId, kind: 'album', slotIdx: slotIdx, dataUrl: dataUrl, caption: memo, takenOn: date })
+      RH.Cloud.uploadPhoto({ memorialId: albumDog.remoteId, kind: 'album', slotIdx: slotIdx, dataUrl: dataUrl, caption: memo, takenOn: date, visibility: photo.visibility })
         .then(res => { if (res) { photo.remoteId = res.path; saveAlbum(); } })
         .catch(e => cloudWarn('uploadPhoto:album', e));
     }
@@ -3968,22 +4056,68 @@
     }
     // photo slots
     const dogSlot = $('#slotDogPhoto img');
-    if (dogSlot) dogSlot.src = dog.photo || '';
+    if (dogSlot) dogSlot.src = canSeePhoto(dog, 'portrait') ? (dog.photo || '') : '';
     const famSlot = $('#slotFamilyPhoto img');
     if (famSlot) {
       const fam = (state.panelPhotos[id] && state.panelPhotos[id].family) || (dog.familyPhoto || '');
-      famSlot.src = fam || '';
-      famSlot.style.opacity = fam ? '1' : '0';
+      const show = canSeePhoto(dog, 'family') ? fam : '';
+      famSlot.src = show || '';
+      famSlot.style.opacity = show ? '1' : '0';
     }
     const miniSlot = $('#slotMiniPhoto img');
     if (miniSlot) {
       const mini = decorFor(id).photos.mini || '';
-      miniSlot.src = mini;
-      miniSlot.style.opacity = mini ? '1' : '0';
+      const showMini = canSeePhoto(dog, 'memory') ? mini : '';
+      miniSlot.src = showMini;
+      miniSlot.style.opacity = showMini ? '1' : '0';
     }
+    renderPhotoVisRow(dog);
     renderDecorControls(id);
     renderVisibilityPanel(dog);
     renderNicheWall();
+  }
+
+  /* one chip per photo, only for the guardian: tap to change who may see it */
+  function renderPhotoVisRow(dog) {
+    const row = $('#photoVisRow');
+    if (!row) return;
+    const owner = isOwnerOf(dog);
+    row.hidden = !owner;
+    row.innerHTML = '';
+    if (!owner || !dog) return;
+    const ico = { portrait: '🐾', family: '👨‍👩‍👧', memory: '💫' };
+    PHOTO_KINDS.forEach(kind => {
+      const v = photoVisOf(dog, kind);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'photo-vis-chip ' + (v === 'private' ? 'is-private' : 'is-public');
+      b.dataset.kind = kind;
+      b.setAttribute('aria-pressed', v === 'private' ? 'true' : 'false');
+      b.textContent = ico[kind] + ' ' + t('pvis.' + kind) + ' · ' + t('pvis.' + v);
+      b.addEventListener('click', () => setPhotoVis(dog, kind, v === 'private' ? 'public' : 'private'));
+      row.appendChild(b);
+    });
+  }
+
+  /* a private photo leaves the 3D frames too, not just the list */
+  function applyPhotoVisibility(N, dog) {
+    if (!N || !dog) return;
+    const place = (mesh, src, kind) => {
+      if (!mesh || !mesh.material) return;
+      if (!canSeePhoto(dog, kind) || !src) {
+        mesh.material.map = U.pawPlaceholder(dog.name, dog.fur);
+        mesh.material.needsUpdate = true;
+        return;
+      }
+      U.loadImage(src).then(img => {
+        if (!img) return;
+        mesh.material.map = U.photoTexture(img);
+        mesh.material.needsUpdate = true;
+      }).catch(() => {});
+    };
+    place(N.frameMesh, dog.photo, 'portrait');
+    place(N.familyMesh, dog.familyPhoto, 'family');
+    place(N.miniMesh, dog.memoryPhoto || (decorFor(dog.id).photos || {}).mini, 'memory');
   }
 
   /* ---------- decorating panel ---------- */
@@ -4135,8 +4269,9 @@
     const id = state.nicheId;
     if (!id) return;
     const input = $('#nicheNoteInput');
-    const text = (input.value || '').trim();
-    if (!text) return;
+    const raw = (input.value || '').trim();
+    if (!raw) return;
+    const text = maskBeforeSave(raw);
     const dog = dogById(id);
     const gb = gbFor(id);
     const note = { who: t('guest.you'), text, mine: true, t: Date.now() };
@@ -4156,9 +4291,16 @@
   async function onNichePhoto(e, kind) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const dataUrl = await shrinkImage(file, kind === 'mini' ? 480 : 640);
+    const dataUrl = await preparePhoto(file, { max: kind === 'mini' ? 480 : 640, prefix: kind });
+    e.target.value = '';
+    if (!dataUrl) return;
     const dog = dogById(state.nicheId);
     if (!dog) return;
+    /* a photo with a guardian in it starts private, every time */
+    if (kind === 'family') {
+      dog.photoVis = Object.assign({}, dog.photoVis || {});
+      if (dog.photoVis.family !== 'public') dog.photoVis.family = 'private';
+    }
     const D = decorFor(dog.id);
     const N = nicheOf(dog.id);
     if (kind === 'dog') {
@@ -4198,16 +4340,18 @@
     renderNichePanel();
     if (cloudOn() && dog.remoteId) {
       const kindMap = { dog: 'portrait', family: 'family', mini: 'memory' };
-      RH.Cloud.uploadPhoto({ memorialId: dog.remoteId, kind: kindMap[kind] || 'portrait', dataUrl: dataUrl })
+      const mapKind = kindMap[kind] || 'portrait';
+      RH.Cloud.uploadPhoto({ memorialId: dog.remoteId, kind: mapKind, dataUrl: dataUrl, visibility: photoVisOf(dog, mapKind) })
         .then(res => { if (res) dog.cloudPhotos = Object.assign({}, dog.cloudPhotos, { [kind]: res.path }); })
         .catch(err => cloudWarn('uploadPhoto:' + kind, err));
     }
     toast(t('toast.photos'));
-    e.target.value = '';
   }
 
   /* ---------- register ---------- */
-  let regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [], visibility: 'public' };
+  /* 나만 보기 is where every new place starts: the guardian has to choose to be
+     seen, not to be hidden (2026-12-05) */
+  let regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, photoVis: 'public', traits: [], visibility: 'private' };
 
   function openRegister() {
     if (needsAccountForRegister()) { openAccountGate(); return; }
@@ -4225,13 +4369,14 @@
     $('#uploadEmpty').style.display = '';
     $('#photoInput').value = '';
     const startHall = hallSpaceLeft(state.hall) > 0 ? state.hall : firstHallWithSpace();
-    regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, traits: [], visibility: 'public', hall: startHall };
+    regState = { species: 'dog', breed: 'maltese', fur: 'cream', guardian: 'mom', memorial: 'both', photo: null, photoVis: 'public', traits: [], visibility: 'private', hall: startHall };
     renderSpeciesChips();
     renderHallPicker();
     renderBreedChips();
     renderGuardianChips();
     renderMemorialChips();
     renderVisibilityChips();
+    renderPhotoVisChips();
     renderSwatches();
     renderTraitChips('#traitRow', regState.traits, toggleRegTrait);
     initPreview();
@@ -4326,7 +4471,7 @@
     const wrap = $('#visibilityRow');
     if (!wrap) return;
     wrap.innerHTML = '';
-    [['public', '🌍'], ['invite', '💌'], ['private', '🔒']].forEach(([v, ico]) => {
+    [['private', '🔒'], ['invite', '💌'], ['public', '🌍']].forEach(([v, ico]) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.vis = v;
@@ -4347,6 +4492,34 @@
     });
     const hint = $('#visHint');
     if (hint) hint.textContent = t('vis.hint.' + regState.visibility);
+  }
+
+  /* ---------- one photo, one answer: who may see it ---------- */
+  function renderPhotoVisChips() {
+    const wrap = $('#regPhotoVisRow');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    [['public', '🌍'], ['private', '🔒']].forEach(([v, ico]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.pvis = v;
+      btn.setAttribute('aria-pressed', regState.photoVis === v ? 'true' : 'false');
+      if (regState.photoVis === v) btn.classList.add('is-active');
+      btn.textContent = ico + ' ' + t('pvis.' + v);
+      btn.addEventListener('click', () => {
+        regState.photoVis = v;
+        $$('#regPhotoVisRow button').forEach(x => {
+          const on = x.dataset.pvis === v;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const h = $('#regPhotoVisHint');
+        if (h) h.textContent = t('reg.photoVisHint.' + v);
+      });
+      wrap.appendChild(btn);
+    });
+    const h = $('#regPhotoVisHint');
+    if (h) h.textContent = t('reg.photoVisHint.' + regState.photoVis);
   }
 
   function renderBreedChips() {
@@ -4432,7 +4605,10 @@
   async function onPhotoPicked(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    const dataUrl = await shrinkImage(file, 640);
+    /* redrawn on a canvas, so no EXIF (GPS · camera · time) travels with it */
+    const dataUrl = await preparePhoto(file, { max: 640, prefix: 'portrait' });
+    e.target.value = '';
+    if (!dataUrl) return;
     regState.photo = dataUrl;
     const img = $('#photoPreview');
     img.src = dataUrl; img.hidden = false;
@@ -4440,24 +4616,23 @@
     if (preview) preview.photoImg = await U.loadImage(dataUrl);
   }
 
+  /* one door for every photo a guardian hands us: type and size checked, EXIF
+     gone, a random name instead of theirs (RH.Privacy.prepareImage) */
+  async function preparePhoto(file, opts) {
+    if (!file) return null;
+    if (!RH.Privacy) return null;
+    const ready = await RH.Privacy.prepareImage(file, opts || {});
+    if (ready.error) {
+      const key = ready.error === 'size' ? 'photo.tooBig' : ready.error === 'type' ? 'photo.badType' : 'photo.readFail';
+      toast(t(key));
+      return null;
+    }
+    return ready.dataUrl;
+  }
+
+  /* kept for older callers: same promise, one shape */
   function shrinkImage(file, max) {
-    return new Promise(resolve => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const s = Math.min(1, max / Math.max(img.width, img.height));
-          const c = U.canvas(Math.round(img.width * s), Math.round(img.height * s));
-          const x = c.getContext('2d');
-          x.drawImage(img, 0, 0, c.width, c.height);
-          try { resolve(c.toDataURL('image/jpeg', 0.84)); } catch (err) { resolve(reader.result); }
-        };
-        img.onerror = () => resolve(reader.result);
-        img.src = reader.result;
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    });
+    return preparePhoto(file, { max: max || 640, prefix: 'paw' });
   }
 
   function initPreview() {
@@ -4529,11 +4704,12 @@
     const pos = [Zn.x + (Math.random() - 0.5) * 9, Zn.z + (Math.random() - 0.5) * 9];
     const dog = {
       id, name, nameKo: '', species: sp.id, breed: regState.breed, fur: fur.hex, shade: fur.shade,
-      date: $('#regDate').value, letter: ($('#regLetter').value || '').trim(),
-      habit: ($('#regHabit').value || '').trim(), birth: ($('#regBirth').value || ''),
+      date: $('#regDate').value, letter: maskBeforeSave(($('#regLetter').value || '').trim()),
+      habit: maskBeforeSave(($('#regHabit').value || '').trim()), birth: ($('#regBirth').value || ''),
       traits: regState.traits.slice(),
       photo: regState.photo, custom: true, demo: false, cloud: false, pos, energy: 0.9, seed: Math.random() * 100,
       guardian: regState.guardian, memorial: regState.memorial, visibility: regState.visibility,
+      photoVis: { portrait: regState.photoVis === 'private' ? 'private' : 'public' },
       outfit: outfitFor(id), zone: sp.zone,
       hall: hallSpaceLeft(regState.hall) > 0 ? regState.hall : firstHallWithSpace()
     };
@@ -4557,6 +4733,7 @@
       sanctuary.setFrameStyle(N, regDecor.frameStyle);
       sanctuary.setUrnStyle(N, regDecor.urnStyle);
       sanctuary.applyDecor(N, regDecor.items);
+      applyPhotoVisibility(N, dog);
     }
     if (dog.memorial !== 'niche') {
       meadow.zones.plantTree(dog);
@@ -4570,7 +4747,7 @@
     savePrefs();
     renderHallBar();
     if (cloudOn()) {
-      RH.Cloud.saveMemorial(dog, { photoDataUrl: regState.photo, lang: state.lang }).then(row => {
+      RH.Cloud.saveMemorial(dog, { photoDataUrl: regState.photo, photoVisibility: dog.photoVis.portrait, lang: state.lang }).then(row => {
         if (row && row.id) {
           dog.remoteId = row.id;
           dog.userToken = row.user_token || RH.Cloud.userToken;
@@ -4928,6 +5105,41 @@
     return false;
   }
 
+  /* ---------- who may see a photo ----------
+     one answer per photo, not one per place:
+       portrait · 아이 사진   → 공개가 기본 (추모관에 걸리는 사진)
+       family   · 가족사진   → 비공개가 기본 (사람이 나온 사진, 2026-12-05)
+       memory   · 추억 사진 → 공개가 기본
+     비공개 사진은 보호자에게만 보이고, 언덕·추모당·온기 정원 어디에도 그리지 않는다. */
+  const PHOTO_KINDS = ['portrait', 'family', 'memory'];
+
+  function defaultPhotoVis(kind) { return kind === 'family' ? 'private' : 'public'; }
+
+  function photoVisOf(dog, kind) {
+    const v = dog && dog.photoVis && dog.photoVis[kind];
+    if (v === 'private' || v === 'public') return v;
+    return defaultPhotoVis(kind);
+  }
+
+  function canSeePhoto(dog, kind) {
+    return photoVisOf(dog, kind) === 'public' || isOwnerOf(dog);
+  }
+
+  function setPhotoVis(dog, kind, v) {
+    if (!dog || PHOTO_KINDS.indexOf(kind) < 0) return;
+    const next = v === 'private' ? 'private' : 'public';
+    dog.photoVis = Object.assign({}, dog.photoVis || {});
+    dog.photoVis[kind] = next;
+    if (dog.custom) saveDogs();
+    if (cloudOn() && dog.remoteId && RH.Cloud.setPhotoVisibility) {
+      RH.Cloud.setPhotoVisibility(dog.remoteId, kind, next).catch(e => cloudWarn('setPhotoVisibility', e));
+    }
+    renderNichePanel();
+    const N = nicheOf(dog.id);
+    if (N) applyPhotoVisibility(N, dog);
+    toast(t('pvis.changed', { k: t('pvis.' + kind), v: t('pvis.' + next) }));
+  }
+
   function setDogVisibility(dog, v) {
     if (!dog) return 'public';
     if (VIS_VALUES.indexOf(v) < 0) v = 'public';
@@ -5036,6 +5248,7 @@
   function relayAdd(id, who, note, opts) {
     const dog = dogById(id);
     if (!dog) return { ok: false, reason: 'missing' };
+    note = note ? maskBeforeSave(note) : note;
     const p = relayFor(id), d = relayToday(id);
     if (who === 'owner') {
       if (d.owner) return { ok: false, reason: 'today' };
@@ -5746,7 +5959,8 @@
     const dog = dogById(state.mailboxDogId);
     if (!dog) { toast(t('mb.needTarget')); return false; }
     const input = $('#mbInput');
-    const text = ((input && input.value) || '').replace(/\s+/g, ' ').trim().slice(0, LETTER_MAX);
+    const raw = ((input && input.value) || '').replace(/\s+/g, ' ').trim().slice(0, LETTER_MAX);
+    const text = maskBeforeSave(raw);
     const verdict = validateLetter(text);
     if (verdict !== 'ok') {
       toast(t(verdict === 'short' ? 'mb.tooShort' : 'mb.blocked'));
