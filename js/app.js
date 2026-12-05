@@ -1134,7 +1134,7 @@
       const albumRows = (d.photos || []).filter(p => (p.kind || '') === 'album' || Number(p.slot_idx) >= 3);
       if (albumRows.length) {
         state.album[d.id] = albumRows.map(p => ({
-          id: p.id, remoteId: p.id, src: RH.Cloud.publicUrl(p.storage_path),
+          id: p.id, remoteId: p.id, src: RH.Cloud.photoUrl(p),
           date: p.taken_on || '', memo: p.caption || '',
           t: p.created_at ? Date.parse(p.created_at) : Date.now()
         }));
@@ -3833,13 +3833,28 @@
       vis.title = t('pvis.' + (p.visibility === 'private' ? 'private' : 'public'));
       vis.setAttribute('aria-label', vis.title);
       vis.addEventListener('click', () => {
-        p.visibility = p.visibility === 'private' ? 'public' : 'private';
-        saveAlbum(); renderAlbum();
         const at = photos.indexOf(p);
-        if (cloudOn() && dog && dog.remoteId) {
-          RH.Cloud.setPhotoVisibility(dog.remoteId, 'album', p.visibility, 3 + at).catch(() => {});
+        const was = p.visibility === 'private' ? 'private' : 'public';
+        const next = was === 'private' ? 'public' : 'private';
+        p.visibility = next;
+        saveAlbum(); renderAlbum();
+        if (!(cloudOn() && dog && dog.remoteId)) {
+          toast(t('pvis.changed', { k: t('pvis.memory'), v: t('pvis.' + next) }));
+          return;
         }
-        toast(t('pvis.changed', { k: t('pvis.memory'), v: t('pvis.' + p.visibility) }));
+        /* the file moves with the answer; put the photo back if it could not */
+        RH.Cloud.setPhotoVisibility(dog.remoteId, 'album', next, 3 + at).then(res => {
+          if (!res) {
+            p.visibility = was; saveAlbum(); renderAlbum();
+            toast(t('pvis.failed'));
+            return;
+          }
+          if (res.url) { p.src = res.url; saveAlbum(); renderAlbum(); }
+          toast(t('pvis.changed', { k: t('pvis.memory'), v: t('pvis.' + next) }));
+        }).catch(() => {
+          p.visibility = was; saveAlbum(); renderAlbum();
+          toast(t('pvis.failed'));
+        });
       });
       fig.appendChild(vis);
       grid.appendChild(fig);
@@ -5135,17 +5150,45 @@
 
   function setPhotoVis(dog, kind, v) {
     if (!dog || PHOTO_KINDS.indexOf(kind) < 0) return;
+    const was = photoVisOf(dog, kind);
     const next = v === 'private' ? 'private' : 'public';
+    if (next === was) return;
+    paintPhotoVis(dog, kind, next);
+    if (!cloudOn() || !dog.remoteId || !RH.Cloud.setPhotoVisibility) {
+      toast(t('pvis.changed', { k: t('pvis.' + kind), v: t('pvis.' + next) }));
+      return;
+    }
+    /* the file moves with the answer (public bucket ↔ private bucket).
+       If it could not move, the chip goes back and we say so — a chip that
+       says 'private' while the file is still public would be a lie. */
+    RH.Cloud.setPhotoVisibility(dog.remoteId, kind, next).then(res => {
+      if (!res) {
+        paintPhotoVis(dog, kind, was);
+        toast(t('pvis.failed'));
+        return;
+      }
+      if (res.url) {
+        const field = { portrait: 'photo', family: 'familyPhoto', memory: 'memoryPhoto' }[kind];
+        if (field) dog[field] = res.url;
+        const N = nicheOf(dog.id);
+        if (N) applyPhotoVisibility(N, dog);
+        renderNichePanel();
+      }
+      toast(t('pvis.changed', { k: t('pvis.' + kind), v: t('pvis.' + next) }));
+    }).catch(e => {
+      cloudWarn('setPhotoVisibility', e);
+      paintPhotoVis(dog, kind, was);
+      toast(t('pvis.failed'));
+    });
+  }
+
+  function paintPhotoVis(dog, kind, next) {
     dog.photoVis = Object.assign({}, dog.photoVis || {});
     dog.photoVis[kind] = next;
     if (dog.custom) saveDogs();
-    if (cloudOn() && dog.remoteId && RH.Cloud.setPhotoVisibility) {
-      RH.Cloud.setPhotoVisibility(dog.remoteId, kind, next).catch(e => cloudWarn('setPhotoVisibility', e));
-    }
     renderNichePanel();
     const N = nicheOf(dog.id);
     if (N) applyPhotoVisibility(N, dog);
-    toast(t('pvis.changed', { k: t('pvis.' + kind), v: t('pvis.' + next) }));
   }
 
   function setDogVisibility(dog, v) {

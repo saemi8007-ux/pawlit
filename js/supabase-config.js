@@ -18,6 +18,10 @@ window.PAWLIT_CLOUD = {
   SUPABASE_URL: 'https://siibcgujigrlatgrwxad.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpaWJjZ3VqaWdybGF0Z3J3eGFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NzI3MjUsImV4cCI6MjExMjA0ODcyNX0.sL9hi5kf1sai9BjNuOtvOiKH0GcJ8fujXvYrJDjquhQ',
   STORAGE_BUCKET: 'memorial-photos',
+  /* 비공개·가족 사진이 사는 비공개 버킷 (supabase-photo-buckets.sql).
+     이 버킷의 파일은 소유자만 열 수 있고, 화면에는 60분짜리 서명 URL로만
+     보입니다. 두 버킷 이름을 바꾸면 SQL의 정책도 함께 바꿔야 합니다. */
+  STORAGE_BUCKET_PRIVATE: 'memorial-photos-private',
 
   /* the public contact address shown in the support sheet */
   SUPPORT_EMAIL: 'saemi8007@gmail.com',

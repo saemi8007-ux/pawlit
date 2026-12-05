@@ -30,7 +30,9 @@
      RH.Cloud.countCandles(memorialId)       → number
      RH.Cloud.saveMemorial(dog, {photo})     → row
      RH.Cloud.updateMemorial(remoteId, patch)
-     RH.Cloud.uploadPhoto({memorialId, kind, dataUrl, caption, takenOn})
+     RH.Cloud.uploadPhoto({memorialId, kind, dataUrl, caption, takenOn, visibility})
+     RH.Cloud.setPhotoVisibility(memorialId, kind, visibility, slotIdx) → {visibility, url} | null
+     RH.Cloud.photoUrl(photoRow)             → public URL, or a 60-min signed URL
      RH.Cloud.addNote({memorialId, surface, authorLabel, message, parentId})
      RH.Cloud.loadLetters({memorialId, limit})   → rows    (v8 · 마음 우체통)
      RH.Cloud.addLetter({memorialId, message})   → { id }  (v8 · 이름 없이)
@@ -64,6 +66,12 @@
   };
 
   const PHOTO_SLOTS = { portrait: 0, family: 1, memory: 2, album: 3 };
+  /* 사진은 두 버킷으로 나뉘어 있습니다 (supabase-photo-buckets.sql).
+       공개 사진  → memorial-photos          (공개 버킷, 지금까지와 같음)
+       가족·비공개 → memorial-photos-private (비공개 버킷, 소유자만 · 서명 URL)
+     서명 URL 은 짧게 삽니다: 60분. */
+  const PRIVATE_BUCKET = 'memorial-photos-private';
+  const SIGN_SECONDS = 3600;
   const PAW_KINDS = ['note', 'flower', 'water', 'pet', 'visit', 'relay', 'share', 'shareNote'];
 
   function nowISO() { return new Date().toISOString(); }
@@ -130,6 +138,9 @@
     url: '',
     key: '',
     bucket: 'memorial-photos',
+    privateBucket: PRIVATE_BUCKET,
+    /* signed URL cache for private photos: path → {url, until} */
+    _photoSign: {},
     support: '',
     cfg: {},
     userToken: '',
@@ -160,6 +171,7 @@
       this.url = String(cfg.SUPABASE_URL || '').trim().replace(/\/+$/, '');
       this.key = String(cfg.SUPABASE_ANON_KEY || '').trim();
       this.bucket = String(cfg.STORAGE_BUCKET || 'memorial-photos').trim() || 'memorial-photos';
+      this.privateBucket = String(cfg.STORAGE_BUCKET_PRIVATE || PRIVATE_BUCKET).trim() || PRIVATE_BUCKET;
       this.support = String(cfg.SUPPORT_EMAIL || (RH.BRAND && RH.BRAND.support) || '').trim();
       this.photoMax = Number(cfg.PHOTO_MAX_PX) || 600;
       this.photoQuality = Number(cfg.PHOTO_QUALITY) || 0.82;
@@ -299,17 +311,105 @@
       return this._parse(res, 'POST');
     },
 
-    publicUrl(path) {
+    publicUrl(path, bucket) {
       if (!path) return '';
       if (/^https?:\/\//.test(path) || /^data:/.test(path)) return path;
-      return this.url + '/storage/v1/object/public/' + this.bucket + '/' + String(path).replace(/^\/+/, '');
+      const b = bucket || this.bucket;
+      return this.url + '/storage/v1/object/public/' + b + '/' + String(path).replace(/^\/+/, '');
     },
 
-    async storageUpload(path, blob, contentType) {
+    /* ------------------------------------------------- private photo urls
+       A public photo lives in the public bucket and has a plain URL.
+       A family/private photo lives in the private bucket: nobody gets a URL
+       except its owner, and then only a signed URL that expires (60 min).
+       The bucket comes from the row (storage_bucket); rows written before
+       the split fall back to their visibility. */
+    photoBucket(p) {
+      if (!p) return this.bucket;
+      const b = p.storage_bucket;
+      if (b === this.bucket || b === this.privateBucket) return b;
+      return p.visibility === 'private' ? this.privateBucket : this.bucket;
+    },
+
+    photoUrl(p) {
+      if (!p || !p.storage_path) return '';
+      if (this.photoBucket(p) !== this.privateBucket) return this.publicUrl(p.storage_path, this.bucket);
+      const hit = this._photoSign && this._photoSign[p.storage_path];
+      if (hit && hit.url && hit.until > Date.now()) return hit.url;
+      return p._signedUrl || '';
+    },
+
+    /* one signed URL, for a single private file (60 min by default) */
+    async signedUrl(path, bucket, expiresIn) {
+      this._guard();
+      if (!path) return '';
+      await this.ensureSession();
+      const b = bucket || this.privateBucket;
+      const clean = String(path).replace(/^\/+/, '');
+      const res = await this._fetch(this.url + '/storage/v1/object/sign/' + b + '/' + clean, {
+        method: 'POST',
+        headers: this._headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ expiresIn: Math.max(60, Number(expiresIn) || SIGN_SECONDS) })
+      });
+      const data = await this._parse(res, 'POST');
+      const su = data && data.signedURL ? String(data.signedURL) : '';
+      if (!su) return '';
+      return /^https?:\/\//.test(su) ? su : this.url + '/storage/v1' + su;
+    },
+
+    /* many signed URLs in one request — the private bucket only */
+    async signPhotoPaths(paths) {
+      const list = (paths || []).map(p => String(p).replace(/^\/+/, '')).filter(Boolean);
+      const out = {};
+      if (!list.length) return out;
       this._guard();
       await this.ensureSession();
+      const res = await this._fetch(this.url + '/storage/v1/object/sign/' + this.privateBucket, {
+        method: 'POST',
+        headers: this._headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ expiresIn: SIGN_SECONDS, paths: list })
+      });
+      const data = await this._parse(res, 'POST');
+      (Array.isArray(data) ? data : []).forEach(item => {
+        if (!item || item.error || !item.signedURL || !item.path) return;
+        const su = String(item.signedURL);
+        out[String(item.path).replace(/^\/+/, '')] = /^https?:\/\//.test(su) ? su : this.url + '/storage/v1' + su;
+      });
+      return out;
+    },
+
+    /* after photos load: sign every private path that needs it (one request) */
+    async signPrivatePhotos(rows) {
+      const list = (rows || []).filter(p => p && p.storage_path && this.photoBucket(p) === this.privateBucket);
+      if (!list.length) return rows;
+      const now = Date.now();
+      this._photoSign = this._photoSign || {};
+      const need = [];
+      list.forEach(p => {
+        const hit = this._photoSign[p.storage_path];
+        if (hit && hit.url && hit.until - now > 5 * 60 * 1000) { p._signedUrl = hit.url; return; }
+        if (need.indexOf(p.storage_path) < 0) need.push(p.storage_path);
+      });
+      if (need.length) {
+        let map = {};
+        try { map = await this.signPhotoPaths(need); } catch (e) { this.lastError = e; }
+        Object.keys(map).forEach(path => {
+          this._photoSign[path] = { url: map[path], until: now + SIGN_SECONDS * 1000 };
+        });
+        list.forEach(p => {
+          const hit = this._photoSign[p.storage_path];
+          if (hit && hit.url) p._signedUrl = hit.url;
+        });
+      }
+      return rows;
+    },
+
+    async storageUpload(path, blob, contentType, bucket) {
+      this._guard();
+      await this.ensureSession();
+      const b = bucket || this.bucket;
       const clean = String(path).replace(/^\/+/, '');
-      const res = await this._fetch(this.url + '/storage/v1/object/' + this.bucket + '/' + clean, {
+      const res = await this._fetch(this.url + '/storage/v1/object/' + b + '/' + clean, {
         method: 'POST',
         headers: this._headers({
           'Content-Type': contentType || 'image/jpeg',
@@ -321,13 +421,27 @@
       return this._parse(res, 'POST');
     },
 
-    async storageRemove(path) {
-      if (!path) return null;
-      return this._fetch(this.url + '/storage/v1/object/' + this.bucket, {
-        method: 'DELETE',
-        headers: this._headers({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ prefixes: [String(path).replace(/^\/+/, '')] })
-      }).then(r => this._parse(r, 'DELETE')).catch(() => null);
+    /* true when the file is gone; false when the request did not remove it */
+    async storageRemove(path, bucket) {
+      if (!path) return true;
+      try {
+        const res = await this._fetch(this.url + '/storage/v1/object/' + (bucket || this.bucket), {
+          method: 'DELETE',
+          headers: this._headers({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ prefixes: [String(path).replace(/^\/+/, '')] })
+        });
+        if (!res.ok) {
+          const text = await res.text().catch(() => '');
+          let body = null;
+          try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
+          this.lastError = new CloudError((body && (body.message || body.error)) || ('HTTP ' + res.status), res.status, body);
+          return false;
+        }
+        return true;
+      } catch (e) {
+        this.lastError = e;
+        return false;
+      }
     },
 
     /* ---------------------------------------------------------- reads */
@@ -355,6 +469,9 @@
       const total = Array.isArray(paws) && paws[0] ? Number(paws[0].total_paws) : null;
       out.pawTotal = Number.isFinite(total) ? total : null;
       this._pawTotal = out.pawTotal;
+      /* 비공개 사진은 소유자에게만 행이 내려옵니다. 그 행에 60분짜리
+         서명 URL을 붙여 둡니다 (한 번의 요청으로 모아서). */
+      try { await this.signPrivatePhotos(out.photos); } catch (e) { this.lastError = e; }
       return out;
     },
 
@@ -553,62 +670,157 @@
       const stamp = (window.RH && RH.Privacy && RH.Privacy.nameFor) ? RH.Privacy.nameFor(kind) : (kind + '-' + Math.random().toString(36).slice(2, 10) + '.jpg');
       const path = o.memorialId + '/' + stamp;
       const vis = o.visibility === 'private' ? 'private' : 'public';
+      /* the bucket is chosen by who may see it, before anything is written */
+      const bucket = vis === 'private' ? this.privateBucket : this.bucket;
       const row = {
         id: id,
         memorial_id: o.memorialId,
         slot_idx: slot,
         kind: kind,
         storage_path: path,
+        storage_bucket: bucket,
         caption: o.caption ? String(o.caption).slice(0, 140) : null,
         taken_on: o.takenOn || null
       };
       try {
-        await this.storageUpload(path, blob, 'image/jpeg');
-        try {
-          await this.rest('memorial_photos', {
-            method: 'POST',
-            query: { on_conflict: 'memorial_id,slot_idx' },
-            body: Object.assign({ visibility: vis }, row),
-            prefer: 'resolution=merge-duplicates,return=minimal'
-          });
-        } catch (e) {
-          /* the photo-visibility SQL has not been run yet: keep the photo,
-             the row stays public exactly as before */
-          const msg = String(e && e.message || '');
-          if (!/visibility/i.test(msg)) throw e;
-          this.photoVisibilityColumn = false;
-          await this.rest('memorial_photos', {
-            method: 'POST',
-            query: { on_conflict: 'memorial_id,slot_idx' },
-            body: row,
-            prefer: 'resolution=merge-duplicates,return=minimal'
-          });
-        }
+        await this.storageUpload(path, blob, 'image/jpeg', bucket);
       } catch (e) {
         this.lastError = e;
         return null;
       }
-      return { id: id, path: path, url: this.publicUrl(path), slotIdx: slot, kind: kind, visibility: vis };
+      try {
+        const body = Object.assign({ visibility: vis }, row);
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            await this.rest('memorial_photos', {
+              method: 'POST',
+              query: { on_conflict: 'memorial_id,slot_idx' },
+              body: body,
+              prefer: 'resolution=merge-duplicates,return=minimal'
+            });
+            break;
+          } catch (e) {
+            /* an older database without one of the new columns: keep the photo,
+               retry without the missing column (same behaviour as before) */
+            const msg = String(e && e.message || '');
+            if (body.storage_bucket !== undefined && /storage_bucket/i.test(msg)) { delete body.storage_bucket; continue; }
+            if (body.visibility !== undefined && /visibility/i.test(msg)) { this.photoVisibilityColumn = false; delete body.visibility; continue; }
+            throw e;
+          }
+        }
+      } catch (e) {
+        /* a file with no row would be invisible forever: take it back out */
+        this.lastError = e;
+        await this.storageRemove(path, bucket);
+        return null;
+      }
+      let url = '';
+      if (vis === 'private') url = await this.signedUrl(path, bucket).catch(() => '');
+      else url = this.publicUrl(path, bucket);
+      return { id: id, path: path, bucket: bucket, url: url, slotIdx: slot, kind: kind, visibility: vis };
     },
 
-    /* who may see one photo — the row, and (once the bucket is private) the file */
+    /* who may see one photo — the row AND the file.
+       A change of answer moves the file: download → upload to the other
+       bucket → update the row → remove the original. If any step fails we
+       put everything back the way it was and return null, so the caller can
+       tell the guardian instead of showing an answer that is not kept. */
     async setPhotoVisibility(memorialId, kind, visibility, slotIdx) {
       if (!this.configured || !memorialId) return null;
       const k = PHOTO_SLOTS[kind] === undefined ? 'portrait' : kind;
       const slot = slotIdx === undefined || slotIdx === null ? PHOTO_SLOTS[k] : Number(slotIdx);
       const v = visibility === 'private' ? 'private' : 'public';
+      let row = null;
       try {
-        await this.rest('memorial_photos', {
-          method: 'PATCH',
-          query: { memorial_id: 'eq.' + memorialId, slot_idx: 'eq.' + slot },
-          body: { visibility: v },
-          prefer: 'return=minimal'
+        const rows = await this.rest('memorial_photos', {
+          query: { select: 'id,storage_path,visibility,storage_bucket', memorial_id: 'eq.' + memorialId, slot_idx: 'eq.' + slot, limit: 1 }
         });
-        return v;
+        row = Array.isArray(rows) && rows[0] ? rows[0] : null;
       } catch (e) {
         this.lastError = e;
         return null;
       }
+      if (!row) return { visibility: v, url: '' };
+
+      const from = this.photoBucket(row);
+      const to = v === 'private' ? this.privateBucket : this.bucket;
+      const path = row.storage_path;
+      if (!path || from === to) {
+        try {
+          const patch = { visibility: v, storage_bucket: to };
+          if (path) patch.storage_path = path;
+          await this._patchPhoto(row.id, patch);
+          const url = !path ? '' : (v === 'private'
+            ? await this.signedUrl(path, to).catch(() => '')
+            : this.publicUrl(path, to));
+          if (v !== 'private' && path) delete this._photoSign[path];
+          return { visibility: v, url: url };
+        } catch (e) {
+          this.lastError = e;
+          return null;
+        }
+      }
+
+      let uploaded = false;
+      let patched = false;
+      try {
+        const src = await this.signedUrl(path, from, 120);
+        if (!src) throw new CloudError('사진을 내려받지 못했어요.', 0, null);
+        const dl = await this._fetch(src, {});
+        if (!dl.ok) throw new CloudError('사진을 내려받지 못했어요.', dl.status, null);
+        const blob = await dl.blob();
+        if (!blob || !blob.size) throw new CloudError('사진이 비어 있어요.', 0, null);
+        await this.storageUpload(path, blob, blob.type || 'image/jpeg', to);
+        uploaded = true;
+        await this._patchPhoto(row.id, { visibility: v, storage_path: path, storage_bucket: to });
+        patched = true;
+        const removed = await this.storageRemove(path, from);
+        if (!removed) {
+          /* the original copy is still there (and, going private, still in the
+             public bucket): go back to the old answer rather than leave a
+             private photo readable at its old public path */
+          await this._patchPhoto(row.id, { visibility: row.visibility, storage_path: path, storage_bucket: from });
+          patched = false;
+          await this.storageRemove(path, to);
+          uploaded = false;
+          throw new CloudError('원본 사진을 지우지 못해 이전 상태로 되돌렸어요.', 0, null);
+        }
+        if (v !== 'private') delete this._photoSign[path];
+        const url = v === 'private'
+          ? await this.signedUrl(path, to).catch(() => '')
+          : this.publicUrl(path, to);
+        return { visibility: v, url: url };
+      } catch (e) {
+        if (patched) {
+          try { await this._patchPhoto(row.id, { visibility: row.visibility, storage_path: path, storage_bucket: from }); } catch (e2) {}
+        }
+        if (uploaded) { try { await this.storageRemove(path, to); } catch (e2) {} }
+        this.lastError = e;
+        return null;
+      }
+    },
+
+    /* update one photo row; if the database has not had the new column yet,
+       retry without it instead of failing the whole change */
+    async _patchPhoto(id, body) {
+      if (!id) return null;
+      const b = Object.assign({}, body);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          return await this.rest('memorial_photos', {
+            method: 'PATCH',
+            query: { id: 'eq.' + id },
+            body: b,
+            prefer: 'return=minimal'
+          });
+        } catch (e) {
+          const msg = String(e && e.message || '');
+          if (b.storage_bucket !== undefined && /storage_bucket/i.test(msg)) { delete b.storage_bucket; continue; }
+          if (b.visibility !== undefined && /visibility/i.test(msg)) { delete b.visibility; continue; }
+          throw e;
+        }
+      }
+      throw new CloudError('사진 정보를 저장하지 못했어요.', 0, null);
     },
 
     /* 계정 삭제 — the rows and the files leave now, not in thirty days.
@@ -630,10 +842,10 @@
       } catch (e) { out.errors.push('read'); }
       if (mineIds.length) {
         try {
-          const photos = await this.rest('memorial_photos', { query: { select: 'id,memorial_id,storage_path' } }).catch(() => []);
+          const photos = await this.rest('memorial_photos', { query: { select: 'id,memorial_id,storage_path,visibility,storage_bucket' } }).catch(() => []);
           for (const p of (Array.isArray(photos) ? photos : [])) {
             if (mineIds.indexOf(p.memorial_id) < 0 || !p.storage_path) continue;
-            await this.storageRemove(p.storage_path);
+            await this.storageRemove(p.storage_path, this.photoBucket(p));
             out.storage += 1;
           }
         } catch (e) { out.errors.push('storage'); }
@@ -665,11 +877,17 @@
 
     async deletePhoto(photo) {
       if (!this.configured || !photo) return null;
-      const id = photo.id || photo;
+      let row = photo;
+      if (typeof photo === 'string') row = null;
       try {
+        if (!row) {
+          const rows = await this.rest('memorial_photos', { query: { select: 'id,storage_path,visibility,storage_bucket', id: 'eq.' + photo, limit: 1 } });
+          row = Array.isArray(rows) && rows[0] ? rows[0] : null;
+        }
+        const id = (row && row.id) || photo;
         await this.rest('memorial_photos', { method: 'DELETE', query: { id: 'eq.' + id } });
       } catch (e) { this.lastError = e; }
-      if (photo.storage_path) await this.storageRemove(photo.storage_path);
+      if (row && row.storage_path) await this.storageRemove(row.storage_path, this.photoBucket(row));
       return true;
     },
 
@@ -1402,9 +1620,9 @@
         hall: (RH.hallKey ? RH.hallKey(row.hall) : (row.hall || 'hall1')),
         seed: Number(row.seed) || 7,
         energy: 0.9,
-        photo: openPhoto(portrait) ? this.publicUrl(portrait.storage_path) : null,
-        familyPhoto: openPhoto(family) ? this.publicUrl(family.storage_path) : '',
-        memoryPhoto: openPhoto(memory) ? this.publicUrl(memory.storage_path) : '',
+        photo: openPhoto(portrait) ? this.photoUrl(portrait) : null,
+        familyPhoto: openPhoto(family) ? this.photoUrl(family) : '',
+        memoryPhoto: openPhoto(memory) ? this.photoUrl(memory) : '',
         photoVis: { portrait: visOf(portrait), family: visOf(family), memory: visOf(memory) },
         frameStyle: row.frame_style || 'wood',
         urnStyle: row.urn_color || 'cream',
