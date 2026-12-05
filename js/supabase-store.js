@@ -413,7 +413,10 @@
         method: 'POST',
         headers: this._headers({
           'Content-Type': contentType || 'image/jpeg',
-          'cache-control': 'max-age=31536000',
+          /* a public copy must not sit in a CDN cache for a year: if the
+             guardian makes it private later, the file is deleted, but a
+             cached copy could still answer its old URL. Ten minutes instead. */
+          'cache-control': 'max-age=600',
           'x-upsert': 'true'
         }),
         body: blob
