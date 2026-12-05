@@ -103,3 +103,9 @@ footer.legal-foot a:hover { border-bottom: 1px solid var(--ink-3); }
   h1 { font-size: 25px; }
   .wrap { padding: 0 18px 64px; }
 }
+
+.license-text {
+  margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; overflow-x: auto;
+  background: rgba(255,255,255,0.72); border: 1px solid var(--line);
+  font-size: 11.5px; line-height: 1.6; color: var(--ink-2); white-space: pre-wrap;
+}
