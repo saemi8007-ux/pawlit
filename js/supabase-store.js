@@ -1592,7 +1592,10 @@
          its file is handed to anyone else's browser (2026-12-05) */
       const ownRow = { cloud: true, ownerId: row.owner_id || null, ownerHash: row.user_token || null };
       const mineDog = this.isMine(ownRow);
-      const visOf = p => (p && p.visibility === 'private') ? 'private' : 'public';
+      /* no photo yet is not 'public': the chip and the next upload follow the
+         kind's default (family → private), so a guardian photo never lands in
+         the public bucket by accident */
+      const visOf = p => (p ? (p.visibility === 'private' ? 'private' : 'public') : null);
       const openPhoto = p => !!p && (visOf(p) !== 'private' || mineDog);
       const hab = RH.decodeHabit ? RH.decodeHabit(row.habit) : { habit: row.habit || '', traits: [] };
       const dog = {
