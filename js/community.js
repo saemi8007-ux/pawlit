@@ -338,7 +338,7 @@
     meta.textContent = relTime(timeOf(p)) + (p.minePost ? ' · ' + t('share.mine') : '');
     who.appendChild(nm);
     who.appendChild(meta);
-    who.appendChild(reportButton('post', p.id, p));
+    who.appendChild(askButton('post', p.id, p));
     head.appendChild(av);
     head.appendChild(who);
 
@@ -450,119 +450,196 @@
     row.appendChild(who);
     row.appendChild(body);
     row.appendChild(meta);
-    row.appendChild(reportButton('comment', c.remoteId || c.id, post));
+    row.appendChild(askButton('comment', c.remoteId || c.id, post));
     return row;
   }
 
-  /* ---------- 신고 (정보통신망법 · 2026-12-05) -------------------
-     Every story and every comment carries one small word: 신고. Picking a
-     reason sends it to the operator — into community_reports when that table
-     exists, and by a prepared mail otherwise, so a report is never lost
-     because a SQL file has not been run yet. The content is hidden for the
-     person who reported it at once; the operator's decision follows within
-     the day, as the terms promise. */
-  const REPORT_REASONS = [
-    ['privacy', 'share.report.privacy'],
-    ['abuse', 'share.report.abuse'],
-    ['photo', 'share.report.photo'],
-    ['other', 'share.report.other']
-  ];
+  /* ---------- 알려주세요 (1:1 문의 · 2026-12-05) -------------------
+     The word '신고' is not used anywhere. Beside every story and comment
+     there is one small link: 알려주세요. It opens a one-box enquiry: what is
+     uncomfortable, in one or two lines, and an email only if the person
+     wants an answer.
 
-  function reportButton(kind, targetId, post) {
+     접수
+       · content goes to the reports table (supabase-reports.sql)
+       · the device token's hash is the only identity kept
+       · one device may leave three a day; the same story counts once
+     메일
+       · only two cases wake the operator by mail — a line about personal
+         information, or a request to take something down. Everything else
+         waits in the table.
+     ─────────────────────────────────────────────────────────────── */
+  const ASK_KEY = 'rh.ask.v1';
+  const ASK_DAILY = 3;
+
+  function askLog() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(ASK_KEY) || 'null');
+      const today = new Date().toISOString().slice(0, 10);
+      if (!raw || raw.day !== today) return { day: today, items: [] };
+      return { day: raw.day, items: Array.isArray(raw.items) ? raw.items : [] };
+    } catch (e) { return { day: new Date().toISOString().slice(0, 10), items: [] }; }
+  }
+
+  function askSave(log) {
+    try { localStorage.setItem(ASK_KEY, JSON.stringify(log)); } catch (e) {}
+  }
+
+  function askButton(kind, targetId, post) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'sp-report';
-    b.textContent = t('share.report');
-    b.setAttribute('aria-label', t('share.report.aria'));
+    b.className = 'sp-ask';
+    b.textContent = t('share.ask.link');
+    b.setAttribute('aria-label', t('share.ask.aria'));
     b.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
-      openReportPanel(b, kind, targetId, post);
+      openAsk(kind, targetId, post);
     });
     return b;
   }
 
-  function openReportPanel(anchor, kind, targetId, post) {
-    const old = document.getElementById('sp-report-panel');
-    if (old) old.remove();
-    const panel = document.createElement('div');
-    panel.className = 'sp-report-panel';
-    panel.id = 'sp-report-panel';
-    panel.setAttribute('role', 'group');
-    panel.setAttribute('aria-label', t('share.report.title'));
-    const line = document.createElement('p');
-    line.textContent = t('share.report.title');
-    panel.appendChild(line);
-    const row = document.createElement('div');
-    row.className = 'sp-report-reasons';
-    REPORT_REASONS.forEach(([key, label]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.reason = key;
-      b.textContent = t(label);
-      b.addEventListener('click', () => fileReport(panel, kind, targetId, key, post));
-      row.appendChild(b);
-    });
-    panel.appendChild(row);
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'sp-report-cancel';
-    cancel.textContent = t('share.report.cancel');
-    cancel.addEventListener('click', () => panel.remove());
-    panel.appendChild(cancel);
-    anchor.insertAdjacentElement('afterend', panel);
+  function askModal() {
+    let el = document.getElementById('mAsk');
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'modal';
+    el.id = 'mAsk';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'askTitle');
+    el.innerHTML = [
+      '<div class="sheet ask-sheet">',
+      '  <button class="sheet-x" type="button" data-ask-close aria-label="close">✕</button>',
+      '  <header class="ask-head">',
+      '    <span class="ask-eyebrow" aria-hidden="true">🕊</span>',
+      '    <h2 id="askTitle"></h2>',
+      '    <p data-ask-sub></p>',
+      '  </header>',
+      '  <label class="ask-field">',
+      '    <span data-ask-label></span>',
+      '    <textarea data-ask-body rows="3" maxlength="500"></textarea>',
+      '  </label>',
+      '  <label class="ask-field">',
+      '    <span data-ask-email-label></span>',
+      '    <input type="email" data-ask-email inputmode="email" autocomplete="email" maxlength="120" />',
+      '  </label>',
+      '  <p class="ask-status" data-ask-status role="status"></p>',
+      '  <div class="ask-acts">',
+      '    <button type="button" class="btn-quiet" data-ask-close></button>',
+      '    <button type="button" class="btn-primary" data-ask-send></button>',
+      '  </div>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(el);
+    el.addEventListener('click', e => { if (e.target === el) closeAsk(); });
+    return el;
   }
 
-  async function fileReport(panel, kind, targetId, reason, post) {
-    post = post || findPost(targetId);
-    const bodyText = String((post && post.text) || '').slice(0, 160);
-    const author = String((post && post.name) || '').slice(0, 26);
+  function openAsk(kind, targetId, post) {
+    const log = askLog();
+    const key = (kind === 'comment' ? 'c:' : 'p:') + String(targetId);
+    const el = askModal();
+    const body = el.querySelector('[data-ask-body]');
+    const email = el.querySelector('[data-ask-email]');
+    const status = el.querySelector('[data-ask-status]');
+    const send = el.querySelector('[data-ask-send]');
+    const limit = log.items.length >= ASK_DAILY;
+    const already = log.items.indexOf(key) >= 0;
+    el.querySelector('#askTitle').textContent = t('share.ask.title');
+    el.querySelector('[data-ask-sub]').textContent = limit
+      ? t('share.ask.limit')
+      : (already ? t('share.ask.already') : t('share.ask.sub'));
+    el.querySelector('[data-ask-label]').textContent = t('share.ask.label');
+    el.querySelector('[data-ask-email-label]').textContent = t('share.ask.emailLabel');
+    body.placeholder = t('share.ask.placeholder');
+    email.placeholder = t('share.ask.emailPh');
+    el.querySelector('[data-ask-close]').textContent = t('share.ask.cancel');
+    send.textContent = t('share.ask.send');
+    body.value = '';
+    email.value = '';
+    status.textContent = '';
+    status.classList.remove('is-error');
+    const blocked = limit || already;
+    body.disabled = blocked;
+    email.disabled = blocked;
+    send.disabled = blocked;
+    el.classList.add('open');
+    document.body.classList.add('modal-open');
+    if (!blocked) setTimeout(() => { try { body.focus(); } catch (e) {} }, 160);
+    const close = el.querySelectorAll('[data-ask-close]');
+    close.forEach(b => { b.onclick = closeAsk; });
+    send.onclick = () => sendAsk(el, kind, targetId, post, key);
+  }
+
+  function closeAsk() {
+    const el = document.getElementById('mAsk');
+    if (!el) return;
+    el.classList.remove('open');
+    document.body.classList.remove('modal-open');
+  }
+
+  async function sendAsk(el, kind, targetId, post, key) {
+    const bodyEl = el.querySelector('[data-ask-body]');
+    const emailEl = el.querySelector('[data-ask-email]');
+    const status = el.querySelector('[data-ask-status]');
+    const text = (bodyEl.value || '').trim();
+    const reply = (emailEl.value || '').trim();
+    if (text.length < 2) {
+      status.textContent = t('share.ask.needText');
+      status.classList.add('is-error');
+      bodyEl.focus();
+      return;
+    }
+    if (reply && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(reply)) {
+      status.textContent = t('share.ask.badEmail');
+      status.classList.add('is-error');
+      emailEl.focus();
+      return;
+    }
+    /* the two cases that also go to the operator's mailbox */
+    const urgent = /개인정보|전화번호|주소|주민|연락처|신상|얼굴|실명|계좌|private|personal|phone|address|ID number/i.test(text);
+    const takedown = /삭제|지워|내려|게시중단|takedown|remove|delete/i.test(text);
+    const needsMail = urgent || takedown;
     const payload = {
       kind: kind === 'comment' ? 'comment' : 'post',
-      reason: reason,
+      reason: urgent ? 'privacy' : (takedown ? 'takedown' : 'other'),
       postId: kind === 'post' && post && post.remoteId ? post.remoteId : null,
       commentId: kind === 'comment' ? (String(targetId) || null) : null,
-      snippet: bodyText,
-      author: author
+      snippet: (post && post.text ? String(post.text) : '').slice(0, 160),
+      author: (post && post.name ? String(post.name) : ''),
+      message: text.slice(0, 500),
+      email: reply || null,
+      needsMail: needsMail
     };
-    let sent = false;
+    let saved = false;
     if (RH.Cloud && RH.Cloud.configured && RH.Cloud.addReport) {
-      try { sent = !!(await RH.Cloud.addReport(payload)); } catch (e) { sent = false; }
+      try { saved = !!(await RH.Cloud.addReport(payload)); } catch (e) { saved = false; }
     }
-    if (!sent) sent = reportByMail(payload);
-    /* the reporter stops seeing it right away */
-    const card = panel.closest('.sp-card');
-    panel.innerHTML = '';
-    const doneLine = document.createElement('p');
-    doneLine.className = 'sp-report-done';
-    doneLine.textContent = sent ? t('share.report.sent') : t('share.report.fail');
-    panel.appendChild(doneLine);
-    if (sent && card) {
-      card.classList.add('is-reported');
-      const note = document.createElement('p');
-      note.className = 'sp-report-hidden';
-      note.textContent = t('share.report.hidden');
-      card.appendChild(note);
-    }
-    setTimeout(() => { if (panel.parentNode) panel.remove(); }, 6000);
+    if (needsMail || !saved) askByMail(payload);
+    const log = askLog();
+    log.items.push(key);
+    askSave(log);
+    status.textContent = saved ? (needsMail ? t('share.ask.sentMail') : t('share.ask.sent')) : t('share.ask.sentLocal');
+    status.classList.remove('is-error');
+    bodyEl.disabled = true;
+    emailEl.disabled = true;
+    el.querySelector('[data-ask-send]').disabled = true;
   }
 
-  function reportByMail(p) {
+  function askByMail(p) {
     try {
-      const label = p.reason === 'privacy' ? '개인정보 노출'
-        : p.reason === 'abuse' ? '욕설·비방'
-        : p.reason === 'photo' ? '타인 사진' : '기타';
-      const subject = '[포우릿 신고] ' + label;
+      const subject = '[포우릿] ' + (p.reason === 'privacy' ? '개인정보 노출 알림' : p.reason === 'takedown' ? '게시중단 요청' : '알려주세요');
       const body = [
-        '신고 사유: ' + label,
-        '대상: ' + (p.kind === 'comment' ? '댓글' : '온기 정원 글'),
-        '글쓴이 표시 이름: ' + (p.author || '—'),
-        '내용(앞부분): ' + (p.snippet || '—'),
-        '페이지: ' + (location.origin + location.pathname),
-        '시각: ' + new Date().toLocaleString('ko-KR'),
+        p.message,
         '',
-        '이 메일을 보내시면 신고가 접수됩니다.'
-      ].join('\n');
+        '— 대상: ' + (p.kind === 'comment' ? '댓글' : '온기 정원 글'),
+        '— 글쓴이 표시 이름: ' + (p.author || '—'),
+        p.snippet ? '— 글 내용(앞부분): ' + p.snippet : '',
+        p.email ? '— 답장 받을 이메일: ' + p.email : '— 답장 이메일: 적지 않음',
+        '— 페이지: ' + location.origin + location.pathname,
+        '— 시각: ' + new Date().toLocaleString('ko-KR')
+      ].filter(Boolean).join('\n');
       location.href = 'mailto:saemi8007@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
       return true;
     } catch (e) { return false; }

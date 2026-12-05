@@ -853,24 +853,26 @@
       }
     },
 
-    /* 신고 — one row, no reporter identity. The table is insert-only for
-       visitors (supabase-reports.sql), so the operator reads it and nobody
-       else can. If the table is not there yet the caller falls back to mail. */
+    /* 알려주세요 — one row in reports, the device token's hash as the only
+       identity, and the text the person wrote. The operator reads it; the
+       person who wrote it can read their own. Nothing else is kept. */
     async addReport(o) {
       if (!this.configured) return null;
       const src = o || {};
-      const reason = ['privacy', 'abuse', 'photo', 'other'].indexOf(src.reason) >= 0 ? src.reason : 'other';
+      const reason = ['privacy', 'takedown', 'other'].indexOf(src.reason) >= 0 ? src.reason : 'other';
+      const text = String(src.message || '').trim();
+      if (text.length < 1) return null;
       const body = {
-        target_kind: src.kind === 'comment' ? 'comment' : 'post',
+        kind: src.kind === 'comment' ? 'comment' : 'post',
         post_id: src.postId || null,
         comment_id: src.commentId || null,
         reason: reason,
-        snippet: src.snippet ? String(src.snippet).slice(0, 180) : null
+        body: text.slice(0, 1000),
+        reply_email: src.email ? String(src.email).trim().slice(0, 120) : null,
+        needs_mail: !!src.needsMail
       };
       try {
-        await this.rest('community_reports', {
-          method: 'POST', body: body, prefer: 'return=minimal'
-        });
+        await this.rest('reports', { method: 'POST', body: body, prefer: 'return=minimal' });
         return { ok: true };
       } catch (e) {
         this.lastError = e;
